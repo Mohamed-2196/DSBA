@@ -187,7 +187,8 @@ def _no_three_in_a_row(rows: list[Any]) -> list[Any]:
     """Rows in their order, except that when the last two rows are of one module, the next is the best row of
     another module in the same tier (title matches, or text-only matches), if it has one. Title matches stay above
     text-only matches, and the rank still decides within each module."""
-    left, out = list(rows), []
+    left = list(rows)
+    out: list[Any] = []
     while left:
         pick = 0
         if len(out) >= 2 and out[-1].module_id == out[-2].module_id == left[0].module_id:
