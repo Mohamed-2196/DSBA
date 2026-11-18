@@ -120,6 +120,7 @@ export function CommandPalette({ opening }: { opening: string }) {
         recent,
         results: search.data,
         moreFiles: moreFiles.data?.library,
+        moreFilesFailed: moreFiles.isError,
         getModule,
         getModulesForYear,
         isOn: featureOn,
@@ -138,6 +139,7 @@ export function CommandPalette({ opening }: { opening: string }) {
       recent,
       search.data,
       moreFiles.data,
+      moreFiles.isError,
       getModule,
       getModulesForYear,
       featureOn,
@@ -201,6 +203,11 @@ export function CommandPalette({ opening }: { opening: string }) {
     }
     if (item.kind === 'more') {
       moveRef.current = 'nav';
+      // Already open: the longer list of files is loading, or failed and is asked for again.
+      if (expanded.has(item.target)) {
+        if (item.target === 'files' && moreFiles.isError) void moreFiles.refetch();
+        return;
+      }
       setExpanded((s) => new Set(s).add(item.target));
       return;
     }
@@ -286,7 +293,7 @@ export function CommandPalette({ opening }: { opening: string }) {
         ? 'Search isn’t available right now'
         : results.empty
           ? `No results for ${query.trim()}`
-          : `${results.count} ${results.count === 1 ? 'result' : 'results'}`;
+          : `${results.count}${results.open ? '+' : ''} ${results.count === 1 && !results.open ? 'result' : 'results'}`;
   let index = -1;
 
   return (
@@ -416,6 +423,7 @@ export function CommandPalette({ opening }: { opening: string }) {
               ) : g.total > 0 ? (
                 <span className="cmdk-group__count">
                   <Count value={g.total} />
+                  {g.open ? '+' : null}
                 </span>
               ) : null}
             </div>
@@ -448,12 +456,17 @@ export function CommandPalette({ opening }: { opening: string }) {
                 >
                   <Leading item={item} />
                   <span className="cmdk-item__text">
-                    <span className="cmdk-item__title" dir="auto">
-                      <Marked text={item.title} tokens={item.kind === 'fallback' ? NO_TOKENS : tokens} />
+                    {/* <bdi>: an Arabic title reads right to left but starts at the row's edge, as others do */}
+                    <span className="cmdk-item__title">
+                      <bdi>
+                        <Marked text={item.title} tokens={item.kind === 'fallback' ? NO_TOKENS : tokens} />
+                      </bdi>
                     </span>
                     {item.subtitle ? (
-                      <span className="cmdk-item__sub" dir="auto">
-                        <Marked text={item.subtitle} tokens={tokens} className="cmdk-mark cmdk-mark--sub" />
+                      <span className="cmdk-item__sub">
+                        <bdi>
+                          <Marked text={item.subtitle} tokens={tokens} className="cmdk-mark cmdk-mark--sub" />
+                        </bdi>
                       </span>
                     ) : null}
                   </span>

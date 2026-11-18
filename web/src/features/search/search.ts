@@ -110,6 +110,8 @@ export interface Group {
   items: Item[];
   /** How many results the group has (shown beside its label). */
   total: number;
+  /** There may be more than `total` (a full page of files): shown as "10+". */
+  open?: boolean;
 }
 
 export interface Results {
@@ -119,6 +121,8 @@ export interface Results {
   empty: boolean;
   /** What the API searched for instead when the words typed found nothing ("hypothesis" for "hypothisis"). */
   corrected: string | null;
+  /** A group may have more than it counts, so `count` is "at least" ("13+ results"). */
+  open?: boolean;
 }
 
 /** Results per type in the first answer: the palette shows the first few and "Show more" reveals the rest. */
@@ -567,6 +571,8 @@ export interface SearchInput {
   results: SearchResults | undefined;
   /** The longer list of files (MORE_FILES) once "Show more" asked for it and it has loaded. */
   moreFiles?: readonly SearchHit[];
+  /** The longer list of files was asked for and couldn't be loaded. */
+  moreFilesFailed?: boolean;
   getModule: (id: string) => ModuleSummary | null;
   getModulesForYear: (year: number) => ModuleSummary[];
   /** Whether a feature is on for the person. */
@@ -588,7 +594,8 @@ function finish(
   empty = false,
   corrected: string | null = null,
 ): Results {
-  return { groups: groups.map((g) => ({ ...g, label: GROUPS[g.id].label })), count, empty, corrected };
+  const open = groups.some((g) => g.open);
+  return { groups: groups.map((g) => ({ ...g, label: GROUPS[g.id].label })), count, empty, corrected, open };
 }
 
 const moduleItem = (m: ModuleSummary): Item => ({
@@ -618,6 +625,7 @@ export function runSearch({
   recent,
   results,
   moreFiles,
+  moreFilesFailed = false,
   getModule,
   getModulesForYear,
   isOn,
@@ -762,22 +770,16 @@ export function runSearch({
     const cap = expanded.has(id) ? Infinity : (GROUPS[id].cap ?? Infinity);
     let items = list.slice(0, cap);
     const hidden = list.length - items.length;
-    // A full first page of files may not be all of them ("Show more" loads the longer list): no number then.
-    const uncounted = id === 'files' && !moreFiles && list.length >= PER_TYPE;
-    if (hidden > 0)
-      items = [
-        ...items,
-        {
-          id: `more:${id}`,
-          kind: 'more',
-          group: id,
-          title: uncounted
-            ? `Show more ${GROUPS[id].noun ?? 'results'}`
-            : `Show ${hidden} more ${GROUPS[id].noun ?? 'results'}`,
-          target: id,
-        },
-      ];
-    groups.push({ id, items, total: list.length });
+    // A full page of files may not be all of them: "Show more" loads the longer list, and the count says "10+".
+    const firstPage = id === 'files' && !moreFiles && list.length >= PER_TYPE;
+    const open = firstPage || (id === 'files' && !!moreFiles && moreFiles.length >= MORE_FILES);
+    const noun = GROUPS[id].noun ?? 'results';
+    const more = (title: string): Item => ({ id: `more:${id}`, kind: 'more', group: id, title, target: id });
+    if (hidden > 0) items = [...items, more(firstPage ? `Show more ${noun}` : `Show ${hidden} more ${noun}`)];
+    // Opened, while the longer list loads or after it failed (choosing the row then tries again).
+    else if (firstPage && expanded.has(id))
+      items = [...items, more(moreFilesFailed ? 'Couldn’t load more files. Try again' : 'Loading more files…')];
+    groups.push({ id, items, total: list.length, open });
   }
 
   if (!groups.length) {

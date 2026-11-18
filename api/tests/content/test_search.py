@@ -555,3 +555,20 @@ def test_the_palette_can_ask_for_more_than_ten_files(
     hits = search(client_for(), "jacobian", types="library", limit=50)["library"]
     assert len(hits) == 30
     assert len({h["id"] for h in hits}) == 30
+
+
+def test_a_module_with_more_matches_than_the_pool_still_leaves_room_for_another(
+    db: Session, modules: dict[str, Module], client_for: Clients
+) -> None:
+    """COM-335: 151 MT3095 reports that work through the jacobian outrank one ST2133 paper that mentions it once. The
+    paper is still in the first 3 rows, and the 10-file and 50-file lists start alike."""
+    strong = "The jacobian matrix. Most candidates found the jacobian; the jacobian determinant was " * 3
+    for n in range(151):
+        _with_text(db, f"mt3095-report-{n}", f"Report {n}", "examiners-report", MT3095, strong, age_days=n)
+    _with_text(db, "st2133-paper-2013", "Paper 2013", "past-paper", ST2133, f"{FILLER} the jacobian {FILLER}", 900)
+    db.commit()
+    ten = search(client_for(), "jacobian", types="library", limit=10)["library"]
+    fifty = search(client_for(), "jacobian", types="library", limit=50)["library"]
+    assert "st2133" in _modules_of(ten[:3])
+    assert [h["id"] for h in fifty[:10]] == [h["id"] for h in ten]
+    assert len(fifty) == 50

@@ -241,7 +241,7 @@ describe('your notes in the palette (IDEA-51)', () => {
     // opened: the first page while the longer list loads, then every file in it, past the 10th
     const files = new Set(['files'] as const);
     const loading = filesOf(runSearch({ ...base, query: 'jacobian', expanded: files, results: full }));
-    expect(loading).toHaveLength(PER_TYPE);
+    expect(loading).toHaveLength(PER_TYPE + 1); // and the row that says the rest is loading
     const more = page(MORE_FILES);
     const all = filesOf(runSearch({ ...base, query: 'jacobian', expanded: files, results: full, moreFiles: more }));
     expect(all.map((i) => i.id)).toEqual(more.map((h) => `library:${h.id}`));
@@ -256,6 +256,38 @@ describe('your notes in the palette (IDEA-51)', () => {
       isOn: (f) => f !== 'library',
     });
     expect(filesOf(off)).toEqual([]);
+  });
+
+  it('says when a count of files is only the first of them, and when the longer list is loading or failed', () => {
+    const page = (n: number) => Array.from({ length: n }, (_, i) => ({ ...file, id: `f${i}`, title: `Paper ${i}` }));
+    const files = (r: ReturnType<typeof runSearch>) => r.groups.find((g) => g.id === 'files');
+    const full = results({ library: page(PER_TYPE), threads: [thread] });
+    const closed = runSearch({ ...base, query: 'jacobian', results: full });
+    expect(files(closed)?.open).toBe(true); // "10+"
+    expect(closed.open).toBe(true); // "11+ results"
+    expect(closed.groups.find((g) => g.id === 'threads')?.open).toBeFalsy();
+    const few = runSearch({ ...base, query: 'jacobian', results: results({ library: page(4) }) });
+    expect([files(few)?.open, few.open]).toEqual([false, false]);
+
+    const opened = new Set(['files'] as const);
+    const loading = files(runSearch({ ...base, query: 'jacobian', expanded: opened, results: full }));
+    expect(loading?.items.at(-1)).toMatchObject({ kind: 'more', target: 'files', title: 'Loading more files…' });
+    const failed = files(
+      runSearch({ ...base, query: 'jacobian', expanded: opened, results: full, moreFilesFailed: true }),
+    );
+    expect(failed?.items).toHaveLength(PER_TYPE + 1);
+    expect(failed?.items.at(-1)).toMatchObject({
+      kind: 'more',
+      target: 'files',
+      title: 'Couldn’t load more files. Try again',
+    });
+    expect(failed?.open).toBe(true);
+
+    const all = (n: number) =>
+      runSearch({ ...base, query: 'jacobian', expanded: opened, results: full, moreFiles: page(n) });
+    expect([files(all(MORE_FILES))?.open, all(MORE_FILES).open]).toEqual([true, true]); // "50+"
+    expect([files(all(23))?.open, all(23).open]).toEqual([false, false]); // all 23 there are
+    expect(files(all(23))?.items.map((i) => i.kind)).not.toContain('more');
   });
 
   it('lists the student’s own notes after the library, each opening the note', () => {
