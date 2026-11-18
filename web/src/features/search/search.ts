@@ -121,6 +121,11 @@ export interface Results {
   corrected: string | null;
 }
 
+/** Results per type in the first answer: the palette shows the first few and "Show more" reveals the rest. */
+export const PER_TYPE = 10;
+/** Files in the longer list "Show more" loads when the first page of files was full. */
+export const MORE_FILES = 50;
+
 export const GROUPS: Record<GroupId, { label: string; cap?: number; noun?: string }> = {
   recent: { label: 'Recent searches' },
   suggested: { label: 'Try searching for' },
@@ -560,6 +565,8 @@ export interface SearchInput {
   recent: readonly string[];
   /** The API's answer for the query (undefined while there is none yet). */
   results: SearchResults | undefined;
+  /** The longer list of files (MORE_FILES) once "Show more" asked for it and it has loaded. */
+  moreFiles?: readonly SearchHit[];
   getModule: (id: string) => ModuleSummary | null;
   getModulesForYear: (year: number) => ModuleSummary[];
   /** Whether a feature is on for the person. */
@@ -610,6 +617,7 @@ export function runSearch({
   expanded,
   recent,
   results,
+  moreFiles,
   getModule,
   getModulesForYear,
   isOn,
@@ -702,7 +710,9 @@ export function runSearch({
     // switch flips.
     files: off('library')
       ? []
-      : (results?.library ?? []).map((h) => toItem(h, 'files', lookup, now)).filter((i): i is Item => !!i),
+      : ((expanded.has('files') && moreFiles) || results?.library || [])
+          .map((h) => toItem(h, 'files', lookup, now))
+          .filter((i): i is Item => !!i),
     notes: off('notes') ? [] : notes.map(noteItem),
     threads: off('forum')
       ? []
@@ -752,6 +762,8 @@ export function runSearch({
     const cap = expanded.has(id) ? Infinity : (GROUPS[id].cap ?? Infinity);
     let items = list.slice(0, cap);
     const hidden = list.length - items.length;
+    // A full first page of files may not be all of them ("Show more" loads the longer list): no number then.
+    const uncounted = id === 'files' && !moreFiles && list.length >= PER_TYPE;
     if (hidden > 0)
       items = [
         ...items,
@@ -759,7 +771,9 @@ export function runSearch({
           id: `more:${id}`,
           kind: 'more',
           group: id,
-          title: `Show ${hidden} more ${GROUPS[id].noun ?? 'results'}`,
+          title: uncounted
+            ? `Show more ${GROUPS[id].noun ?? 'results'}`
+            : `Show ${hidden} more ${GROUPS[id].noun ?? 'results'}`,
           target: id,
         },
       ];

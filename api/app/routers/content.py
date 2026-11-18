@@ -67,7 +67,7 @@ def search(
     user: OptionalUser,
     q: str = Query(min_length=1, max_length=200),
     types: list[SearchType] | None = Query(default=None, description="Default: all"),
-    limit: int = Query(default=5, ge=1, le=20, description="Per type"),
+    limit: int = Query(default=5, ge=1, le=50, description="Per type"),
 ) -> SearchResults:
     """Threads, library items, newsletter issues, modules and calendar events. Prefix-matches the last word
     (for search-as-you-type). Only public things are found: visible threads, published files and issues.

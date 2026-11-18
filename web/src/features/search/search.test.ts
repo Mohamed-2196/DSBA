@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SearchResults } from '../../api/types';
-import { contentOrder, lessonSubtitle, runSearch, type SearchInput } from './search';
+import { contentOrder, lessonSubtitle, MORE_FILES, PER_TYPE, runSearch, type SearchInput } from './search';
 
 const base: SearchInput = {
   query: '',
@@ -226,6 +226,37 @@ describe('your notes in the palette (IDEA-51)', () => {
     { id: 'n1', label: 'MGF trick', excerpt: 'Differentiate the MGF\n at zero' },
     { id: 'n2', label: 'Untitled note', excerpt: '' },
   ];
+
+  it('goes past the first page of files: "Show more" loads the longer list (COM-334)', () => {
+    const page = (n: number) => Array.from({ length: n }, (_, i) => ({ ...file, id: `f${i}`, title: `Paper ${i}` }));
+    const filesOf = (r: ReturnType<typeof runSearch>) => r.groups.find((g) => g.id === 'files')?.items ?? [];
+    const full = results({ library: page(PER_TYPE) });
+    // a full page may not be all: the row doesn't promise a number
+    const closed = filesOf(runSearch({ ...base, query: 'jacobian', results: full }));
+    expect(closed.map((i) => i.id)).toEqual(['library:f0', 'library:f1', 'library:f2', 'more:files']);
+    expect(closed[3]?.title).toBe('Show more files');
+    // a short page is all there is: the row says how many
+    const short = filesOf(runSearch({ ...base, query: 'jacobian', results: results({ library: page(5) }) }));
+    expect(short[3]?.title).toBe('Show 2 more files');
+    // opened: the first page while the longer list loads, then every file in it, past the 10th
+    const files = new Set(['files'] as const);
+    const loading = filesOf(runSearch({ ...base, query: 'jacobian', expanded: files, results: full }));
+    expect(loading).toHaveLength(PER_TYPE);
+    const more = page(MORE_FILES);
+    const all = filesOf(runSearch({ ...base, query: 'jacobian', expanded: files, results: full, moreFiles: more }));
+    expect(all.map((i) => i.id)).toEqual(more.map((h) => `library:${h.id}`));
+    expect(all.length).toBeGreaterThan(PER_TYPE);
+    // while files are off, the longer list stays out too
+    const off = runSearch({
+      ...base,
+      query: 'jacobian',
+      expanded: files,
+      results: full,
+      moreFiles: more,
+      isOn: (f) => f !== 'library',
+    });
+    expect(filesOf(off)).toEqual([]);
+  });
 
   it('lists the student’s own notes after the library, each opening the note', () => {
     const r = runSearch({ ...base, query: 'mgf', results: results({ library: [file], threads: [thread] }), notes });

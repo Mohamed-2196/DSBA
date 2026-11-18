@@ -16,10 +16,10 @@ import { openBugReport } from '../bugs/public';
 import { openUpload } from '../../shell/upload';
 import { askNoora, hideMiniNoora, showMiniNoora, useMiniNooraHidden } from '../noora/public';
 import { httpsHref, useSite } from '../site/public';
-import { useSearch } from './api';
+import { useMoreFiles, useSearch } from './api';
 import { tokenize } from './match';
 import { Leading, Marked, Trailing } from './PaletteRow';
-import { runSearch, textOf, type GroupId, type Item, type NoteHit, type Portal } from './search';
+import { PER_TYPE, runSearch, textOf, type GroupId, type Item, type NoteHit, type Portal } from './search';
 import { usePaletteShortcuts } from './useShortcuts';
 import './CommandPalette.css';
 
@@ -69,6 +69,9 @@ export function CommandPalette({ opening }: { opening: string }) {
   const text = textOf(query);
   const debounced = useDebouncedValue(text, 180);
   const search = useSearch(open ? debounced : '');
+  // "Show more files" after a full first page: the longer list, for the words that page answered.
+  const fullPage = !search.isPlaceholderData && (search.data?.library.length ?? 0) >= PER_TYPE;
+  const moreFiles = useMoreFiles(open && expanded.has('files') && fullPage ? debounced : '');
   const notesSearch = useNoteSearch(debounced, {
     limit: 5,
     enabled: open && account === 'signed-in' && featureOn('notes'),
@@ -116,6 +119,7 @@ export function CommandPalette({ opening }: { opening: string }) {
         expanded,
         recent,
         results: search.data,
+        moreFiles: moreFiles.data?.library,
         getModule,
         getModulesForYear,
         isOn: featureOn,
@@ -133,6 +137,7 @@ export function CommandPalette({ opening }: { opening: string }) {
       expanded,
       recent,
       search.data,
+      moreFiles.data,
       getModule,
       getModulesForYear,
       featureOn,
