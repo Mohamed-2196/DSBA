@@ -572,3 +572,24 @@ def test_a_module_with_more_matches_than_the_pool_still_leaves_room_for_another(
     assert "st2133" in _modules_of(ten[:3])
     assert [h["id"] for h in fifty[:10]] == [h["id"] for h in ten]
     assert len(fifty) == 50
+
+
+def test_a_module_whose_best_files_came_early_can_still_break_a_later_run(
+    db: Session, modules: dict[str, Module], client_for: Clients
+) -> None:
+    """COM-337: equal matches, newest first: 17 ST2133 files, 134 MT3095 files, then 17 older ST2133 files. The first
+    17 ST2133 files are used up early, and the later ones still break up MT3095's run in a 50-file list."""
+    body = "the jacobian"
+    slugs = [("st2133-new", ST2133, 17), ("mt3095", MT3095, 134), ("st2133-old", ST2133, 17)]
+    age = 0
+    for prefix, module_id, count in slugs:
+        for n in range(count):
+            _with_text(db, f"{prefix}-{n}", f"File {age}", "notes", module_id, body, age_days=age)
+            age += 1
+    db.commit()
+    fifty = search(client_for(), "jacobian", types="library", limit=50)["library"]
+    ten = search(client_for(), "jacobian", types="library", limit=10)["library"]
+    mods = _modules_of(fifty)
+    assert all(len(set(mods[i : i + 3])) == 2 for i in range(len(mods) - 2))
+    assert mods.count("st2133") == 25
+    assert [h["id"] for h in fifty[:10]] == [h["id"] for h in ten]

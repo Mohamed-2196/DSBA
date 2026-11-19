@@ -180,12 +180,10 @@ def _library_meta(item: LibraryItem, module: str | None) -> list[str]:
 
 # The most results of one type a search returns (the palette's longer list of files asks for this many).
 LIMIT_MAX = 50
-# The files the library ranking chooses from: the best LIBRARY_POOL, plus the best PER_MODULE of every module in
-# each tier, so a module with many strong matches can't push every other module out before runs are broken up
-# (one alternative per three rows of LIMIT_MAX). Neither depends on the limit asked for, so a longer list starts
-# with the same files, in the same order, as a shorter one.
-LIBRARY_POOL = 150
-PER_MODULE = -(-LIMIT_MAX // 3)
+# The files the library ranking chooses from: the best LIMIT_MAX of every module in each tier. Each row
+# _no_three_in_a_row picks is the best file left of its module and tier, and a list of LIMIT_MAX rows uses at most
+# LIMIT_MAX of one module, so this gives the same rows as choosing from every match. It doesn't depend on the limit
+# asked for, so a longer list starts with the same files, in the same order, as a shorter one.
 
 
 def _no_three_in_a_row(rows: list[Any], limit: int) -> list[Any]:
@@ -259,7 +257,7 @@ def _library(
     ).subquery()
     pool = db.execute(
         select(ranked.c.id, ranked.c.module_id, ranked.c.in_doc)
-        .where(or_(ranked.c.place <= LIBRARY_POOL, ranked.c.in_module <= PER_MODULE))
+        .where(ranked.c.in_module <= LIMIT_MAX)
         .order_by(ranked.c.place)
     ).all()
     chosen = [r.id for r in _no_three_in_a_row(list(pool), limit)]
