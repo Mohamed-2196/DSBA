@@ -118,7 +118,7 @@ export function Leading({ item }: { item: Item }) {
     case 'suggestion':
       return <Icon glyph={glyph.search} className="cmdk-glyph" />;
     case 'more':
-      return <Icon glyph={glyph.chevronDown} className="cmdk-glyph" />;
+      return <Icon glyph={item.state === 'failed' ? glyph.refresh : glyph.chevronDown} className="cmdk-glyph" />;
     case 'action':
     case 'page':
     case 'fallback':
@@ -146,12 +146,21 @@ export function Trailing({ item, tokens, active }: { item: Item; tokens: readonl
   return (
     <span className="cmdk-trail">
       {meta}
-      <span className={cx('cmdk-enter', active && 'is-on')} aria-hidden="true">
-        <span className="cmdk-enter__word">
-          {item.kind === 'suggestion' ? 'Search' : item.kind === 'more' ? 'Show' : 'Open'}
+      {/* Enter does nothing while the longer list of files loads: no hint then */}
+      {item.kind === 'more' && item.state === 'loading' ? null : (
+        <span className={cx('cmdk-enter', active && 'is-on')} aria-hidden="true">
+          <span className="cmdk-enter__word">
+            {item.kind === 'suggestion'
+              ? 'Search'
+              : item.kind === 'more'
+                ? item.state === 'failed'
+                  ? 'Try again'
+                  : 'Show'
+                : 'Open'}
+          </span>
+          <Kbd>↵</Kbd>
         </span>
-        <Kbd>↵</Kbd>
-      </span>
+      )}
     </span>
   );
 }

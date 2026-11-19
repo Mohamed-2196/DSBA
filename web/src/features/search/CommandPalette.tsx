@@ -203,11 +203,9 @@ export function CommandPalette({ opening }: { opening: string }) {
     }
     if (item.kind === 'more') {
       moveRef.current = 'nav';
-      // Already open: the longer list of files is loading, or failed and is asked for again.
-      if (expanded.has(item.target)) {
-        if (item.target === 'files' && moreFiles.isError) void moreFiles.refetch();
-        return;
-      }
+      // The longer list of files failed: ask again. While it loads, nothing to do.
+      if (item.state === 'failed') void moreFiles.refetch();
+      if (item.state) return;
       setExpanded((s) => new Set(s).add(item.target));
       return;
     }
@@ -500,14 +498,18 @@ export function CommandPalette({ opening }: { opening: string }) {
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd> to move
           </span>
-          <span>
-            <Kbd>↵</Kbd> to{' '}
-            {activeItem?.kind === 'recent' || activeItem?.kind === 'suggestion'
-              ? 'search'
-              : activeItem?.kind === 'more'
-                ? 'show more'
-                : 'open'}
-          </span>
+          {activeItem?.kind === 'more' && activeItem.state === 'loading' ? null : (
+            <span>
+              <Kbd>↵</Kbd> to{' '}
+              {activeItem?.kind === 'recent' || activeItem?.kind === 'suggestion'
+                ? 'search'
+                : activeItem?.kind === 'more'
+                  ? activeItem.state === 'failed'
+                    ? 'try again'
+                    : 'show more'
+                  : 'open'}
+            </span>
+          )}
           <span>
             <Kbd>Esc</Kbd> to {query ? 'clear' : 'close'}
           </span>

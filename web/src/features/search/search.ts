@@ -101,7 +101,8 @@ export type Item =
     })
   | (Base & { kind: 'page'; icon: IconName; keywords: string[]; to: string; feature?: Feature })
   | (Base & { kind: 'recent' | 'suggestion'; query: string })
-  | (Base & { kind: 'more'; target: GroupId })
+  // state: the longer list of files is loading (choosing the row does nothing) or failed (choosing it asks again)
+  | (Base & { kind: 'more'; target: GroupId; state?: 'loading' | 'failed' })
   | (Base & { kind: 'fallback'; icon: IconName; to: string; feature: Feature; offer?: OfferId });
 
 export interface Group {
@@ -774,11 +775,23 @@ export function runSearch({
     const firstPage = id === 'files' && !moreFiles && list.length >= PER_TYPE;
     const open = firstPage || (id === 'files' && !!moreFiles && moreFiles.length >= MORE_FILES);
     const noun = GROUPS[id].noun ?? 'results';
-    const more = (title: string): Item => ({ id: `more:${id}`, kind: 'more', group: id, title, target: id });
+    const more = (title: string, state?: 'loading' | 'failed'): Item => ({
+      id: `more:${id}`,
+      kind: 'more',
+      group: id,
+      title,
+      target: id,
+      ...(state && { state }),
+    });
     if (hidden > 0) items = [...items, more(firstPage ? `Show more ${noun}` : `Show ${hidden} more ${noun}`)];
     // Opened, while the longer list loads or after it failed (choosing the row then tries again).
     else if (firstPage && expanded.has(id))
-      items = [...items, more(moreFilesFailed ? 'Couldn’t load more files. Try again' : 'Loading more files…')];
+      items = [
+        ...items,
+        moreFilesFailed
+          ? more('Couldn’t load more files. Try again', 'failed')
+          : more('Loading more files…', 'loading'),
+      ];
     groups.push({ id, items, total: list.length, open });
   }
 

@@ -235,6 +235,7 @@ describe('your notes in the palette (IDEA-51)', () => {
     const closed = filesOf(runSearch({ ...base, query: 'jacobian', results: full }));
     expect(closed.map((i) => i.id)).toEqual(['library:f0', 'library:f1', 'library:f2', 'more:files']);
     expect(closed[3]?.title).toBe('Show more files');
+    expect(closed[3]).not.toHaveProperty('state');
     // a short page is all there is: the row says how many
     const short = filesOf(runSearch({ ...base, query: 'jacobian', results: results({ library: page(5) }) }));
     expect(short[3]?.title).toBe('Show 2 more files');
@@ -271,7 +272,12 @@ describe('your notes in the palette (IDEA-51)', () => {
 
     const opened = new Set(['files'] as const);
     const loading = files(runSearch({ ...base, query: 'jacobian', expanded: opened, results: full }));
-    expect(loading?.items.at(-1)).toMatchObject({ kind: 'more', target: 'files', title: 'Loading more files…' });
+    expect(loading?.items.at(-1)).toMatchObject({
+      kind: 'more',
+      target: 'files',
+      title: 'Loading more files…',
+      state: 'loading',
+    });
     const failed = files(
       runSearch({ ...base, query: 'jacobian', expanded: opened, results: full, moreFilesFailed: true }),
     );
@@ -280,6 +286,7 @@ describe('your notes in the palette (IDEA-51)', () => {
       kind: 'more',
       target: 'files',
       title: 'Couldn’t load more files. Try again',
+      state: 'failed',
     });
     expect(failed?.open).toBe(true);
 
