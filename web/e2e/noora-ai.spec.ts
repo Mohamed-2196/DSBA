@@ -4,7 +4,7 @@
 // student ticks "Include my note". The switches end as they were.
 import type { Page, Request } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { api, personaContext, switchBack, switchOn } from './support';
+import { api, personaContext, remember, switchBack, switchOn } from './support';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -42,7 +42,20 @@ async function openNoora(page: Page) {
   return chat;
 }
 
-test('without a Claude key she answers from her script, with a notice', async ({ browser }) => {
+const inDays = (n: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bahrain' }).format(new Date(Date.now() + n * 86_400_000));
+
+test('without a Claude key she answers from her script, with a notice', async ({ browser, rep, run }) => {
+  // A Year 2 exam for her to name: the seed's confirmed exams may all be past.
+  const exam = await api<{ id: string }>(rep, 'POST', '/api/v1/calendar/events', {
+    title: `Econometrics exam [e2e ${run.tag}]`,
+    type: 'exam',
+    resit: false, // a main sitting: from September to December an exam is a resit by default
+    date: inDays(6),
+    moduleId: 'econometrics',
+  });
+  expect(exam.status).toBe(201);
+  remember('events', exam.body.id);
   const ctx = await personaContext(browser, 'sara', { noora: true });
   const page = await ctx.newPage();
   await page.goto('/');

@@ -54,6 +54,7 @@ test('Sara opens the day’s past question from Home and keeps its paper on her 
     const exam = await api<{ id: string }>(rep, 'POST', '/api/v1/calendar/events', {
       title: `Econometrics exam [e2e ${run.tag}]`,
       type: 'exam',
+      resit: false, // a main sitting: from September to December an exam is a resit by default
       date: inDays(1),
       moduleId: 'econometrics',
     });

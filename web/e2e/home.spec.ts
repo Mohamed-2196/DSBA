@@ -1,7 +1,10 @@
 // Home's blocks: a sensible default, and Customise Home to hide, show and move them (saved to the account, or to
-// the browser for a guest). Lesson progress is off until turned on, so Continue waits for it.
+// the browser for a guest). Lesson progress is off until turned on, so Continue waits for it. The desk shelf's
+// Notebook needs notes switched on; the spec puts the switch back as it found it.
 import { expect, test } from './fixtures';
-import { api } from './support';
+import { api, switchBack, switchOn } from './support';
+
+test.afterAll(async ({ browser }) => switchBack(browser, 'home'));
 
 test('a student hides and moves Home blocks, and it is saved to the account', async ({ ali }) => {
   await api(ali, 'PATCH', '/api/v1/me', { preferences: { homeBlocks: null } });
@@ -31,7 +34,8 @@ test('a student hides and moves Home blocks, and it is saved to the account', as
   const saved = (await api<{ preferences: { homeBlocks: string[] } }>(ali, 'GET', '/api/v1/me')).body.preferences
     .homeBlocks;
   expect(saved.indexOf('carry_on')).toBeLessThan(saved.indexOf('results_day'));
-  await expect(blocks.first()).toBeVisible();
+  // Up next off may leave nothing to show (the other default blocks wait for their features or their season).
+  await expect(blocks.first().or(ali.getByText('Your Home is empty'))).toBeVisible();
 
   await ali.locator('[data-hub="home-customize-open"]').click();
   await ali.getByRole('dialog', { name: 'Customise Home' }).getByRole('button', { name: 'Reset to default' }).click();
@@ -53,7 +57,8 @@ test('a guest’s Home layout stays in the browser', async ({ guest }) => {
   expect(await guest.evaluate(() => window.localStorage.getItem('hub.homeBlocks'))).not.toContain('coming_up');
 });
 
-test('the desk shelf opens each section, for a student and a guest', async ({ sara, guest }) => {
+test('the desk shelf opens each section, for a student and a guest', async ({ browser, sara, guest }) => {
+  await switchOn(browser, 'home', ['notes']);
   const sections: Array<[string, RegExp]> = [
     ['Modules', /\/modules$/],
     ['Notebook', /\/notes$/],
