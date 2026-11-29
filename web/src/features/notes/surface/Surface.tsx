@@ -8,6 +8,8 @@
 // Input, the way notebook apps on tablets work:
 //   - A stylus always writes, even while typing (it picks the pen). Once one is seen, fingers scroll and zoom
 //     instead of drawing (palm rejection); without one, a finger draws with the ink tools and two fingers scroll.
+//     A line being drawn holds the page still: Chrome pans for a pen where fingers may scroll, so the touch that starts
+//     the line is cancelled before the browser can pan it away (pen.ts).
 //   - A pen's eraser end, or its eraser button held, erases whatever tool is picked; the tool is unchanged on lift.
 //   - A pen hovering above the page shows a dot of the tool's size and colour where it will land (pen.ts).
 //   - Two fingers pinch to zoom and move the page; Ctrl or ⌘ with the wheel or trackpad zooms too.
@@ -58,7 +60,7 @@ import {
   type SheetSpec,
 } from './layout';
 import { PdfPage } from './PdfPage';
-import { erasesByButton, hoverAfter, hoverDot, inAir } from './pen';
+import { erasesByButton, holdsPage, hoverAfter, hoverDot, inAir, startsPinch } from './pen';
 import type { PenSettings, Tool } from './tools';
 
 /** A zoom, and where it is anchored: the point of the page (`unit`, in column units) that goes under `client` (a point
@@ -163,6 +165,8 @@ export function Surface({
   const hoverShown = useRef(false);
   const textBox = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
+  /** the pointer type that started the gesture (a pen, a finger or the mouse) */
+  const gestureBy = useRef('');
   const dragOffset = useRef<{ dx: number; dy: number } | null>(null);
   const pinching = useRef(false);
   const trail = useRef<LaserPoint[]>([]);
@@ -380,6 +384,7 @@ export function Surface({
     if (!at) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(ev.pointerId);
+    gestureBy.current = ev.pointerType;
 
     if (active === 'pen' || active === 'highlighter') {
       const settings = active === 'pen' ? p.pen : p.highlighter;
@@ -530,6 +535,18 @@ export function Surface({
     onPaperPress(line);
   };
 
+  // ── a line being drawn: the touch that starts it is cancelled, so the browser cannot pan the page and drop it ──
+  // (touchstart comes after the pointerdown that started the line; React's touch listeners are passive)
+  useEffect(() => {
+    const el = stack.current;
+    if (!el) return undefined;
+    const hold = (e: TouchEvent) => {
+      if (e.cancelable && holdsPage(gesture.current ? gestureBy.current : null)) e.preventDefault();
+    };
+    el.addEventListener('touchstart', hold, { passive: false });
+    return () => el.removeEventListener('touchstart', hold);
+  }, []);
+
   // ── two fingers: move the page and pinch to zoom; Ctrl/⌘ + wheel zooms ──
   useEffect(() => {
     if (!scroller) return undefined;
@@ -537,7 +554,7 @@ export function Surface({
     const mid = (t: TouchList) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
     const dist = (t: TouchList) => Math.max(1, Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY));
     const onStart = (e: TouchEvent) => {
-      if (e.touches.length !== 2) return;
+      if (!startsPinch(e.touches.length, gesture.current ? gestureBy.current : null)) return;
       pinching.current = true;
       if (gesture.current && gesture.current.kind !== 'laser') cancel();
       const el = stack.current;

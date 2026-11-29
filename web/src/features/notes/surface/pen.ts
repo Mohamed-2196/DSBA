@@ -1,7 +1,9 @@
 // What a stylus asks for beyond its tip, read from Pointer Events fields (https://w3c.github.io/pointerevents/):
 //   - the eraser: a pen's eraser end, or a barrel button set to erase, reports button 5 when it is pressed or let go,
 //     and bit 32 in `buttons` while it is held (Windows pens and Wacom; other pens may not report it);
-//   - hovering: a pen moving above the screen without touching it (Apple Pencil on M2 and later iPads, the S Pen).
+//   - hovering: a pen moving above the screen without touching it (Apple Pencil on M2 and later iPads, the S Pen);
+//   - the page: Chrome sends a pen on a touch screen down the same path as a finger (Chromium's PointerEventManager::
+//     HandlePointerEvent), so `touch-action` applies to it and it fires touch events, and it counts in `touches`.
 import type { PenSettings, Tool } from './tools';
 
 const ERASER_BUTTON = 5;
@@ -37,6 +39,20 @@ export function hoverAfter(e: { type: string; pointerType: string; buttons: numb
  *  pressure decides there; a tip that reports contact counts even at no pressure. */
 export function inAir(e: { pointerType: string; buttons: number; pressure: number }): boolean {
   return e.pointerType === 'pen' && (e.buttons & CONTACT_BIT) === 0 && e.pressure === 0;
+}
+
+/** Whether the browser must be kept from panning the touch that starts now (its `touchstart` is cancelled). `by` is
+ *  the pointer type that started the surface's line, eraser, lasso or laser, null when nothing is being drawn. Where
+ *  fingers scroll (`touch-action: pan-x pan-y`), the browser would otherwise pan on a pen's line and cancel it
+ *  (`pointercancel`), so the line would be lost. */
+export function holdsPage(by: string | null): boolean {
+  return by !== null;
+}
+
+/** Whether a touch starts the two-finger pinch: two touches, unless a pen is drawing (the pen is one of them, and the
+ *  other is the hand resting on the screen). */
+export function startsPinch(touches: number, by: string | null): boolean {
+  return touches === 2 && by !== 'pen';
 }
 
 export type HoverDot = { kind: 'ink' | 'highlighter'; r: number; color: string } | { kind: 'eraser'; r: number };

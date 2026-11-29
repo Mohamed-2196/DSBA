@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { erasesByButton, hoverAfter, hoverDot, inAir } from './pen';
+import { erasesByButton, holdsPage, hoverAfter, hoverDot, inAir, startsPinch } from './pen';
 import { DEFAULT_PENS } from './tools';
 
 const pen = (button: number, buttons: number) => ({ pointerType: 'pen', button, buttons });
@@ -137,5 +137,36 @@ describe('inAir', () => {
   it('is never a finger or a mouse', () => {
     expect(inAir(ev('touch', 0, 0))).toBe(false);
     expect(inAir(ev('mouse', 1, 0))).toBe(false);
+  });
+});
+
+describe('holdsPage', () => {
+  it('holds the page still while the pen draws, so the browser cannot pan its line away (S Pen in Chrome)', () => {
+    expect(holdsPage('pen')).toBe(true);
+  });
+
+  it('holds it for a finger that draws, and a mouse', () => {
+    expect(holdsPage('touch')).toBe(true);
+    expect(holdsPage('mouse')).toBe(true);
+  });
+
+  it('lets the page scroll when nothing is being drawn: fingers scroll once a stylus was seen', () => {
+    expect(holdsPage(null)).toBe(false);
+  });
+});
+
+describe('startsPinch', () => {
+  it('is two fingers', () => {
+    expect(startsPinch(2, null)).toBe(true);
+    expect(startsPinch(2, 'touch')).toBe(true);
+  });
+
+  it('is not the pen and a resting hand: Chrome counts the pen among the touches', () => {
+    expect(startsPinch(2, 'pen')).toBe(false);
+  });
+
+  it('is not one finger, or three', () => {
+    expect(startsPinch(1, null)).toBe(false);
+    expect(startsPinch(3, null)).toBe(false);
   });
 });
