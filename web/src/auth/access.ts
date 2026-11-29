@@ -47,6 +47,7 @@ export const FEATURE_KEYS = [
   'noora.ai',
   'notes',
   'notes.share',
+  'notes.lesson',
   'board',
   'board.plan',
   'requests',

@@ -1,7 +1,8 @@
 // Lessons tab: the player (click-to-load poster, then the embed) with the lesson's details and controls, beside
 // the chapter list. The lesson on screen lives in the URL (/modules/<id>/lessons/<lesson id>; ?t=245 starts its
-// video 245 seconds in). "Take notes" puts the student's notes beside the playing video in place of the chapter list
-// (a sheet under it on a phone): the notes take the video's time and take the video back to a time.
+// video 245 seconds in, as a time in a note links). With its switch on (notes.lesson, off at first), "Take notes" puts
+// the student's notes beside the playing video in place of the chapter list (a sheet under it on a phone): the notes
+// take the video's time and take the video back to a time. Off, the page has no note-taking at all.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { ModuleDetail, Video } from '../../api/types';
@@ -156,8 +157,9 @@ export function LessonsTab({
   const [startAt, setStartAt] = useState<number | null>(() => lessonVideoStart(location.search));
   // Once the student presses play, moving to another lesson keeps playing (they already chose to load it).
   const [playing, setPlaying] = useState(() => startAt !== null);
-  // The notes beside the video
-  const canNote = !!me && !me.needsProfile && featureOn('notes');
+  // The notes on the page: "Take notes", the notes beside the video and "Your notes" under it
+  const lessonNotes = featureOn('notes.lesson');
+  const canNote = lessonNotes && !!me && !me.needsProfile && featureOn('notes');
   const [noting, setNoting] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
   // "Try loading it here" holds for the rest of the visit, not just one lesson.
@@ -285,7 +287,7 @@ export function LessonsTab({
   const audio = httpsOnly(chapter.audioUrl);
 
   return (
-    <div className={cx('mod-lessons', noting && 'is-noting')}>
+    <div className={cx('mod-lessons', noting && canNote && 'is-noting')}>
       <div className="mod-lessons__grid">
         <div className="mod-lessons__main">
           <div className="mod-player" data-hub="lesson-player" ref={playerRef}>
@@ -393,13 +395,15 @@ export function LessonsTab({
               <ChapterQuestions moduleId={m.id} chapterId={chapter.id} />
             ) : null}
 
-            <ErrorBoundary name="LessonNotes" resetKey={key}>
-              <LessonNotes moduleId={m.id} lessonId={key} onWriteBeside={openNotes} />
-            </ErrorBoundary>
+            {lessonNotes ? (
+              <ErrorBoundary name="LessonNotes" resetKey={key}>
+                <LessonNotes moduleId={m.id} lessonId={key} onWriteBeside={openNotes} />
+              </ErrorBoundary>
+            ) : null}
           </div>
         </div>
 
-        {noting ? (
+        {noting && canNote ? (
           <div className="mod-lessons__notes">
             <ErrorBoundary name="LessonNotePanel" resetKey={key}>
               <LessonNotePanel

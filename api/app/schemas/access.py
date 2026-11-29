@@ -51,6 +51,7 @@ FeatureKey = Literal[
     "noora.ai",
     "notes",
     "notes.share",
+    "notes.lesson",
     "board",
     "board.plan",
     "requests",

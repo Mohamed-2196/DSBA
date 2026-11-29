@@ -1,6 +1,8 @@
-// Notes: switched on for the run, a student writes a note that saves as she types, finds it by searching, adds
-// a quick note on a lesson, and deletes both. From the list she deletes a note and a notebook. A guest is asked to
-// sign in. Notes end switched off, as they start.
+// Notes: switched on for the run, a student writes a note that saves as she types, finds it by searching and
+// deletes it. From the list she deletes a note and a notebook. A lesson's page has no note-taking while its own
+// switch (notes.lesson) is off, as it starts, for admins too; switched on, a student adds a quick note on a lesson and
+// writes beside its video. A guest is asked to sign in. The switches end as they started.
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { api, switchBack, switchOn } from './support';
 
@@ -64,54 +66,86 @@ test('a student deletes a note and a notebook from the list', async ({ sara, run
   await expect(sidebar.getByText(name)).toHaveCount(0);
 });
 
-test('a lesson keeps its own notes', async ({ sara, run }) => {
-  await sara.goto('/modules/economics/lessons/xfm6xyvy'); // chapter 1's first lesson (app/seed/data/modules.json)
-  const panel = sara.locator('[data-hub="lesson-notes"]');
-  await panel.locator('[data-hub="lesson-note-text"]').fill(`A quick note [e2e ${run.tag}]`);
-  await panel.getByRole('button', { name: 'Add note' }).click();
-  await expect(panel.getByRole('link', { name: `A quick note [e2e ${run.tag}]` })).toBeVisible();
-  const notes = await api<{ items: { id: string }[] }>(
-    sara,
-    'GET',
-    '/api/v1/notes?module_id=economics&lesson_id=xfm6xyvy',
-  );
-  for (const n of notes.body.items) expect((await api(sara, 'DELETE', `/api/v1/notes/${n.id}`)).status).toBe(204);
+// chapter 1's first lesson (app/seed/data/modules.json)
+const LESSON = '/modules/economics/lessons/xfm6xyvy';
+
+async function noNoteTaking(page: Page) {
+  await page.goto(LESSON);
+  await expect(page.locator('[data-hub="lesson-player"]')).toBeVisible();
+  await expect(page.locator('.mod-lesson__nav')).toBeVisible(); // the lesson's details have drawn
+  await expect(page.locator('[data-hub="lesson-take-notes"]')).toHaveCount(0);
+  await expect(page.locator('[data-hub="lesson-notes"]')).toHaveCount(0);
+  await expect(page.locator('[data-hub="lesson-note-panel"]')).toHaveCount(0);
+  await expect(page.getByText('Your notes', { exact: true })).toHaveCount(0);
+}
+
+test('a lesson’s page has no note-taking while its switch is off, for admins too (COM-366)', async ({
+  sara,
+  admin,
+}) => {
+  const listed = await api<{ features: string[] }>(sara, 'GET', '/api/v1/features');
+  expect(listed.body.features).toContain('notes');
+  expect(listed.body.features).not.toContain('notes.lesson');
+  await noNoteTaking(sara);
+  await noNoteTaking(admin);
+  // the notebook stays: its page and its new-note button
+  await sara.goto('/notes');
+  await expect(sara.locator('[data-hub="note-new"]')).toBeVisible();
 });
 
-test('notes beside the lesson’s video, about the lesson, and no empty note left behind (ST-44, ST-37)', async ({
-  sara,
-  run,
-}) => {
-  const lesson = '/api/v1/notes?module_id=economics&lesson_id=xfm6xyvy';
-  const clear = async () => {
-    const notes = await api<{ items: { id: string }[] }>(sara, 'GET', lesson);
-    for (const n of notes.body.items) await api(sara, 'DELETE', `/api/v1/notes/${n.id}`);
-  };
-  await clear();
-  try {
-    await sara.goto('/modules/economics/lessons/xfm6xyvy');
-    await sara.locator('[data-hub="lesson-take-notes"]').click();
-    const panel = sara.locator('[data-hub="lesson-note-panel"]');
-    // a lesson without notes opens a new one, ready to type, beside the video
-    const text = panel.locator('[data-hub="note-text"]');
-    await expect(text).toBeFocused();
-    await expect(sara.locator('[data-hub="lesson-player"]')).toBeInViewport();
-    await sara.keyboard.type(`Beside the video [e2e ${run.tag}]`);
-    await expect(panel.locator('[data-hub="note-status"]')).toContainText('Saved in');
-    await expect(panel.locator('[data-hub="note-stamp-time"]')).toBeVisible();
-    const saved = await api<{ items: { id: string; moduleId: string; lessonId: string }[] }>(sara, 'GET', lesson);
-    expect(saved.body.items.map((n) => [n.moduleId, n.lessonId])).toEqual([['economics', 'xfm6xyvy']]);
+test.describe('with notes on the lesson page switched on', () => {
+  test.beforeAll(async ({ browser }) => switchOn(browser, 'notes-lesson', ['notes.lesson']));
+  test.afterAll(async ({ browser }) => switchBack(browser, 'notes-lesson'));
 
-    // back to the lesson's notes, a new one left empty, and closed: only the written one is kept
-    await panel.locator('[data-hub="lesson-note-list"]').click();
-    await panel.locator('[data-hub="lesson-note-new"]').click();
-    await expect(panel.locator('[data-hub="note-text"]')).toBeFocused();
-    await panel.locator('[data-hub="lesson-note-close"]').click();
-    await expect(panel).toHaveCount(0);
-    await expect.poll(async () => (await api<{ items: unknown[] }>(sara, 'GET', lesson)).body.items.length).toBe(1);
-  } finally {
+  test('a lesson keeps its own notes', async ({ sara, run }) => {
+    await sara.goto(LESSON);
+    const panel = sara.locator('[data-hub="lesson-notes"]');
+    await panel.locator('[data-hub="lesson-note-text"]').fill(`A quick note [e2e ${run.tag}]`);
+    await panel.getByRole('button', { name: 'Add note' }).click();
+    await expect(panel.getByRole('link', { name: `A quick note [e2e ${run.tag}]` })).toBeVisible();
+    const notes = await api<{ items: { id: string }[] }>(
+      sara,
+      'GET',
+      '/api/v1/notes?module_id=economics&lesson_id=xfm6xyvy',
+    );
+    for (const n of notes.body.items) expect((await api(sara, 'DELETE', `/api/v1/notes/${n.id}`)).status).toBe(204);
+  });
+
+  test('notes beside the lesson’s video, about the lesson, and no empty note left behind (ST-44, ST-37)', async ({
+    sara,
+    run,
+  }) => {
+    const lesson = '/api/v1/notes?module_id=economics&lesson_id=xfm6xyvy';
+    const clear = async () => {
+      const notes = await api<{ items: { id: string }[] }>(sara, 'GET', lesson);
+      for (const n of notes.body.items) await api(sara, 'DELETE', `/api/v1/notes/${n.id}`);
+    };
     await clear();
-  }
+    try {
+      await sara.goto(LESSON);
+      await sara.locator('[data-hub="lesson-take-notes"]').click();
+      const panel = sara.locator('[data-hub="lesson-note-panel"]');
+      // a lesson without notes opens a new one, ready to type, beside the video
+      const text = panel.locator('[data-hub="note-text"]');
+      await expect(text).toBeFocused();
+      await expect(sara.locator('[data-hub="lesson-player"]')).toBeInViewport();
+      await sara.keyboard.type(`Beside the video [e2e ${run.tag}]`);
+      await expect(panel.locator('[data-hub="note-status"]')).toContainText('Saved in');
+      await expect(panel.locator('[data-hub="note-stamp-time"]')).toBeVisible();
+      const saved = await api<{ items: { id: string; moduleId: string; lessonId: string }[] }>(sara, 'GET', lesson);
+      expect(saved.body.items.map((n) => [n.moduleId, n.lessonId])).toEqual([['economics', 'xfm6xyvy']]);
+
+      // back to the lesson's notes, a new one left empty, and closed: only the written one is kept
+      await panel.locator('[data-hub="lesson-note-list"]').click();
+      await panel.locator('[data-hub="lesson-note-new"]').click();
+      await expect(panel.locator('[data-hub="note-text"]')).toBeFocused();
+      await panel.locator('[data-hub="lesson-note-close"]').click();
+      await expect(panel).toHaveCount(0);
+      await expect.poll(async () => (await api<{ items: unknown[] }>(sara, 'GET', lesson)).body.items.length).toBe(1);
+    } finally {
+      await clear();
+    }
+  });
 });
 
 test('a guest is asked to sign in', async ({ guest }) => {
