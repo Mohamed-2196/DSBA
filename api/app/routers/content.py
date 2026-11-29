@@ -15,7 +15,7 @@ from app.routers._base import router_for
 from app.schemas.career import CareerContent, CareerEditable, CareerSave
 from app.schemas.misc import SearchResults, SearchType
 from app.services import career as svc
-from app.services.search import run_search
+from app.services.search import LIMIT_MAX, run_search
 
 router = router_for("content")
 
@@ -67,7 +67,7 @@ def search(
     user: OptionalUser,
     q: str = Query(min_length=1, max_length=200),
     types: list[SearchType] | None = Query(default=None, description="Default: all"),
-    limit: int = Query(default=5, ge=1, le=20, description="Per type"),
+    limit: int = Query(default=5, ge=1, le=LIMIT_MAX, description="Per type"),
 ) -> SearchResults:
     """Threads, library items, newsletter issues, modules and calendar events. Prefix-matches the last word
     (for search-as-you-type). Only public things are found: visible threads, published files and issues.

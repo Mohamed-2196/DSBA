@@ -16,10 +16,10 @@ import { openBugReport } from '../bugs/public';
 import { openUpload } from '../../shell/upload';
 import { askNoora, hideMiniNoora, showMiniNoora, useMiniNooraHidden } from '../noora/public';
 import { httpsHref, useSite } from '../site/public';
-import { useSearch } from './api';
+import { useMoreFiles, useSearch } from './api';
 import { tokenize } from './match';
 import { Leading, Marked, Trailing } from './PaletteRow';
-import { runSearch, textOf, type GroupId, type Item, type NoteHit, type Portal } from './search';
+import { PER_TYPE, runSearch, textOf, type GroupId, type Item, type NoteHit, type Portal } from './search';
 import { usePaletteShortcuts } from './useShortcuts';
 import './CommandPalette.css';
 
@@ -69,6 +69,9 @@ export function CommandPalette({ opening }: { opening: string }) {
   const text = textOf(query);
   const debounced = useDebouncedValue(text, 180);
   const search = useSearch(open ? debounced : '');
+  // "Show more files" after a full first page: the longer list, for the words that page answered.
+  const fullPage = !search.isPlaceholderData && (search.data?.library.length ?? 0) >= PER_TYPE;
+  const moreFiles = useMoreFiles(open && expanded.has('files') && fullPage ? debounced : '');
   const notesSearch = useNoteSearch(debounced, {
     limit: 5,
     enabled: open && account === 'signed-in' && featureOn('notes'),
@@ -116,6 +119,8 @@ export function CommandPalette({ opening }: { opening: string }) {
         expanded,
         recent,
         results: search.data,
+        moreFiles: moreFiles.data?.library,
+        moreFilesFailed: moreFiles.isError,
         getModule,
         getModulesForYear,
         isOn: featureOn,
@@ -133,6 +138,8 @@ export function CommandPalette({ opening }: { opening: string }) {
       expanded,
       recent,
       search.data,
+      moreFiles.data,
+      moreFiles.isError,
       getModule,
       getModulesForYear,
       featureOn,
@@ -196,6 +203,9 @@ export function CommandPalette({ opening }: { opening: string }) {
     }
     if (item.kind === 'more') {
       moveRef.current = 'nav';
+      // The longer list of files failed: ask again. While it loads, nothing to do.
+      if (item.state === 'failed') void moreFiles.refetch();
+      if (item.state) return;
       setExpanded((s) => new Set(s).add(item.target));
       return;
     }
@@ -281,7 +291,7 @@ export function CommandPalette({ opening }: { opening: string }) {
         ? 'Search isn’t available right now'
         : results.empty
           ? `No results for ${query.trim()}`
-          : `${results.count} ${results.count === 1 ? 'result' : 'results'}`;
+          : `${results.count}${results.open ? '+' : ''} ${results.count === 1 && !results.open ? 'result' : 'results'}`;
   let index = -1;
 
   return (
@@ -411,6 +421,7 @@ export function CommandPalette({ opening }: { opening: string }) {
               ) : g.total > 0 ? (
                 <span className="cmdk-group__count">
                   <Count value={g.total} />
+                  {g.open ? '+' : null}
                 </span>
               ) : null}
             </div>
@@ -443,12 +454,17 @@ export function CommandPalette({ opening }: { opening: string }) {
                 >
                   <Leading item={item} />
                   <span className="cmdk-item__text">
-                    <span className="cmdk-item__title" dir="auto">
-                      <Marked text={item.title} tokens={item.kind === 'fallback' ? NO_TOKENS : tokens} />
+                    {/* <bdi>: an Arabic title reads right to left but starts at the row's edge, as others do */}
+                    <span className="cmdk-item__title">
+                      <bdi>
+                        <Marked text={item.title} tokens={item.kind === 'fallback' ? NO_TOKENS : tokens} />
+                      </bdi>
                     </span>
                     {item.subtitle ? (
-                      <span className="cmdk-item__sub" dir="auto">
-                        <Marked text={item.subtitle} tokens={tokens} className="cmdk-mark cmdk-mark--sub" />
+                      <span className="cmdk-item__sub">
+                        <bdi>
+                          <Marked text={item.subtitle} tokens={tokens} className="cmdk-mark cmdk-mark--sub" />
+                        </bdi>
                       </span>
                     ) : null}
                   </span>
@@ -482,14 +498,18 @@ export function CommandPalette({ opening }: { opening: string }) {
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd> to move
           </span>
-          <span>
-            <Kbd>↵</Kbd> to{' '}
-            {activeItem?.kind === 'recent' || activeItem?.kind === 'suggestion'
-              ? 'search'
-              : activeItem?.kind === 'more'
-                ? 'show more'
-                : 'open'}
-          </span>
+          {activeItem?.kind === 'more' && activeItem.state === 'loading' ? null : (
+            <span>
+              <Kbd>↵</Kbd> to{' '}
+              {activeItem?.kind === 'recent' || activeItem?.kind === 'suggestion'
+                ? 'search'
+                : activeItem?.kind === 'more'
+                  ? activeItem.state === 'failed'
+                    ? 'try again'
+                    : 'show more'
+                  : 'open'}
+            </span>
+          )}
           <span>
             <Kbd>Esc</Kbd> to {query ? 'clear' : 'close'}
           </span>

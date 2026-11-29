@@ -8,8 +8,9 @@ lessons. Library files match inside their text too (app/services/paper_text.py).
 
 Ranking, in every group: for a signed-in student, what belongs to them first (the papers they sit, then their year;
 a guest's order is the same for everyone), then whole-word matches above prefix matches ("exam" before "Example"),
-then each group's own order. A query that finds nothing is tried once more with its misspelt words corrected
-(search_spelling.py); the results say which query they are for."""
+then each group's own order. Library files found only by their text rank by how well the text matches, and no module
+takes three rows in a row while another module's file is there to break the run. A query that finds nothing is
+tried once more with its misspelt words corrected (search_spelling.py); the results say which query they are for."""
 
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ from app.models import (
     ItemStatus,
     Lesson,
     LibraryItem,
+    LibraryText,
     Module,
     NewsletterIssue,
     PaperQuestion,
@@ -176,32 +178,98 @@ def _library_meta(item: LibraryItem, module: str | None) -> list[str]:
     return [lib.kind_label(item.kind), module or ""]
 
 
+# The most results of one type a search returns (the palette's longer list of files asks for this many).
+LIMIT_MAX = 50
+# The files the library ranking chooses from: the best LIMIT_MAX of every module in each tier. Each row
+# _no_three_in_a_row picks is the best file left of its module and tier, and a list of LIMIT_MAX rows uses at most
+# LIMIT_MAX of one module, so this gives the same rows as choosing from every match. It doesn't depend on the limit
+# asked for, so a longer list starts with the same files, in the same order, as a shorter one.
+
+
+def _no_three_in_a_row(rows: list[Any], limit: int) -> list[Any]:
+    """The first `limit` rows in their order, except that when the last two rows are of one module, the next is the
+    best row of another module in the same tier (title matches, or text-only matches), if it has one. Title matches
+    stay above text-only matches, and the rank still decides within each module."""
+    left = list(rows)
+    out: list[Any] = []
+    while left and len(out) < limit:
+        pick = 0
+        if len(out) >= 2 and out[-1].module_id == out[-2].module_id == left[0].module_id:
+            pick = next(
+                (i for i, r in enumerate(left) if r.in_doc == left[0].in_doc and r.module_id != out[-1].module_id),
+                0,
+            )
+        out.append(left.pop(pick))
+    return out
+
+
 def _library(
     db: Session, tsq: ColumnElement[Any], exact: ColumnElement[Any], terms: list[str], limit: int, viewer: User | None
 ) -> list[SearchHit]:
     """Files whose title, description, author or module match first (the viewer's papers and year first among
-    them, whole words before prefixes); then those that match only inside (their snippet and page come from the
-    text). A second copy of a file is left out (library.duplicate)."""
+    them, whole words before prefixes); then those that match only inside, best text match first (their snippet and
+    page come from the text). No module fills three rows in a row while another can break the run
+    (_no_three_in_a_row). A second copy of a file is left out (library.duplicate)."""
     doc = lib.search_document()
     in_doc = doc.bool_op("@@")(tsq)
-    rows = db.execute(
-        select(LibraryItem, Module.unit_code, Module.short_name)
+    mine = mine_first(viewer, LibraryItem.module_id, LibraryItem.year)
+    # Each file's sort keys, worked out once. text_rank: cover density over the text, divided by 1 + log(its
+    # length): a guide that works through the word ranks above a report that mentions it once, without long files
+    # winning by length alone.
+    keys = (
+        select(
+            LibraryItem.id.label("id"),
+            LibraryItem.module_id.label("module_id"),
+            in_doc.label("in_doc"),
+            (mine[0] if mine else literal(0)).label("mine"),
+            doc.bool_op("@@")(exact).label("exact"),
+            func.ts_rank(doc, tsq).label("doc_rank"),
+            func.coalesce(func.ts_rank_cd(LibraryText.search_vector, tsq, 1), 0).label("text_rank"),
+            LibraryItem.published_at.label("published_at"),
+        )
+        .select_from(LibraryItem)
         .outerjoin(Module, Module.id == LibraryItem.module_id)
+        .outerjoin(LibraryText, LibraryText.item_id == LibraryItem.id)
         .where(
             LibraryItem.status == ItemStatus.published,
             ~lib.duplicate(),
             ~lib.in_hidden_module(),
             or_(in_doc, paper_text.content_match(tsq)),
         )
-        .order_by(
-            in_doc.desc(),
-            *mine_first(viewer, LibraryItem.module_id, LibraryItem.year),
-            doc.bool_op("@@")(exact).desc(),
-            func.ts_rank(doc, tsq).desc(),
-            LibraryItem.published_at.desc().nulls_last(),
-        )
-        .limit(limit)
+        .subquery()
+    )
+    k = keys.c
+    order = [
+        k.in_doc.desc(),
+        k.mine,
+        k.exact.desc(),
+        k.doc_rank.desc(),
+        k.text_rank.desc(),
+        k.published_at.desc().nulls_last(),
+        k.id,
+    ]
+    ranked = select(
+        k.id,
+        k.module_id,
+        k.in_doc,
+        func.row_number().over(order_by=order).label("place"),
+        func.row_number().over(partition_by=(k.module_id, k.in_doc), order_by=order).label("in_module"),
+    ).subquery()
+    pool = db.execute(
+        select(ranked.c.id, ranked.c.module_id, ranked.c.in_doc)
+        .where(ranked.c.in_module <= LIMIT_MAX)
+        .order_by(ranked.c.place)
     ).all()
+    chosen = [r.id for r in _no_three_in_a_row(list(pool), limit)]
+    loaded = {
+        item.id: (item, code, short)
+        for item, code, short in db.execute(
+            select(LibraryItem, Module.unit_code, Module.short_name)
+            .outerjoin(Module, Module.id == LibraryItem.module_id)
+            .where(LibraryItem.id.in_(chosen))
+        ).all()
+    }
+    rows = [loaded[i] for i in chosen]
     inside = paper_text.matches(db, [item.id for item, _, _ in rows if not lib.says(item, terms)], terms)
     hits = []
     for item, code, short in rows:

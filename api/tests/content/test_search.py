@@ -20,9 +20,11 @@ from app.models import (
     ItemSource,
     ItemStatus,
     LibraryItem,
+    LibraryText,
     Module,
     NewsletterIssue,
     PostStatus,
+    TextStatus,
     User,
 )
 from app.services.forum.text import to_plain_text
@@ -210,7 +212,7 @@ def test_module_aliases_prefixes_and_types(content: None, client_for: Clients) -
     }
     assert guest.get(f"{API}/search").status_code == 422
     assert guest.get(f"{API}/search", params={"q": "x", "types": "people"}).status_code == 422
-    assert guest.get(f"{API}/search", params={"q": "x", "limit": 21}).status_code == 422
+    assert guest.get(f"{API}/search", params={"q": "x", "limit": 51}).status_code == 422
 
 
 def test_search_takes_the_nicknames_admins_give_modules(
@@ -457,3 +459,137 @@ def test_resits_are_found_and_said_to_be_resits(
     assert titles(year1) == ["Maths mock", "Mathematical Methods"]
     year2 = search(client_for(make_user(year=2)), "when is my exam")["events"]
     assert titles(year2) == ["Mathematical Methods", "Maths mock"]
+
+
+# ── library files found by the words inside them (COM-334) ───────────────────────────────────
+
+MT3095 = "further-maths-economists"
+FILLER = "the examiners expected candidates to show their working clearly and to state each step " * 20
+
+
+def _with_text(db: Session, slug: str, title: str, kind: str, module_id: str, body: str, age_days: int) -> None:
+    """A published file whose title doesn't say the query, with its text read: found only inside."""
+    item = _link(slug, title, kind, module_id, 3 if module_id == MT3095 else 2)
+    item.published_at = utcnow() - dt.timedelta(days=age_days)
+    db.add(item)
+    db.flush()
+    db.add(LibraryText(item_id=item.id, status=TextStatus.done, body=body))
+
+
+def _modules_of(hits: list[dict[str, Any]]) -> list[str]:
+    return [h["url"].split("/")[-1].split("?")[0].split("-")[0] for h in hits]
+
+
+def test_files_found_inside_rank_by_how_well_their_text_matches(
+    db: Session, modules: dict[str, Module], client_for: Clients
+) -> None:
+    """Nine newer MT3095 reports say "jacobian" once in passing; the older ST2133 guide works through it. The guide
+    comes first: the text's match decides, not the date. A title match still comes before both."""
+    for n in range(9):
+        _with_text(
+            db,
+            f"mt3095-report-{n}",
+            f"Report {2010 + n}",
+            "examiners-report",
+            MT3095,
+            f"{FILLER} the jacobian {FILLER}",
+            age_days=n,
+        )
+    _with_text(
+        db,
+        "st2133-guide",
+        "Subject guide",
+        "notes",
+        ST2133,
+        "Transformations. The Jacobian of the transformation. Compute the jacobian determinant; the absolute "
+        "value of the jacobian scales the joint density. Jacobian examples follow.",
+        age_days=400,
+    )
+    db.commit()
+    hits = search(client_for(), "jacobian", types="library", limit=10)["library"]
+    assert hits[0]["url"] == "/library/st2133-guide"
+
+    db.add(_link("st2134-jacobian-sheet", "Jacobian cheat sheet", "notes", "advanced-stats-inferential"))
+    db.commit()
+    hits = search(client_for(), "jacobian", types="library", limit=10)["library"]
+    assert [h["url"] for h in hits[:2]] == ["/library/st2134-jacobian-sheet", "/library/st2133-guide"]
+
+
+def test_one_module_does_not_fill_the_first_rows(
+    db: Session, modules: dict[str, Module], make_user: Callable[..., User], client_for: Clients
+) -> None:
+    """Twelve MT3095 reports each work through the jacobian; one ST2133 paper mentions it once. The first three rows
+    still show both modules, and a student who sits MT3095 still gets an MT3095 file first."""
+    for n in range(12):
+        _with_text(
+            db,
+            f"mt3095-report-{n}",
+            f"Report {2010 + n}",
+            "examiners-report",
+            MT3095,
+            "The jacobian matrix. Most candidates found the jacobian; the jacobian determinant was " * 3,
+            age_days=n,
+        )
+    _with_text(
+        db, "st2133-paper-2013", "Paper 2013", "past-paper", ST2133, f"{FILLER} the jacobian {FILLER}", age_days=900
+    )
+    db.commit()
+    guest = search(client_for(), "jacobian", types="library", limit=10)["library"]
+    assert "st2133" in _modules_of(guest[:3])
+    assert len(set(_modules_of(guest[:3]))) == 2
+
+    sitter = make_user(year=3)
+    sitter.papers = [MT3095]
+    db.commit()
+    mine = search(client_for(sitter), "jacobian", types="library", limit=10)["library"]
+    assert _modules_of(mine)[0] == "mt3095"
+    assert len(set(_modules_of(mine[:3]))) == 2
+
+
+def test_the_palette_can_ask_for_more_than_ten_files(
+    db: Session, modules: dict[str, Module], client_for: Clients
+) -> None:
+    for n in range(30):
+        _with_text(db, f"mt3095-report-{n}", f"Report {2000 + n}", "examiners-report", MT3095, "the jacobian", n)
+    db.commit()
+    hits = search(client_for(), "jacobian", types="library", limit=50)["library"]
+    assert len(hits) == 30
+    assert len({h["id"] for h in hits}) == 30
+
+
+def test_a_module_with_more_matches_than_the_pool_still_leaves_room_for_another(
+    db: Session, modules: dict[str, Module], client_for: Clients
+) -> None:
+    """COM-335: 151 MT3095 reports that work through the jacobian outrank one ST2133 paper that mentions it once. The
+    paper is still in the first 3 rows, and the 10-file and 50-file lists start alike."""
+    strong = "The jacobian matrix. Most candidates found the jacobian; the jacobian determinant was " * 3
+    for n in range(151):
+        _with_text(db, f"mt3095-report-{n}", f"Report {n}", "examiners-report", MT3095, strong, age_days=n)
+    _with_text(db, "st2133-paper-2013", "Paper 2013", "past-paper", ST2133, f"{FILLER} the jacobian {FILLER}", 900)
+    db.commit()
+    ten = search(client_for(), "jacobian", types="library", limit=10)["library"]
+    fifty = search(client_for(), "jacobian", types="library", limit=50)["library"]
+    assert "st2133" in _modules_of(ten[:3])
+    assert [h["id"] for h in fifty[:10]] == [h["id"] for h in ten]
+    assert len(fifty) == 50
+
+
+def test_a_module_whose_best_files_came_early_can_still_break_a_later_run(
+    db: Session, modules: dict[str, Module], client_for: Clients
+) -> None:
+    """COM-337: equal matches, newest first: 17 ST2133 files, 134 MT3095 files, then 17 older ST2133 files. The first
+    17 ST2133 files are used up early, and the later ones still break up MT3095's run in a 50-file list."""
+    body = "the jacobian"
+    slugs = [("st2133-new", ST2133, 17), ("mt3095", MT3095, 134), ("st2133-old", ST2133, 17)]
+    age = 0
+    for prefix, module_id, count in slugs:
+        for n in range(count):
+            _with_text(db, f"{prefix}-{n}", f"File {age}", "notes", module_id, body, age_days=age)
+            age += 1
+    db.commit()
+    fifty = search(client_for(), "jacobian", types="library", limit=50)["library"]
+    ten = search(client_for(), "jacobian", types="library", limit=10)["library"]
+    mods = _modules_of(fifty)
+    assert all(len(set(mods[i : i + 3])) == 2 for i in range(len(mods) - 2))
+    assert mods.count("st2133") == 25
+    assert [h["id"] for h in fifty[:10]] == [h["id"] for h in ten]
