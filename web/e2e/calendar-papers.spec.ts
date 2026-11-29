@@ -47,7 +47,15 @@ test('a Year 2 student picks her option and the calendar follows it', async ({ r
     .poll(async () => (await api<{ papers: string[] }>(sara, 'GET', '/api/v1/me')).body.papers)
     .toEqual(['econometrics']);
   await sara.goto('/calendar?view=list');
-  await expect(sara.getByText(`Econometrics exam ${tag}`).first()).toBeVisible();
+  // As her next exam it has its own card (the module's name on it, the event's title in its Details button);
+  // otherwise it is a row of the list.
+  await expect(
+    sara
+      .locator('[data-hub="next-exam"]')
+      .getByRole('button', { name: `Econometrics exam ${tag}` })
+      .or(sara.getByText(`Econometrics exam ${tag}`))
+      .first(),
+  ).toBeVisible();
   await expect(sara.getByText(`IS mock ${tag}`)).toHaveCount(0);
 
   await sara.goto(`/calendar?event=${encodeURIComponent(em.body.id)}`);

@@ -42,11 +42,12 @@ test('Sara opens the day’s past question from Home and keeps its paper on her 
 
   try {
     const mod = await api<{ chapters: { id: string }[] }>(rep, 'GET', '/api/v1/modules/econometrics');
-    const chapter = mod.body.chapters[0]?.id ?? '';
+    // Two chapters, so the picker has a choice even on a stack with no other tagged questions in the module.
+    const [first, second] = [mod.body.chapters[0]?.id ?? '', mod.body.chapters[1]?.id ?? ''];
     for (let q = 1; q <= 10; q++) {
       const tagged = await api(rep, 'POST', `/api/v1/library/items/${paper.id}/questions`, {
         question: q,
-        chapterId: chapter,
+        chapterId: q <= 5 ? first : second,
         page: 1,
       });
       expect(tagged.status).toBe(201);
@@ -72,7 +73,7 @@ test('Sara opens the day’s past question from Home and keeps its paper on her 
     await card.locator('[data-hub="board-add"]').click();
     await expect(card.locator('[data-hub="board-on"]')).toBeVisible();
     await card.locator('[data-hub="daily-open"]').click();
-    await expect(sara).toHaveURL(/\/library\/[^/?]+(\?page=\d+)?$/);
+    await expect(sara).toHaveURL(/\/library\/[^/?#]+(\?page=\d+)?(#q\d+)?$/); // opens at the day's question
     await expect(sara.locator('[data-hub="question-tags"]')).toBeVisible();
 
     // The module's own: from the one chapter she ticks, and on Home too.
@@ -82,6 +83,7 @@ test('Sara opens the day’s past question from Home and keeps its paper on her 
     await own.locator('[data-hub="module-daily-chapters"]').click();
     const picker = sara.locator('[data-hub="daily-dialog"]');
     const chapters = picker.locator('[data-hub="daily-chapter"] input');
+    await expect(chapters.nth(1)).toBeVisible(); // the chapters load with the module's questions: count them after
     const n = await chapters.count();
     for (let i = 1; i < n; i++) await chapters.nth(i).uncheck();
     await picker.getByLabel('Ask me this module’s question on Home too').check();
