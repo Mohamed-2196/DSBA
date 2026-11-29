@@ -163,6 +163,9 @@ describe('describeAudit', () => {
     expect(describeAudit(entry('module.reorder', { title: 'Year 2', year: 2 }))).toBe(
       'changed the order of Year 2’s modules',
     );
+    expect(describeAudit(entry('calendar.seed_retire', { batch: '2026-11-placeholders', events: 19 }))).toBe(
+      'removed 19 made-up dates from the calendar',
+    );
     expect(
       describeAudit(entry('module.seed_lessons', { title: 'Machine Learning', batch: '2026-11', lessons: 93 })),
     ).toBe('added 93 lessons from the Hub’s seed to the module “Machine Learning”');

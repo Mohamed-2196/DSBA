@@ -178,6 +178,7 @@ const ACTIONS: Record<string, Describe> = {
   'calendar.create': (d) => `added the event${quoted(d.title)}`,
   'calendar.update': (d) => `edited the event${quoted(d.title)}`,
   'calendar.delete': (d) => `deleted the event${quoted(d.title)}`,
+  'calendar.seed_retire': (d) => `removed ${countOf(count(d.events), 'made-up date')} from the calendar`,
   'newsletter.create': (d) => `started the newsletter issue${quoted(d.title) || ' (untitled)'}`,
   'newsletter.update': (d) => `edited the newsletter issue${quoted(d.title) || ' (untitled)'}`,
   'newsletter.publish': (d) => `published the newsletter issue${quoted(d.title) || ' (untitled)'}`,
