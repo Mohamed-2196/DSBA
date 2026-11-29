@@ -132,6 +132,7 @@ OFF_AT_FIRST = (
     "library.autotag",
     "mcp",
     "forum.auto-check",
+    "notes.lesson",
 )
 
 # Features that live inside another one, whose routes need it on too.
@@ -423,6 +424,23 @@ def test_me_and_features_list_what_is_on(
     db.commit()
     access.forget(db)
     assert client_for().get(f"{API}/features").json() == {"features": without_calendar}
+
+
+def test_notes_on_the_lesson_page_are_off_for_admins_too_until_switched_on(
+    client_for: ClientFor, make_user: MakeUser, set_feature: Callable[..., None]
+) -> None:
+    """notes.lesson has no routes of its own: the lesson page shows its notes only while /me lists it. Off, nobody
+    gets it, admins included; the notebook's own switch is untouched."""
+    student, boss = make_user(name="Sara Student"), make_user(name="Head Admin", roles=ADMIN)
+    set_feature("notes", "everyone")
+    for who in (student, boss, None):
+        listed = client_for(who).get(f"{API}/me" if who else f"{API}/features").json()["features"]
+        assert "notes.lesson" not in listed
+        assert "notes" in listed
+    set_feature("notes.lesson", "everyone")
+    assert "notes.lesson" in client_for(student).get(f"{API}/me").json()["features"]
+    assert "notes.lesson" in client_for(boss).get(f"{API}/me").json()["features"]
+    assert "notes.lesson" in client_for().get(f"{API}/features").json()["features"]
 
 
 def test_some_roles_switches_list_for_their_roles_only(

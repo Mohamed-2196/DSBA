@@ -495,8 +495,8 @@ re-chains them at merge.
   leaves it out. Media, uploads, downloads, calendar feeds, stats, reports and queued emails follow their feature
   too. A test fails on any route that neither declares a feature nor is listed as feature-free. Admins see every
   feature, so they can try one before switching it on, except Mini Noora, her AI answers, the Daily puzzles, time
-  stamps in recordings and revision plans: those follow their switch for admins too (`ADMINS_FOLLOW_SWITCH` in
-  `core/access.py`).
+  stamps in recordings, revision plans, notifications on devices and notes on a lesson's page: those follow their
+  switch for admins too (`ADMINS_FOLLOW_SWITCH` in `core/access.py`).
 - **D13 PostHog stays anonymous analytics.** Its own feature flags stay off. Switches reach it only as the list of
   features on during a visit, set by the web app.
 - **D14 Content editing needs an admin's session, not a fresh code** (Mohamed, 2026-10-18). Site settings and the

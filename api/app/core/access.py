@@ -73,6 +73,7 @@ class Feature(enum.StrEnum):
     noora_ai = "noora.ai"  # her answers from Claude (Mini Noora stays scripted without it)
     notes = "notes"  # each student's private notes
     notes_share = "notes.share"  # a note shared with its module's students
+    notes_lesson = "notes.lesson"  # Take notes, Your notes and the notes panel on a lesson page: nothing in the API
     board = "board"  # each student's private boards
     board_plan = "board.plan"  # "Plan my revision": a module's lessons and past papers spread over the days to its exam
     requests = "requests"
@@ -222,6 +223,11 @@ FEATURES: dict[Feature, FeatureInfo] = {
         "Sharing notes with a module",
         "Notes students shared with their module, and sharing more. The shared copies are kept.",
     ),
+    Feature.notes_lesson: FeatureInfo(
+        "Notes on a lesson's page",
+        "Take notes, Your notes and the notes beside the video on a lesson's page, for admins too. The notebook stays, "
+        "and notes keep their lesson. Needs Notes.",
+    ),
     Feature.board: FeatureInfo(
         "Boards", "Each student's boards, cards, files on cards and reminders, and the add-to-board buttons."
     ),
@@ -343,7 +349,15 @@ class SwitchState:
 
 # Switched off, these are gone for admins too. Every other feature stays visible to admins while off.
 ADMINS_FOLLOW_SWITCH = frozenset(
-    {Feature.noora, Feature.noora_ai, Feature.daily, Feature.modules_time_stamps, Feature.board_plan, Feature.push}
+    {
+        Feature.noora,
+        Feature.noora_ai,
+        Feature.daily,
+        Feature.modules_time_stamps,
+        Feature.board_plan,
+        Feature.push,
+        Feature.notes_lesson,
+    }
 )
 
 

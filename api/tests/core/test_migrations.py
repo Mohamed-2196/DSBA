@@ -104,6 +104,7 @@ def test_the_baseline_seeds_what_the_api_needs(scratch: tuple[Config, Engine]) -
             "daily": "off",
             "mcp": "off",
             "forum.auto-check": "off",
+            "notes.lesson": "off",
         }
         limits = c.execute(text("SELECT id, daily_questions, monthly_budget_cents FROM noora_limits")).tuples()
         assert limits.all() == [(1, 30, 2500)]
@@ -300,6 +301,36 @@ def test_time_stamps_are_switched_off_whatever_they_were(scratch: tuple[Config, 
     command.downgrade(cfg, _before(cfg, "0059"))
     with engine.connect() as c:
         assert _switch(c, "modules.time-stamps") == ("off", None, [])
+
+
+def test_notes_on_lessons_are_stored_off_whatever_they_were(scratch: tuple[Config, Engine]) -> None:
+    """0071 stores the lesson page's notes switch off, roles dropped, also where it was already on for some roles; the
+    notes' own switch and every note stay as they were. Going back removes the switch."""
+    cfg, engine = scratch
+    command.upgrade(cfg, _before(cfg, "0071"))
+    with engine.begin() as c:
+        c.execute(text("UPDATE feature_switches SET mode = 'everyone' WHERE feature = 'notes'"))
+        c.execute(
+            text(
+                "INSERT INTO feature_switches (feature, mode, updated_by, updated_at) "
+                "VALUES ('notes.lesson', 'roles', NULL, now())"
+            )
+        )
+        c.execute(
+            text(
+                "INSERT INTO feature_switch_roles (feature, role_id) "
+                "SELECT 'notes.lesson', id FROM roles WHERE slug = 'rep'"
+            )
+        )
+    command.upgrade(cfg, "0071")
+    with engine.connect() as c:
+        assert _switch(c, "notes.lesson") == ("off", None, [])
+        kept = _switch(c, "notes")
+        assert kept is not None
+        assert kept[0] == "everyone"
+    command.downgrade(cfg, _before(cfg, "0071"))
+    with engine.connect() as c:
+        assert _switch(c, "notes.lesson") is None
 
 
 def test_plan_my_revision_is_stored_off_and_its_plans_and_unfinished_cards_go(scratch: tuple[Config, Engine]) -> None:

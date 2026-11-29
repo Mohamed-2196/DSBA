@@ -12,6 +12,11 @@ is not deployed. Unlike other features, these three are hidden from admins too w
 fill puzzles, edit Mini Noora or review time stamps before a launch, switch it on for Some roles → Admin first.
 "Plan my revision" (`board.plan`) is off too, for admins as well; migration 0060 removed the plans made so far and
 their cards not done yet.
+Note-taking on a lesson's page is off too, for admins as well (founder, 29 Nov, COM-366): "Take notes" under the
+player, "Your notes" under the video and the notes panel beside it follow `notes.lesson`, stored off by migration 0071
+(it revises 0067: PR #6's 0068 must revise 0071 when it merges). The notebook, the module page's notes, sharing and the
+pen stay; notes keep their lesson, and a time in a note (`?t=`) still opens the video there. Manage, Access brings it
+back ("Notes on a lesson's page", which needs Notes).
 A signed-in student who tracks their progress can tick a chapter as studied ("I've studied this chapter", at the end
 of an open chapter in the Lessons tab), however they studied it: the chapter counts as done and its lessons count
 towards the module's progress (their board cards go to Done, and plans skip them), while the lessons' watched marks,
