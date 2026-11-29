@@ -6,26 +6,34 @@ from __future__ import annotations
 
 import copy
 import json
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 from app.core.access import Box
 from app.core.errors import ApiError
 from app.models import AuditEntry, ContentDoc, Module, User
 from app.schemas.guides import GuidesDoc
 from app.services import documents, site
+from tests.conftest import ADMIN_URL
 from tests.content.conftest import API
 
 Clients = Callable[..., TestClient]
-SEED = Path(__file__).resolve().parents[2] / "app" / "seed" / "data"
+API_ROOT = Path(__file__).resolve().parents[2]
+SEED = API_ROOT / "app" / "seed" / "data"
 SITE, SITE_EDIT = f"{API}/site", f"{API}/site/edit"
 GUIDES, GUIDES_EDIT = f"{API}/guides", f"{API}/guides/edit"
+NOOR = {"id": "noor", "name": "Noor", "role": "Design", "affiliation": None, "url": None}
 
 
 def seed(name: str) -> dict[str, Any]:
@@ -49,6 +57,42 @@ def test_the_site_settings_are_public_and_start_from_the_seed(client_for: Client
     assert loaded["data"] == seed("site")
 
 
+def test_the_footer_and_about_name_no_one() -> None:
+    site = seed("site")
+    assert (site["contributors"], site["copyrightHolder"]) == ([], "DSBA Hub")
+
+
+def test_saved_site_settings_lose_the_contributors_and_the_name_after_the_years() -> None:
+    name = f"dsba_site_{uuid.uuid4().hex[:10]}"
+    admin = create_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'CREATE DATABASE "{name}"'))
+    url = make_url(ADMIN_URL).set(database=name)
+    try:
+        cfg = Config(str(API_ROOT / "alembic.ini"))
+        cfg.set_main_option("script_location", str(API_ROOT / "migrations"))
+        cfg.attributes["database_url"] = url.render_as_string(hide_password=False)
+        cfg.attributes["configure_logger"] = False
+        command.upgrade(cfg, "0073")
+        saved = {**seed("site"), "contributors": [NOOR], "copyrightHolder": "Noor"}
+        engine = create_engine(url, poolclass=NullPool)
+        with engine.begin() as c:
+            c.execute(
+                text("INSERT INTO content_docs (key, data, version) VALUES ('site', CAST(:data AS jsonb), 3)"),
+                {"data": json.dumps(saved)},
+            )
+        command.upgrade(cfg, "head")
+        with engine.connect() as c:
+            data, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'site'")).one()
+        engine.dispose()
+        assert data == {**saved, "contributors": [], "copyrightHolder": "DSBA Hub"}
+        assert version == 4  # an editor opened before is refused instead of putting the names back
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
 def test_only_admins_edit_the_site(
     client_for: Clients, student: User, moderator: User, make_user: Callable[..., User], modules: dict[str, Module]
 ) -> None:
@@ -65,7 +109,7 @@ def test_admins_save_the_site_and_it_is_audited(
     c = client_for(admin)
     data = seed("site")
     data["links"]["uolPortal"]["url"] = "https://my.london.ac.uk/new-portal"
-    data["contributors"].append({"id": "noor", "name": "Noor", "role": "Design", "affiliation": None, "url": None})
+    data["contributors"].append(dict(NOOR))
     r = c.put(SITE, json={"version": 0, "data": data})
     assert r.status_code == 200, r.text
     assert (r.json()["version"], r.json()["updatedBy"]["displayName"]) == (1, "Ali Admin")
@@ -153,10 +197,10 @@ def test_of_two_first_saves_the_second_is_refused(db: Session, admin: User, monk
             lambda d: d["links"]["regulations"].update(url="https://drive.google.com/file/d/1abc/view"),
             "data.links.regulations.url",
         ),
-        (lambda d: d["contributors"][0].update(url="javascript:alert(1)"), "data.contributors.0.url"),
+        (lambda d: d["contributors"].append(dict(NOOR, url="javascript:alert(1)")), "data.contributors.0.url"),
         (lambda d: d["links"]["myclass"].update(url="https://myclass.bibf.com.evil.com"), "data.links.myclass.url"),
         (lambda d: d["links"]["uolPortal"].update(url="https://london.ac.uk@evil.com"), "data.links.uolPortal.url"),
-        (lambda d: d["contributors"].append(dict(d["contributors"][0])), "data"),
+        (lambda d: d["contributors"].extend([dict(NOOR), dict(NOOR)]), "data"),
         (lambda d: d["noteCredits"][0].update(modules=[]), "data.noteCredits.0.modules"),
         (lambda d: d["noteCredits"][0].update(modules=["economics", "economics"]), "data"),
         (lambda d: d.update(about="[Click](javascript:alert(1))"), "data.about"),
@@ -203,7 +247,7 @@ def test_the_portal_links_go_only_to_bibf_and_the_university(
 
 def test_a_contributor_may_link_anywhere_on_https(client_for: Clients, admin: User, modules: dict[str, Module]) -> None:
     data = seed("site")
-    data["contributors"][0]["url"] = "https://example.com/me"
+    data["contributors"].append(dict(NOOR, url="https://example.com/me"))
     assert client_for(admin).put(SITE, json={"version": 0, "data": data}).status_code == 200
 
 

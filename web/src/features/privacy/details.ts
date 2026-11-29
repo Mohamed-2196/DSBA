@@ -14,7 +14,7 @@ export interface PrivacyDetails {
 
 export const PRIVACY_DETAILS: PrivacyDetails = {
   updated: null,
-  fullName: 'Mohamed Alnooh', // founder, 13 Nov 2026: as in the footer
+  fullName: 'Mohamed Alnooh', // founder, 13 Nov 2026: the person responsible for the data, named only here
   contactEmail: 'privacy@dsbahub.com', // founder, 15 Nov 2026: no postal address; name and this email only
   bucketRegion: null,
 };
