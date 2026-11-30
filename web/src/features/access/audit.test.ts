@@ -32,6 +32,9 @@ function recordedActions(): Set<string> {
           if (action?.[1]) found.add(action[1]);
         }
         for (const kind of code.matchAll(/\baction="([a-z_]+(?:\.[a-z_]+)+)"/g)) if (kind[1]) found.add(kind[1]);
+        // an action recorded through a constant (SEED_RETYPED_EVENTS = "calendar.seed_retype")
+        for (const kind of code.matchAll(/^SEED_[A-Z_]+ = "([a-z_]+(?:\.[a-z_]+)+)"/gm))
+          if (kind[1]) found.add(kind[1]);
       }
     }
   };
@@ -166,6 +169,9 @@ describe('describeAudit', () => {
     expect(describeAudit(entry('calendar.seed_retire', { batch: '2026-11-placeholders', events: 19 }))).toBe(
       'removed 19 made-up dates from the calendar',
     );
+    expect(describeAudit(entry('calendar.seed_retype', { batch: '2026-11-bibf-mocks', events: 2, via: 'cli' }))).toBe(
+      'made 2 calendar dates mock exams',
+    );
     expect(
       describeAudit(entry('module.seed_lessons', { title: 'Machine Learning', batch: '2026-11', lessons: 93 })),
     ).toBe('added 93 lessons from the Hub’s seed to the module “Machine Learning”');
@@ -247,6 +253,10 @@ describe('auditActor', () => {
     expect(
       auditActor({ ...entry('forum.image.auto_hold', { via: 'check', verdict: 'flagged' }), actor: null } as AuditOut),
     ).toBe('The Hub');
+    // the seed's calendar changes (COM-421): the Hub, not a deleted user
+    expect(
+      auditActor({ ...entry('calendar.update', { via: 'cli', fields: ['type'] }), actor: null } as AuditOut),
+    ).not.toBe('A deleted user');
     expect(auditActor({ ...entry('forum.thread.hide', {}), actor: null } as AuditOut)).toBe('A deleted user');
     expect(auditActor({ ...entry('user.roles', { from: ['Student'], to: ['Rep'] }), actor: null } as AuditOut)).toBe(
       'A deleted user',

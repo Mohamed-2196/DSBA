@@ -647,8 +647,9 @@ def test_the_seed_removes_its_made_up_dates_from_an_install_that_has_them_once(
     ).all()
     assert {t for t, _, _ in deleted} == RETIRED_EVENTS
     assert all(actor is None and data["title"] == "Made-up date" for _, actor, data in deleted)
+    assert all(data["via"] == "cli" for _, _, data in deleted)  # the Activity log says the Hub, not a deleted user
     marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETIRED_EVENTS)).all()
-    assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": len(RETIRED_EVENTS)}]
+    assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": len(RETIRED_EVENTS), "via": "cli"}]
 
     # once: a rep's real date that later gets one of these ids stays, and the calendar step doesn't bring any back
     rep = client_for(make_user(name="Rep", roles=("student", "rep")))
@@ -669,7 +670,7 @@ def test_a_new_install_never_gets_the_made_up_dates_and_keeps_a_later_date_with_
     assert reused == {"2027-01-03-term"}  # the checked "Classes resume (BIBF)", not the made-up one
     assert not db.scalar(select(func.count()).select_from(CalendarEvent).where(CalendarEvent.sample))
     marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETIRED_EVENTS)).all()
-    assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": 0}]
+    assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": 0, "via": "cli"}]
 
     rep = client_for(make_user(name="Rep", roles=("student", "rep")))
     real = rep.post(f"{API}/calendar/events", json={"date": "2027-08-05", "title": "Results", "type": "event"})
@@ -820,8 +821,9 @@ def test_the_bibf_mock_weeks_become_mocks_on_an_install_that_loaded_them_as_even
     ).all()
     assert sorted(t for t, _, _ in changes) == sorted(BIBF_MOCKS)
     assert all(actor is None and data["fields"] == ["type"] and data["was"] == "event" for _, actor, data in changes)
+    assert all(data["via"] == "cli" for _, _, data in changes)  # the Activity log says the Hub, not a deleted user
     marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETYPED_EVENTS)).all()
-    assert marks == [{"batch": "2026-11-bibf-mocks", "events": 2}]
+    assert marks == [{"batch": "2026-11-bibf-mocks", "events": 2, "via": "cli"}]
     seen = {e["id"]: e for e in client.get(f"{API}/calendar/events").json()}
     assert len(seen) == len(read("calendar"))
     assert {seen[i]["type"] for i in BIBF_MOCKS} == {"mock"}
@@ -844,7 +846,7 @@ def test_a_new_install_loads_the_bibf_mock_weeks_as_mocks_and_the_retype_changes
     assert {db.get(CalendarEvent, i).type for i in BIBF_MOCKS} == {"mock"}  # type: ignore[union-attr]
     assert not db.scalar(select(func.count()).select_from(AuditEntry).where(AuditEntry.action == "calendar.update"))
     marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETYPED_EVENTS)).all()
-    assert marks == [{"batch": "2026-11-bibf-mocks", "events": 0}]
+    assert marks == [{"batch": "2026-11-bibf-mocks", "events": 0, "via": "cli"}]
 
 
 def test_the_retype_leaves_a_mock_week_a_moderator_retyped_or_deleted(

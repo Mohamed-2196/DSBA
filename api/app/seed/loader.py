@@ -462,7 +462,7 @@ def remove_retired_events(db: Session) -> int:
         event = db.get(CalendarEvent, event_id)
         if event is None:
             continue
-        data = {"title": event.title, "date": event.date.isoformat(), "batch": RETIRED_EVENTS_BATCH}
+        data = {"title": event.title, "date": event.date.isoformat(), "batch": RETIRED_EVENTS_BATCH, "via": "cli"}
         audit.record(db, None, "calendar.delete", "calendar_event", event.id, data)
         db.delete(event)
         db.execute(
@@ -471,7 +471,7 @@ def remove_retired_events(db: Session) -> int:
             .values(hidden_events=func.array_remove(CalendarPrefs.hidden_events, event_id))
         )
         n += 1
-    audit.record(db, None, SEED_RETIRED_EVENTS, None, None, {"batch": RETIRED_EVENTS_BATCH, "events": n})
+    audit.record(db, None, SEED_RETIRED_EVENTS, None, None, {"batch": RETIRED_EVENTS_BATCH, "events": n, "via": "cli"})
     db.flush()
     return n
 
@@ -506,10 +506,10 @@ def retype_events(db: Session) -> int:
             if event is None or event.type != was:
                 continue
             event.type = now
-            data = {"title": event.title, "fields": ["type"], "was": was, "batch": batch}
+            data = {"title": event.title, "fields": ["type"], "was": was, "batch": batch, "via": "cli"}
             audit.record(db, None, "calendar.update", "calendar_event", event.id, data)
             retyped += 1
-        audit.record(db, None, SEED_RETYPED_EVENTS, None, None, {"batch": batch, "events": retyped})
+        audit.record(db, None, SEED_RETYPED_EVENTS, None, None, {"batch": batch, "events": retyped, "via": "cli"})
         n += retyped
     db.flush()
     return n

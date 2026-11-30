@@ -82,13 +82,17 @@ def dates_for(
 
 
 def next_exam(dates: Sequence[CalendarEventOut], today: dt.date) -> CalendarEventOut | None:
-    """The first confirmed exam or mock from today to EXAM_HORIZON days ahead, when it is an exam (a mock coming first
+    """The first confirmed exam or mock on now or up to EXAM_HORIZON days ahead, when it is an exam (a mock coming first
     leads Up next instead): the web app's getExamSession."""
     for e in dates:
-        days = (e.date - today).days
-        if e.type in EXAM_TYPES and not e.sample and 0 <= days <= EXAM_HORIZON:
+        if e.type in EXAM_TYPES and not e.sample and on_or_ahead(e, today):
             return e if e.type == "exam" else None
     return None
+
+
+def on_or_ahead(e: CalendarEventOut, today: dt.date) -> bool:
+    """`e` starts within EXAM_HORIZON days, or began earlier and is still on (a mock week: until its last day)."""
+    return (e.end_date or e.date) >= today and (e.date - today).days <= EXAM_HORIZON
 
 
 def results_event(db: Session, today: dt.date, guides: GuidesDoc) -> str | None:
