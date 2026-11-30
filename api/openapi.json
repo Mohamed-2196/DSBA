@@ -52803,6 +52803,25 @@
               }
             ],
             "title": "Check"
+          },
+          "heldUploads": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Helduploads"
+          },
+          "checkNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checknote"
           }
         },
         "type": "object",
@@ -52825,7 +52844,9 @@
           "sheets",
           "ink",
           "canModerate",
-          "check"
+          "check",
+          "heldUploads",
+          "checkNote"
         ],
         "title": "SharedNote",
         "description": "A shared note to read: its typed text (a ProseMirror document, as a note's), paper, pages and handwriting.\nIts pictures and files are read with GET /shared-notes/{id}/files/{uploadId}. `canModerate`: the viewer may hide\nit."

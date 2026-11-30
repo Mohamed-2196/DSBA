@@ -133,6 +133,8 @@ def to_out(db: Session, share: SharedNote, viewer: User | None) -> SharedNoteOut
             "ink": [InkPage.model_validate(page) for page in share.ink],
             "can_moderate": can_moderate(viewer),
             "check": share.check_state if mine or can_moderate(viewer) else None,
+            "held_uploads": check_targets.held_uploads(db, share) if not mine and not can_moderate(viewer) else [],
+            "check_note": check_targets.hub_note(db, share) if can_moderate(viewer) else None,
         }
     )
 

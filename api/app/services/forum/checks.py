@@ -131,7 +131,10 @@ IMAGE_TOKENS: Final = 2_500  # a frame's tokens at most, cautiously (Claude's ow
 MAX_TIMEOUT_SECONDS: Final = FORUM_CHECK_MAX_TIMEOUT_SECONDS
 TRIES: Final = 3  # the client's first try and its max_retries
 # a check still 'working' after this died: queued again (longer than TRIES of the longest timeout, and the waits)
-STALE: Final = timedelta(seconds=TRIES * MAX_TIMEOUT_SECONDS + 60)
+# what reading a target's files may take before Claude is asked (check_targets: NOTE_SECONDS, and one file's
+# READ_SECONDS more)
+READING_SECONDS: Final = 90
+STALE: Final = timedelta(seconds=READING_SECONDS + TRIES * MAX_TIMEOUT_SECONDS + 60)
 MAX_ATTEMPTS: Final = 3  # a check whose run died this many times is given up as unchecked
 RUN_LIMIT: Final = 20  # checks one run_due() goes through
 REQUEST_RUNNERS: Final = 2  # API requests running a check at once; the rest wait for the worker
@@ -641,7 +644,7 @@ def _note(v: Verdict) -> str:
     if v.verdict == CheckVerdict.flagged:
         label = LABELS.get(v.category or "other", LABELS["other"])
         return f"{label[0].upper()}{label[1:]}: {_mid_sentence(v.reason)}"
-    return f"Not checked: {for_reps(v.reason)}"
+    return for_reps(v.reason)  # the card's tag already says "Not checked"
 
 
 # Why a check couldn't run, as a rep reads it (the raw reason stays on the row): what the rep does about it is the same
@@ -678,7 +681,7 @@ def _mid_sentence(reason: str) -> str:
     return reason[0].lower() + reason[1:]
 
 
-def _open_hub_report(db: Session, target_type: Target, target_id: uuid.UUID) -> Report | None:
+def open_hub_report(db: Session, target_type: Target, target_id: uuid.UUID) -> Report | None:
     return db.scalar(
         select(Report).where(
             Report.reporter_id.is_(None),
@@ -693,7 +696,7 @@ def _open_hub_report(db: Session, target_type: Target, target_id: uuid.UUID) -> 
 def report(db: Session, target_type: Target, target_id: uuid.UUID, v: Verdict) -> None:
     """An open report from the Hub (no reporter) about the target, or the open one brought up to date."""
     reason = "hub_flagged" if v.verdict == CheckVerdict.flagged else "hub_unchecked"
-    open_one = _open_hub_report(db, target_type, target_id)
+    open_one = open_hub_report(db, target_type, target_id)
     if open_one is not None:
         open_one.reason, open_one.note = reason, _note(v)
         return
@@ -726,7 +729,7 @@ def _post_of(db: Session, up: Upload) -> tuple[ForumThread | None, ForumReply | 
 
 def close_stale_report(db: Session, target_type: Target, target_id: uuid.UUID) -> None:
     """The open report from the Hub about a target that was edited and then found clear: dismissed."""
-    if (stale := _open_hub_report(db, target_type, target_id)) is not None:
+    if (stale := open_hub_report(db, target_type, target_id)) is not None:
         stale.status, stale.resolved_at = ReportStatus.dismissed, utcnow()
         stale.resolution_note = "Edited, and the Hub's automatic check found nothing against the rules."
 
@@ -736,7 +739,7 @@ def close_hub_report(
 ) -> None:
     """The open report from the Hub about a target, closed by a rep who acted on the target itself (not on the
     report): resolved when they hid it, dismissed when they showed it."""
-    if (open_one := _open_hub_report(db, target_type, target_id)) is not None:
+    if (open_one := open_hub_report(db, target_type, target_id)) is not None:
         open_one.status = ReportStatus.resolved if resolved else ReportStatus.dismissed
         open_one.resolved_by, open_one.resolved_at, open_one.resolution_note = user.id, utcnow(), note
 

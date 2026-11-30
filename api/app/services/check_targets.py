@@ -71,7 +71,7 @@ INK_SHEETS: Final = 4
 FILE_PICTURES: Final = 4  # pages or pictures of one file
 NOTE_HELD_FILES: Final = 6  # PDF, Word and PowerPoint files in one note
 HELD_FILE_PAGES: Final = 20  # of one such file: each page or picture is read, so one with more waits for a rep
-NOTE_SECONDS: Final = 120  # reading one note's files: well inside checks.STALE
+NOTE_SECONDS: Final = 40  # reading one note's files (one more file may start before it ends): checks.READING_SECONDS
 MAX_IMAGES: Final = 60  # pictures in one check, of every kind (below the API's 100); what is held must fit
 MAX_FILE_BYTES: Final = 60 * 1024 * 1024
 READ_SECONDS: Final = 30  # the reader's time for one file
@@ -281,6 +281,8 @@ def file_content(
     if whole and (reading.pictures_total is None or reading.pictures_total > len(reading.pictures)):
         raise CheckError(f"It has a file with more pages or pictures than the check reads ({pictures}).")
     text = "\n\n".join(f"[page {i}]\n{page}" for i, page in enumerate(reading.pages, 1) if page.strip())
+    if whole and ext != "pdf" and len(text) > MAX_TEXT_CHARS:  # a PDF's pages are all seen; a Word file's aren't
+        raise CheckError("It has a Word or PowerPoint file longer than the check reads.")
     return _clip(text), reading.pictures
 
 
@@ -320,6 +322,8 @@ def _note_content(db: Session, share: SharedNote) -> Blocks:
         read = file_content(up.file_name, _read(up.storage_key), room, whole=True)  # every page, or held for a rep
         assert read is not None  # HELD_FILES are all readers' formats
         text, pages = read
+        if _ext(up.file_name) != "pdf" and len(text) > text_room:  # its text is all Claude sees of it: all of it
+            raise checks.CheckError("Its Word and PowerPoint files are longer than the check reads.")
         if text.strip():
             parts.append(("file", text[: max(text_room, 2_000)]))
             text_room -= len(text)
@@ -459,7 +463,9 @@ def decide(db: Session, user: User, report: Report, show: bool, ip: str | None, 
         return  # a rep hid it since: it stays as the rep left it
     if show:
         was = (share.hidden, share.check_state)
-        share.hidden, share.hidden_at, share.check_state = False, None, None
+        share.hidden, share.hidden_at = False, None
+        if share.check_state == "held":  # 'checking' is a newer share's check, still running: it decides
+            share.check_state = None
         if (share.hidden, share.check_state) == was:
             return
         audit.record(db, user, "shared_note.show", "shared_note", share.id, {"title": share.title, "via": "report"}, ip)
@@ -477,6 +483,22 @@ def decide(db: Session, user: User, report: Report, show: bool, ip: str | None, 
     share.check_state = None
     share.hidden = False  # hidden below by the rep, so their reason reaches the writer
     shared_notes.set_hidden(db, user, share.id, True, HideRequest(reason=(reason or "")[:500]), ip)
+
+
+def hub_note(db: Session, share: SharedNote) -> str | None:
+    """What the check found, as the open report from the Hub about the copy says it (for the reps on its page)."""
+    from app.services.forum import checks
+
+    report = checks.open_hub_report(db, "shared_note", share.id)
+    return report.note if report is not None else None
+
+
+def held_uploads(db: Session, share: SharedNote) -> list[uuid.UUID]:
+    """The copy's uploads that wait for the check while it holds them (held_file), in the copy's order."""
+    if share.check_state is None or not share.uploads:
+        return []
+    found = {u.id: u for u in db.scalars(select(Upload).where(Upload.id.in_(share.uploads)))}
+    return [i for i in share.uploads if i in found and held_file(found[i])]
 
 
 def check_of(db: Session, items: list[LibraryItem]) -> dict[uuid.UUID, ContentCheck]:

@@ -278,9 +278,18 @@ _PICTURE_MAGIC = (
 )
 
 
+# where an Office file keeps what it shows besides its text: pictures, video and sound, embedded objects, drawn ink
+_SHOWN_FOLDERS = ("/media/", "/embeddings/", "/ink/", "/activex/")
+
+
 def _is_picture_part(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
-    """A part of an Office file that is a picture: by its name, or by its first bytes (an EMF says so at byte 40)."""
-    if info.filename.lower().endswith(_ANY_PICTURE):
+    """A part of an Office file that shows something besides its text: a picture (by its name, or by its first bytes;
+    an EMF says so at byte 40), or anything in its media, embeddings, ink or ActiveX folders (video, sound, objects,
+    ink). The check draws only pictures, so any other such part keeps a file it must read whole held for a rep."""
+    name = info.filename.lower()
+    if name.endswith(_ANY_PICTURE):
+        return True
+    if any(folder in f"/{name}" for folder in _SHOWN_FOLDERS) and not name.endswith((".xml", ".rels")):
         return True
     if info.is_dir() or info.file_size < 8:
         return False

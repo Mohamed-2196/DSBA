@@ -12239,6 +12239,10 @@ export interface components {
             canModerate: boolean;
             /** Check */
             check: ("checking" | "held") | null;
+            /** Helduploads */
+            heldUploads: string[];
+            /** Checknote */
+            checkNote: string | null;
         };
         /** SharedNotePage */
         SharedNotePage: {

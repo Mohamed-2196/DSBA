@@ -227,3 +227,29 @@ def test_an_office_files_pictures_are_counted_by_their_bytes_and_animated_ones_a
         z.writestr("ppt/media/anim.gif", gif.getvalue())
     reading = paper_text.read_file("pptx", out.getvalue(), cover=False, pictures=10)
     assert (len(reading.pictures), reading.pictures_total) == (1, 3)
+
+
+def test_video_sound_and_ink_in_an_office_file_keep_it_waiting() -> None:
+    """The check draws only pictures: anything else an Office file shows makes a whole read fail closed."""
+    for part, body in (
+        ("ppt/media/media1.mp4", b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 40),
+        ("ppt/media/audio1.m4a", b"\x00\x00\x00\x18ftypM4A " + b"\x00" * 40),
+        ("ppt/ink/ink1.bin", b"\x00" * 60),
+        ("ppt/embeddings/oleObject1.bin", b"\xd0\xcf\x11\xe0" + b"\x00" * 60),
+    ):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            z.writestr("ppt/slides/slide1.xml", "<p:sld><a:p><a:r><a:t>Hi</a:t></a:r></a:p></p:sld>")
+            z.writestr("ppt/media/image1.png", png())
+            z.writestr(part, body)
+        reading = paper_text.read_file("pptx", out.getvalue(), cover=False, pictures=10)
+        assert (len(reading.pictures), reading.pictures_total) == (1, 2), part
+        with pytest.raises(checks.CheckError):
+            check_targets.file_content("deck.pptx", out.getvalue(), 10, whole=True)
+
+
+def test_a_word_file_read_whole_must_fit_the_text_the_check_reads() -> None:
+    long = make_docx(["word " * 2_000] * 6)  # about 60,000 characters
+    with pytest.raises(checks.CheckError, match="longer"):
+        check_targets.file_content("essay.docx", long, 4, whole=True)
+    assert check_targets.file_content("essay.docx", long, 4) is not None  # a library upload: a rep reads it whole

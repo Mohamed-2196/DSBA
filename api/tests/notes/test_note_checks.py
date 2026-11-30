@@ -351,6 +351,42 @@ def test_a_switched_off_re_share_leaves_pictures_waiting_for_the_rep(
     assert picture_status(client_for(make_user()), shared, picture) == 404
 
 
+def test_dismissing_an_old_report_leaves_a_newer_check_running(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, storage: Any, db: Session
+) -> None:
+    harness.stub.answers.append(answer("flag", "wellbeing", "The writer asks for help."))
+    c = client_for(make_user())
+    note, picture = picture_note(c, storage, module)
+    shared = share(c, note)
+    [old] = hub_reports(db)
+    harness.inline = False
+    share(c, note)  # shared again: a newer check is queued and holds its pictures
+    assert copy_of(db, shared).check_state == "checking"
+    rep = rep_client(client_for, make_user)
+    assert rep.post(f"{API}/admin/reports/{old.id}/resolve", json={"status": "dismissed"}).status_code == 200
+    assert copy_of(db, shared).check_state == "checking"  # the running check decides
+    assert picture_status(client_for(make_user()), shared, picture) == 404
+
+
+def test_readers_get_the_held_uploads_and_reps_get_what_the_check_found(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, storage: Any, db: Session
+) -> None:
+    harness.stub.answers.append(answer("flag", "harassment", "It insults a lecturer."))
+    c = client_for(make_user())
+    note, _ = picture_note(c, storage, module)
+    shared = share(c, note)
+    rep = rep_client(client_for, make_user)
+    seen = rep.get(f"{API}/shared-notes/{shared['id']}").json()
+    assert seen["checkNote"] == "Harassment or hate: it insults a lecturer."
+    assert seen["heldUploads"] == []  # a rep sees everything
+
+    harness.inline = False
+    note2, picture2 = picture_note(c, storage, module)
+    shared2 = share(c, note2)
+    one = client_for(make_user()).get(f"{API}/shared-notes/{shared2['id']}").json()
+    assert (one["heldUploads"], one["checkNote"]) == ([picture2], None)
+
+
 def test_a_rep_who_agrees_keeps_it_hidden_and_the_writer_hears_why(
     harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, db: Session
 ) -> None:
@@ -390,7 +426,7 @@ def test_when_it_cant_be_checked_the_text_stays_up_and_the_pictures_wait(
     assert picture_status(reader, shared, picture) == 404
     [report] = hub_reports(db)
     assert report.reason == "hub_unchecked"
-    assert report.note == "Not checked: The Hub couldn't reach Claude, so look at this one yourself."
+    assert report.note == "The Hub couldn't reach Claude, so look at this one yourself."
 
     rep = rep_client(client_for, make_user)
     assert rep.post(f"{API}/admin/reports/{report.id}/resolve", json={"status": "dismissed"}).status_code == 200

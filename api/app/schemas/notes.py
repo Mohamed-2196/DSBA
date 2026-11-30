@@ -286,6 +286,10 @@ class SharedNote(SharedNoteSummary):
     # for its writer and moderators: the automatic check is reading it ('checking'; its pictures wait), or couldn't,
     # so its pictures wait for a rep ('held'). None otherwise.
     check: Literal["checking", "held"] | None
+    # for a reader while pictures wait: the uploads (pictures, PDF, Word and PowerPoint files) shown as a stand-in
+    held_uploads: list[UUID]
+    # for moderators: what the check found, as the Hub's open report about it says (None without one)
+    check_note: str | None
 
 
 class SharedNotePage(Page[SharedNoteSummary]):
