@@ -56,6 +56,7 @@ test('a student adds a card, moves it, and adds an exam from the calendar', asyn
     type: 'exam',
     date: inDays(5),
     year: null,
+    resit: false,
   });
   expect(exam.status).toBe(201);
   remember('events', exam.body.id);

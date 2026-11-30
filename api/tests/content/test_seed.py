@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Callable
 from typing import Any, get_args
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
@@ -37,6 +38,7 @@ from app.models import (
 from app.schemas.calendar import EventType
 from app.schemas.career import CareerDoc
 from app.schemas.newsletter import IssueCover, IssueSection
+from app.seed import loader
 from app.seed.loader import (
     BROKEN_CHAPTERS,
     REFILED,
@@ -657,6 +659,39 @@ def test_a_new_install_never_gets_the_made_up_dates_and_keeps_a_later_date_with_
     assert load_all(db)["retired-events"] == 0
     db.commit()
     assert db.get(CalendarEvent, real.json()["id"]) is not None
+
+
+def test_a_checked_date_that_reuses_a_made_up_dates_id_reaches_an_install_the_batch_cleaned(
+    db: Session, client_for: Clients, make_user: Callable[..., User], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # dev: seeded with the made-up dates, then the batch took them out (writing calendar.delete for each)
+    first_load(db)
+    db.execute(delete(AuditEntry).where(AuditEntry.action == SEED_RETIRED_EVENTS))
+    db.add(_placeholder("2027-01-03-term"))
+    db.commit()
+    assert load_all(db, only="retired-events") == {"retired-events": 1}
+    db.commit()
+
+    # a later seed file carries a checked date under the same id (once it has left RETIRED_EVENTS)
+    checked = {"id": "2027-01-03-term", "date": "2027-01-03", "title": "Classes resume (BIBF)", "type": "term"}
+    real_read = loader.read
+    monkeypatch.setattr(
+        loader, "read", lambda name: [*real_read(name), checked] if name == "calendar" else real_read(name)
+    )
+    assert load_all(db, only="calendar") == {"calendar": 1}
+    db.commit()
+    event = db.get(CalendarEvent, "2027-01-03-term")
+    assert event is not None
+    assert event.title == "Classes resume (BIBF)"
+    assert not event.sample
+
+    # a moderator deleting it still keeps it out
+    admin = client_for(make_user(name="Admin", roles=("student", "admin")))
+    assert admin.delete(f"{API}/calendar/events/2027-01-03-term").status_code == 204
+    db.expire_all()
+    assert load_all(db, only="calendar") == {"calendar": 0}
+    db.commit()
+    assert db.get(CalendarEvent, "2027-01-03-term") is None
 
 
 def test_the_seed_puts_a_modules_chapters_in_its_new_order_once_and_then_leaves_them_to_content_managers(

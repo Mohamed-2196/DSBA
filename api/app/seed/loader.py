@@ -368,8 +368,15 @@ def _deleted(db: Session, action: str) -> set[str]:
 # ── calendar ─────────────────────────────────────────────────────────────────────────────────
 
 
+def _deleted_events(db: Session) -> set[str]:
+    """Dates a moderator deleted. Not the seed's own retired batch: those ids left calendar.json, so they can't come
+    back, and a checked date that later takes one of them must reach installs the batch cleaned."""
+    rows = db.execute(select(AuditEntry.target_id, AuditEntry.data).where(AuditEntry.action == "calendar.delete")).all()
+    return {t for t, data in rows if t and (data or {}).get("batch") != RETIRED_EVENTS_BATCH}
+
+
 def load_calendar(db: Session) -> int:
-    skip = set(db.scalars(select(CalendarEvent.id))) | _deleted(db, "calendar.delete")
+    skip = set(db.scalars(select(CalendarEvent.id))) | _deleted_events(db)
     modules = set(db.scalars(select(Module.id)))
     n = 0
     for e in read("calendar"):
@@ -436,8 +443,9 @@ SEED_RETIRED_EVENTS = "calendar.seed_retire"
 
 def remove_retired_events(db: Session) -> int:
     """RETIRED_EVENTS, removed from an install that still has them, once: each is deleted the way a moderator deletes
-    a date (services/calendar.py delete_event, by the Hub), so the audit log keeps it and load_calendar never brings
-    it back; a date request on it stays, without its date. How many dates it removed."""
+    a date (services/calendar.py delete_event, by the Hub), so the audit log keeps it; a date request on it stays,
+    without its date. load_calendar ignores these deletions (the ids are no longer in calendar.json), so a checked
+    date that takes one of the ids later still loads. How many dates it removed."""
     done = {
         (data or {}).get("batch")
         for data in db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETIRED_EVENTS))

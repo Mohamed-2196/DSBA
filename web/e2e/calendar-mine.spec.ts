@@ -1,7 +1,7 @@
 // A student's own calendar: adding, editing and deleting their own events (private to them), hiding a programme
 // date and showing it again, their own events on Home, and the private feed (the shared feed stays programme-only).
 import { expect, test } from './fixtures';
-import { api } from './support';
+import { api, remember } from './support';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -94,11 +94,19 @@ test('a student adds their own weekly event, sees it on the calendar and Home, e
   expect(after.body.some((e) => e.id === own?.id)).toBe(false);
 });
 
-test('a student hides a programme date, then shows it again from Customise', async ({ sara }) => {
+test('a student hides a programme date, then shows it again from Customise', async ({ rep, sara, run }) => {
+  // The date is the test's own: the seed holds no date after today to count on.
+  const made = await api<{ id: string }>(rep, 'POST', '/api/v1/calendar/events', {
+    title: `Programme date [e2e ${run.tag}]`,
+    type: 'event',
+    date: inDays(2),
+    year: null,
+  });
+  expect(made.status).toBe(201);
+  remember('events', made.body.id);
+  const id = made.body.id;
   await sara.goto('/calendar?cohort=all&view=list');
-  const row = sara.locator('[data-hub="calendar-list"] [data-hub="calendar-event"]').first();
-  const id = await row.getAttribute('data-event-id');
-  expect(id).toBeTruthy();
+  const row = sara.locator(`[data-hub="calendar-list"] [data-event-id="${id}"]`);
   await row.click();
   await sara.locator('[data-hub="calendar-hide"]').click();
   await expect(sara.getByText('Hidden from your calendar')).toBeVisible();
