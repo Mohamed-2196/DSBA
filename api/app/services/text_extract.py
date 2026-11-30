@@ -14,8 +14,9 @@ rendered by PDFium, or the preview picture Word saves inside a .docx (docProps/t
 that gives no cover still gives its text.
 
 The pictures (`--pictures=N`, for services/check_targets.py) are up to N JPEGs, base64 in the JSON, at most
-PICTURE_EDGE pixels a side: a PDF's first N pages rendered, or the first N pictures a Word or PowerPoint file holds
-(word/media, ppt/media). One that can't be read is left out."""
+PICTURE_EDGE pixels a side: a PDF's first N pages rendered, or the first N pictures a Word or PowerPoint file holds,
+with how many pages or pictures it has in all. One that can't be read is left out but counted, so a check that must
+read a file whole fails closed."""
 
 from __future__ import annotations
 
@@ -55,7 +56,23 @@ MAX_SLIDES = 400
 PICTURE_EDGE = 1568  # pixels: Claude reads no more than this a side
 MAX_PICTURES = 20
 MAX_MEDIA_BYTES = 20 * 1024 * 1024  # one picture inside a Word or PowerPoint file, unpacked
-_MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
+_MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")  # pictures the check can draw
+# every kind of picture an Office file may hold, anywhere in it: counted, so one the check can't draw fails it closed
+_ANY_PICTURE = (
+    *_MEDIA,
+    ".jpe",
+    ".tif",
+    ".tiff",
+    ".svg",
+    ".emf",
+    ".wmf",
+    ".emz",
+    ".wmz",
+    ".wdp",
+    ".jxr",
+    ".heic",
+    ".ico",
+)
 
 
 class ExtractError(Exception):
@@ -247,15 +264,16 @@ def pdf_pictures(data: bytes, n: int) -> tuple[list[bytes], int]:
         doc.close()
 
 
-def media_pictures(data: bytes, n: int, folder: str) -> tuple[list[bytes], int]:
-    """The first n pictures under `folder` (word/media/, ppt/media/) of an Office file, by name, and how many pictures
-    it holds (one it couldn't read is left out of the first but counted in the second)."""
+def media_pictures(data: bytes, n: int) -> tuple[list[bytes], int]:
+    """The first n pictures of an Office file, by their place in it, and how many pictures it holds anywhere, of any
+    kind (one it couldn't draw, or a kind it doesn't draw, is left out of the first but counted in the second)."""
     from PIL import Image
 
     Image.MAX_IMAGE_PIXELS = MAX_PICTURE_PIXELS
     out: list[bytes] = []
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        media = [i for i in z.infolist() if i.filename.startswith(folder) and i.filename.lower().endswith(_MEDIA)]
+        every = [i for i in z.infolist() if i.filename.lower().endswith(_ANY_PICTURE)]
+        media = [i for i in every if i.filename.lower().endswith(_MEDIA)]
         for info in sorted(media, key=lambda i: i.filename):
             if len(out) >= n:
                 break
@@ -269,7 +287,7 @@ def media_pictures(data: bytes, n: int, folder: str) -> tuple[list[bytes], int]:
                 out.append(to_jpeg(picture))
             except Exception:  # noqa: S112 - a damaged or unknown picture is left out; the rest still count
                 continue
-    return out, len(media)
+    return out, len(every)
 
 
 def pictures_of(fmt: str, data: bytes, n: int) -> tuple[list[str], int | None, str | None]:
@@ -278,7 +296,7 @@ def pictures_of(fmt: str, data: bytes, n: int) -> tuple[list[str], int | None, s
         if fmt == "pdf":
             found, total = pdf_pictures(data, n)
         else:
-            found, total = media_pictures(data, n, "word/media/" if fmt == "docx" else "ppt/media/")
+            found, total = media_pictures(data, n)
     except Exception as e:  # anything PDFium or Pillow trips on: the text still counts
         return [], None, f"no pictures ({type(e).__name__})"
     return [base64.b64encode(p).decode("ascii") for p in found], total, None
