@@ -598,3 +598,7 @@ re-chains them at merge.
     whole read, so video, sound or drawn ink keeps it held; a held Word or PowerPoint file's text must fit (40,000
     characters); reading has its own 90 s in `checks.STALE`. **Accepted gap:** .doc, .ppt, .xls and .xlsx in a
     shared note aren't read or held (they download, never open in the browser).
+    **Swearing (COM-423):** swear words and vulgar words in any language or spelling are flagged as `profanity`,
+    even when mild or between friends (the line: would daytime TV bleep it), and hidden like any other flag. The
+    founder asked for "profanity" to be caught (COM-370); the earlier "mild swearing between friends is fine" came
+    from a ticket. Banter without a swear word, figures of speech, exclamations and look-alike study words stay up.
