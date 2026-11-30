@@ -234,7 +234,7 @@ def test_video_sound_and_ink_in_an_office_file_keep_it_waiting() -> None:
     for part, body in (
         ("ppt/media/media1.mp4", b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 40),
         ("ppt/media/audio1.m4a", b"\x00\x00\x00\x18ftypM4A " + b"\x00" * 40),
-        ("ppt/ink/ink1.bin", b"\x00" * 60),
+        ("ppt/ink/ink1.xml", b'<inkml:ink xmlns:inkml="http://www.w3.org/2003/InkML"/>'),
         ("ppt/embeddings/oleObject1.bin", b"\xd0\xcf\x11\xe0" + b"\x00" * 60),
     ):
         out = io.BytesIO()
@@ -253,3 +253,21 @@ def test_a_word_file_read_whole_must_fit_the_text_the_check_reads() -> None:
     with pytest.raises(checks.CheckError, match="longer"):
         check_targets.file_content("essay.docx", long, 4, whole=True)
     assert check_targets.file_content("essay.docx", long, 4) is not None  # a library upload: a rep reads it whole
+
+
+def test_a_folder_entry_isnt_a_picture_and_a_deck_past_the_slides_read_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import text_extract
+
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr(zipfile.ZipInfo("ppt/media/"), b"")  # a folder entry some zip tools write
+        z.writestr("ppt/media/image1.png", png())
+        for i in range(1, 4):
+            z.writestr(f"ppt/slides/slide{i}.xml", f"<p:sld><a:p><a:r><a:t>S{i}</a:t></a:r></a:p></p:sld>")
+    deck = out.getvalue()
+    reading = paper_text.read_file("pptx", deck, cover=False, pictures=10)
+    assert (len(reading.pictures), reading.pictures_total, reading.pages_total) == (1, 1, 3)
+    assert check_targets.file_content("deck.pptx", deck, 10, whole=True) is not None
+    monkeypatch.setattr(text_extract, "MAX_SLIDES", 2)
+    with pytest.raises(checks.CheckError, match="more slides"):
+        check_targets.file_content("deck.pptx", deck, 10, whole=True)

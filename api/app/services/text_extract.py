@@ -152,6 +152,15 @@ def pptx_pages(data: bytes) -> list[str]:
     return _capped(pages)
 
 
+def slide_count(data: bytes) -> int | None:
+    """How many slides a PowerPoint file has (pptx_pages reads MAX_SLIDES at most), or None when it can't be read."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            return sum(1 for info in z.infolist() if _SLIDE.match(info.filename))
+    except zipfile.BadZipFile:
+        return None
+
+
 READERS = {"pdf": pdf_pages, "docx": docx_pages, "pptx": pptx_pages}
 
 
@@ -286,12 +295,16 @@ def _is_picture_part(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
     """A part of an Office file that shows something besides its text: a picture (by its name, or by its first bytes;
     an EMF says so at byte 40), or anything in its media, embeddings, ink or ActiveX folders (video, sound, objects,
     ink). The check draws only pictures, so any other such part keeps a file it must read whole held for a rep."""
+    if info.is_dir():
+        return False
     name = info.filename.lower()
     if name.endswith(_ANY_PICTURE):
         return True
+    if "/ink/" in f"/{name}" and not name.endswith(".rels"):
+        return True  # drawn ink is InkML (.xml): the check never draws it
     if any(folder in f"/{name}" for folder in _SHOWN_FOLDERS) and not name.endswith((".xml", ".rels")):
         return True
-    if info.is_dir() or info.file_size < 8:
+    if info.file_size < 8:
         return False
     try:
         with z.open(info) as f:
@@ -373,6 +386,7 @@ def main(argv: list[str]) -> int:
         out["cover"], out["cover_error"] = cover_of(fmt, data)
     if pictures:
         out["pictures"], out["pictures_total"], out["pictures_error"] = pictures_of(fmt, data, pictures)
+        out["pages_total"] = slide_count(data) if fmt == "pptx" else None
     try:
         out["pages"] = READERS[fmt](data)
     except ExtractError as e:

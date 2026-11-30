@@ -116,6 +116,7 @@ class Reading:
     cover_error: str | None = None
     pictures: list[bytes] = field(default_factory=list)  # JPEG, for the automatic check (text_extract.pictures_of)
     pictures_total: int | None = None  # how many pages or pictures the file has; None when unknown or not asked
+    pages_total: int | None = None  # a PowerPoint file's slides, all of them (only pages_total of them may be read)
 
 
 def read_file(
@@ -177,6 +178,9 @@ def read_file(
         cover_error=str(reason)[:200] if isinstance(reason, str) else None,
         pictures=found,
         pictures_total=total if isinstance(total, int) and not isinstance(total, bool) else None,
+        pages_total=slides
+        if isinstance(slides := out.get("pages_total"), int) and not isinstance(slides, bool)
+        else None,
     )
 
 

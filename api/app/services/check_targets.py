@@ -281,6 +281,8 @@ def file_content(
     if whole and (reading.pictures_total is None or reading.pictures_total > len(reading.pictures)):
         raise CheckError(f"It has a file with more pages or pictures than the check reads ({pictures}).")
     text = "\n\n".join(f"[page {i}]\n{page}" for i, page in enumerate(reading.pages, 1) if page.strip())
+    if whole and ext == "pptx" and (reading.pages_total is None or reading.pages_total > len(reading.pages)):
+        raise CheckError("It has a PowerPoint file with more slides than the check reads.")
     if whole and ext != "pdf" and len(text) > MAX_TEXT_CHARS:  # a PDF's pages are all seen; a Word file's aren't
         raise CheckError("It has a Word or PowerPoint file longer than the check reads.")
     return _clip(text), reading.pictures
