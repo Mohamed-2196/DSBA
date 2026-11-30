@@ -3,8 +3,8 @@ services only while they do: Anthropic for Mini Noora's answers and for the auto
 notes, of library uploads: each its own line), and the AI apps a student may connect. Each flag follows the switch
 the sending code itself checks, so the notice never says less than what is sent (COM-280): noora.ai for POST
 /noora/ask; forum.auto-check, notes.auto-check and library.auto-check for the checker (checks.FEATURES), which keeps
-working through its queue after the forum, notes or library is switched off. A switch counts while it is on for anyone (everyone, or some
-roles). AI apps also count while an active admin exists, because admins keep "Connect an AI app" while it is off."""
+working through its queue after the forum, notes or library is switched off. A switch counts while it is on for
+anyone (everyone, or some roles). AI apps also count while an active admin exists, because admins keep "Connect an AI app" while it is off."""
 
 from __future__ import annotations
 

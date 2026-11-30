@@ -2,10 +2,11 @@
 for notes shared with a module and for students' library uploads. Each has its own switch, stored off.
 
 A note shared with a module ('shared_note', the notes.auto-check switch), checked each time it is shared or updated:
-- Read: its title, typed text (the first MAX_TEXT_CHARS) and the names of its files; its handwriting, drawn as
-  pictures (the first INK_SHEETS sheets); its pictures (the first NOTE_PICTURES); and its PDF, Word, PowerPoint and
-  plain-text files (read_file: their text, and up to FILE_PICTURES pages or pictures each), MAX_IMAGES pictures in
-  all. Other files (Excel, old Office formats, notebooks' outputs as pictures) aren't read: they stay up, as files do.
+- Read: its title, typed text (the first MAX_TEXT_CHARS) and the names of its files; its pictures, each in full (more
+  than NOTE_PICTURES, or more frames than MAX_IMAGES, and it can't be checked); its handwriting, drawn as pictures
+  (the first INK_SHEETS sheets); and its PDF, Word, PowerPoint and plain-text files (read_file: MAX_TEXT_CHARS of
+  their text in all, and up to FILE_PICTURES pages or pictures each), MAX_IMAGES pictures in all. Other files (Excel,
+  old Office formats) aren't read: they stay up, as files do.
 - While it is checked, its pictures are held from its readers (`check_state` 'checking'): they show once Claude
   finds it clear, as forum pictures do (fail closed). Its text and files stay up (fail open).
 - Flagged: the copy is hidden from the module (as a rep would hide it, with no rep), its writer is told, and it goes
@@ -51,7 +52,7 @@ MAX_TEXT_CHARS: Final = 40_000  # of a note's typed text, or of one file: about 
 NOTE_PICTURES: Final = 10
 INK_SHEETS: Final = 4
 FILE_PICTURES: Final = 4  # pages or pictures of one file
-MAX_IMAGES: Final = 20  # pictures in one check, of every kind
+MAX_IMAGES: Final = 30  # pictures in one check, of every kind (NOTE_PICTURES' frames must fit)
 MAX_FILE_BYTES: Final = 60 * 1024 * 1024
 READ_SECONDS: Final = 30  # the reader's time for one file
 TEXT_FILES: Final = ("txt", "csv", "r", "ipynb")  # read as text, here (no parser runs on them)
@@ -238,33 +239,37 @@ def _note_content(db: Session, share: SharedNote) -> Blocks:
     names = _attachment_names(share.doc)
     if names:
         parts.append(("file-names", "\n".join(names)))
-    room = MAX_IMAGES
-    ink = ink_pictures(share.ink or [], min(INK_SHEETS, room))
-    blocks += [_image_block(p) for p in ink]
-    room -= len(ink)
     ups = list(db.scalars(select(Upload).where(Upload.id.in_(share.uploads or []))))
     order = {u: i for i, u in enumerate(share.uploads or [])}
     ups.sort(key=lambda u: order.get(u.id, 0))
+    # Its pictures first, each in full (every frame the check reads): they are held until checked, so one that
+    # doesn't fit makes the whole check fail closed rather than pass unread.
     pictures = [u for u in ups if _is_picture(u)]
     if len(pictures) > NOTE_PICTURES:
         raise checks.CheckError(f"It shows more than {NOTE_PICTURES} pictures, more than the check reads.")
     for up in pictures:
-        frames = checks.image_content(_read(up.storage_key))[:-1]  # its blocks without the question
-        blocks += frames[: max(room, 0)]
-        room -= len(frames)
+        blocks += checks.image_content(_read(up.storage_key))[:-1]  # its blocks without the question
+    if len(blocks) > MAX_IMAGES:
+        raise checks.CheckError("Its pictures hold more frames than the check reads.")
+    # Then what stays up while it is checked, as far as there is room: handwriting, then the files.
+    ink = ink_pictures(share.ink or [], min(INK_SHEETS, MAX_IMAGES - len(blocks)))
+    blocks += [_image_block(p) for p in ink]
+    text_room = MAX_TEXT_CHARS
     for up in (u for u in ups if not _is_picture(u)):
-        read = file_content(up.file_name, _read(up.storage_key), max(0, min(FILE_PICTURES, room)))
+        if text_room <= 0 and len(blocks) >= MAX_IMAGES:
+            break
+        read = file_content(up.file_name, _read(up.storage_key), max(0, min(FILE_PICTURES, MAX_IMAGES - len(blocks))))
         if read is None:
             continue
         text, pages = read
-        if text.strip():
-            parts.append(("file", text))
+        if text.strip() and text_room > 0:
+            parts.append(("file", text[:text_room]))
+            text_room -= len(text)
         blocks += [_image_block(p) for p in pages]
-        room -= len(pages)
     what = "A note a student shared with their module's students"
-    if ink:
-        what += f", with {len(ink)} sheet{'s' if len(ink) > 1 else ''} of its handwriting drawn first"
-    return [*blocks[:MAX_IMAGES], checks.tagged(what, parts)]
+    if blocks:
+        what += " (its pictures, then its handwriting drawn as pictures, then its files' pages)"
+    return [*blocks, checks.tagged(what, parts)]
 
 
 def _library_content(item: LibraryItem) -> Blocks:

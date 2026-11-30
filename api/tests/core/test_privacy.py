@@ -1,6 +1,7 @@
 """GET /privacy: which outside services the privacy notice names right now. Each flag follows the switch the sending
 code itself checks (COM-280 I1-I3): Anthropic while noora.ai or one of the automatic check's switches (forum, shared
-notes, library uploads: each its own line) is on for anyone and the hub has a key; AI apps while "Connect an AI app" is on, or while an active admin can connect one anyway."""
+notes, library uploads: each its own line) is on for anyone and the hub has a key; AI apps while "Connect an AI app"
+is on, or while an active admin can connect one anyway."""
 
 from __future__ import annotations
 
