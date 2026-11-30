@@ -31,6 +31,11 @@ function opensIn(tag: string | undefined): string {
   }
 }
 
+/** False only when the browser says it can't show PDFs; older browsers (Safari before 16.4) don't say, and do. */
+function browserShowsPdfs(): boolean {
+  return typeof navigator === 'undefined' || navigator.pdfViewerEnabled !== false;
+}
+
 function Loading({ label }: { label: string }) {
   return (
     <div className="lib-preview__loading" role="status">
@@ -117,7 +122,9 @@ function ImagePreview({ item, src }: { item: LibraryItem; src: string }) {
 
 /**
  * The file itself: PDFs in the browser's PDF viewer and images as they are, both from a short-lived link
- * (GET /library/items/{id}/file); on phones the Hub draws a PDF's pages itself (PdfPages). Other formats and links show
+ * (GET /library/items/{id}/file). The Hub draws a PDF's pages itself (PdfPages) on phones, and on any screen whose
+ * browser can't show PDFs (`navigator.pdfViewerEnabled === false`: Chrome set to "Download PDFs", likely Chrome on
+ * Android tablets), where a frame would show Chrome's "This content is blocked" (COM-382). Other formats and links show
  * a card with Download or Open. `page` opens a PDF at that page (where a search found its words). `mark` opens it at a
  * tagged question and marks where the question starts: the Hub draws the pages then on every screen, as a browser's own
  * viewer can't be told to mark anything.
@@ -190,9 +197,10 @@ export function Preview({
   if (waitForMark) return <Loading label="Loading the PDF" />;
   const at = page ? `#page=${page}` : '';
 
-  if (compact || mark) {
+  if (compact || mark || !browserShowsPdfs()) {
     // Phone browsers show one page of a PDF in a frame, or nothing: the Hub draws it instead, so the paper stays here
-    // beside Time me. A question to mark is drawn by the Hub on every screen.
+    // beside Time me. A question to mark is drawn by the Hub on every screen, and so is a PDF in a browser that can't
+    // show one (in a frame, Chrome swaps it for a placeholder page the CSP's frame-src blocks).
     return <PdfPages src={src} href={(link.data?.url ?? src) + at} title={item.title} page={page} mark={mark} />;
   }
 
