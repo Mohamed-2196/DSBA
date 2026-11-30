@@ -11,7 +11,8 @@ A note shared with a module ('shared_note', the notes.auto-check switch), checke
   finds it clear, as forum pictures do (fail closed). Its text and files stay up (fail open).
 - Flagged: the copy is hidden from the module (as a rep would hide it, with no rep; `check_state` 'held', so its
   writer reads that the check hid it), its writer is told, and it goes to Reports as a report from the Hub.
-  Unchecked (no key, the cap, an error): it stays up, its pictures stay held ('held') and it goes to Reports. A rep decides there (decide()): dismissed shows it all, resolved hides it.
+  Unchecked (no key, the cap, an error): it stays up, its pictures stay held ('held') and it goes to Reports. A
+  rep decides there (decide()): dismissed shows it all, resolved hides it.
 - Not checked: a copy its writer stopped sharing, one already hidden, or one shared by someone who may moderate
   shared notes (library.manage).
 
