@@ -144,6 +144,13 @@ test('the rep publishes three uploads and rejects one with a note; Ali is told',
   await expect(ali.locator('main')).toContainText(note);
 });
 
+/** Says whether the browser shows PDFs itself, as `navigator.pdfViewerEnabled` does, so a spec picks the viewer. */
+async function pdfViewer(page: Page, enabled: boolean) {
+  await page.addInitScript((on) => {
+    Object.defineProperty(Navigator.prototype, 'pdfViewerEnabled', { get: () => on, configurable: true });
+  }, enabled);
+}
+
 test('anyone can preview the PDF and download the files unchanged', async ({ guest, run }) => {
   const files = makeFiles(run.tag);
   const t = titles(run.tag);
@@ -153,6 +160,7 @@ test('anyone can preview the PDF and download the files unchanged', async ({ gue
   expect(pdf && docx).toBeTruthy();
   expect(found.body.items.find((i) => i.title === t.csv)).toBeUndefined(); // rejected: not public
 
+  await pdfViewer(guest, true); // a browser that shows PDFs itself gets them in a frame
   await guest.goto(`/library/${pdf?.slug}`);
   const frame = guest.locator('main iframe').first();
   await expect(frame).toHaveAttribute('src', /response-content-type=application%2Fpdf/);
@@ -184,6 +192,26 @@ test('anyone can preview the PDF and download the files unchanged', async ({ gue
       .click(),
   ]);
   expect(fs.readFileSync(await d2.path()).equals(fs.readFileSync(files.docx))).toBe(true);
+});
+
+test('a browser that can’t show PDFs gets the pages drawn by the Hub (COM-382)', async ({ guest, run }) => {
+  // Chrome set to "Download PDFs" (and, likely, Chrome on Android tablets): a frame would show "This content is
+  // blocked", as Chrome swaps the PDF for a placeholder page the CSP's frame-src refuses.
+  const t = titles(run.tag);
+  const found = await api<{ items: Item[] }>(guest, 'GET', `/api/v1/library/items?q=${run.tag}`);
+  const pdf = found.body.items.find((i) => i.title === t.pdf);
+  expect(pdf).toBeTruthy();
+  const blocked: string[] = [];
+  guest.on('console', (m) => {
+    if (m.text().includes('Content Security Policy')) blocked.push(m.text());
+  });
+  await pdfViewer(guest, false);
+  await guest.goto(`/library/${pdf?.slug}`);
+  const pages = guest.locator('[data-hub="file-pdf-pages"]');
+  await expect(pages.getByRole('img', { name: 'Page 1', exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(guest.locator('main iframe')).toHaveCount(0);
+  await expect(guest.getByRole('link', { name: /^Download/ }).first()).toBeVisible();
+  expect(blocked).toEqual([]);
 });
 
 test('Sara stars a file and finds it under Starred; its module’s Files tab lists it', async ({ sara, guest, run }) => {

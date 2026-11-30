@@ -1,12 +1,17 @@
 // A PDF drawn by the Hub itself (pdf.js, as the notebook draws it), for phones: their browsers show one page of a
-// PDF in a frame, or nothing. Every page at the width of the screen, one under the other, drawn as it comes near;
-// pinch to zoom. So a paper reads in the Hub, beside Time me, instead of in another tab (ST-41). Opened at a tagged
-// question, it marks where the question starts on its page (anchor.ts), on any screen.
+// PDF in a frame, or nothing. Also on any screen whose browser can't show PDFs (Preview.tsx, COM-382). Every page at
+// the width of the screen, one under the other, drawn as it comes near; pinch to zoom. So a paper reads in the Hub,
+// beside Time me, instead of in another tab (ST-41). Opened at a tagged question, it marks where the question starts
+// on its page (anchor.ts), on any screen.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { Button, Spinner, cx, glyph, Icon } from '../../../ui';
 import { usePdfAt } from '../../notes/public';
 import { bandOf, findAnchor, type Box } from './anchor';
+
+/** The widest a page is drawn, in device pixels: on a tablet or laptop a sharper page costs memory (a drawn page is
+ *  kept), and Chrome on Android blanks canvases or closes the tab when it runs short (COM-382 review). */
+const MAX_CANVAS_WIDTH = 2000;
 
 /** The share of a page's height the name above a band needs; a band nearer the top has its name inside. */
 const LABEL_ROOM = 0.04;
@@ -80,7 +85,8 @@ function Page({
     void doc.getPage(n).then((page) => {
       const c = canvas.current;
       if (cancelled || !c) return;
-      const scale = (width / page.getViewport({ scale: 1 }).width) * Math.min(window.devicePixelRatio || 1, 2.5);
+      const density = Math.min(window.devicePixelRatio || 1, 2.5, MAX_CANVAS_WIDTH / width);
+      const scale = (width / page.getViewport({ scale: 1 }).width) * density;
       const viewport = page.getViewport({ scale });
       c.width = Math.round(viewport.width);
       c.height = Math.round(viewport.height);
@@ -203,7 +209,7 @@ export function PdfPages({
         <Icon glyph={glyph.filePdf} aria-hidden="true" className="lib-pdf__erricon" />
         <div className="lib-nopreview__text">
           <h2 className="lib-nopreview__title">The PDF didn’t open here</h2>
-          <p>Check your connection and try again, or open it in your phone’s PDF viewer.</p>
+          <p>Check your connection and try again, or open it in your PDF viewer.</p>
           <div className="lib-pdf__actions">
             <Button variant="primary" onClick={retry}>
               Try again
