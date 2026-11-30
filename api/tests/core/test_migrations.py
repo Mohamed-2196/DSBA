@@ -660,6 +660,10 @@ def test_the_research_challenge_stays_where_an_editor_changed_it(caplog: pytest.
         assert retire(copy.deepcopy(plain)) == plain
     assert not [r for r in caplog.records if r.levelno == logging.WARNING]
 
+    # dev's real path: what 0062 wrote is what 0072 takes off, so the two migrations' constants agree
+    after_both = retire(_career_refresh()(_seed_before_0062()))
+    assert CareerDoc.model_validate(after_both) == CareerDoc.model_validate(read("career"))
+
 
 def test_push_is_stored_on_for_everyone_unless_an_admin_already_set_it(scratch: tuple[Config, Engine]) -> None:
     """0067 stores the push switch on for everyone where it had none, and keeps a switch an admin already set. Going
