@@ -51,7 +51,13 @@ _DOCX_TEXT = re.compile(r"<w:t(?:\s[^>]*)?>([^<]*)</w:t>")
 # ppt/slides/slideN.xml: a paragraph ends a line; a:t holds the text.
 _PPTX_BREAK = re.compile(r"</a:p>|<a:br\b[^>]*/>")
 _PPTX_TEXT = re.compile(r"<a:t(?:\s[^>]*)?>([^<]*)</a:t>")
-_SLIDE = re.compile(r"^ppt/slides/slide(\d+)\.xml$")
+_SLIDE = re.compile(r"^ppt/slides/slide(\d+)\.xml$", re.IGNORECASE)
+# a part [Content_Types].xml says is a slide, whatever it is named
+_SLIDE_TYPE = re.compile(
+    r'<Override\b[^>]*?PartName="/?([^"]+)"[^>]*?ContentType="application/vnd\.openxmlformats-officedocument'
+    r'\.presentationml\.slide\+xml"',
+    re.IGNORECASE,
+)
 MAX_SLIDES = 400
 PICTURE_EDGE = 1568  # pixels: Claude reads no more than this a side
 MAX_PICTURES = 20
@@ -153,12 +159,20 @@ def pptx_pages(data: bytes) -> list[str]:
 
 
 def slide_count(data: bytes) -> int | None:
-    """How many slides a PowerPoint file has (pptx_pages reads MAX_SLIDES at most), or None when it can't be read."""
+    """How many slides a PowerPoint file has (pptx_pages reads MAX_SLIDES at most): the parts named as slides, and
+    the parts its [Content_Types].xml calls slides. None when they disagree (a slide under another name, which
+    pptx_pages wouldn't read) or the file can't be read: a whole read then fails closed."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            return sum(1 for info in z.infolist() if _SLIDE.match(info.filename))
+            named = {i.filename.lower() for i in z.infolist() if _SLIDE.match(i.filename)}
+            try:
+                types = z.read("[Content_Types].xml")[:MAX_DOCX_XML].decode("utf-8", errors="replace")
+            except KeyError:
+                return None
     except zipfile.BadZipFile:
         return None
+    typed = {m.lower() for m in _SLIDE_TYPE.findall(types)}
+    return len(named) if typed <= named else None
 
 
 READERS = {"pdf": pdf_pages, "docx": docx_pages, "pptx": pptx_pages}

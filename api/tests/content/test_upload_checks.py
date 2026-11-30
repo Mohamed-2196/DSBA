@@ -264,6 +264,7 @@ def test_a_folder_entry_isnt_a_picture_and_a_deck_past_the_slides_read_waits(mon
         z.writestr("ppt/media/image1.png", png())
         for i in range(1, 4):
             z.writestr(f"ppt/slides/slide{i}.xml", f"<p:sld><a:p><a:r><a:t>S{i}</a:t></a:r></a:p></p:sld>")
+        z.writestr("[Content_Types].xml", content_types([f"ppt/slides/slide{i}.xml" for i in range(1, 4)]))
     deck = out.getvalue()
     reading = paper_text.read_file("pptx", deck, cover=False, pictures=10)
     assert (len(reading.pictures), reading.pictures_total, reading.pages_total) == (1, 1, 3)
@@ -271,3 +272,19 @@ def test_a_folder_entry_isnt_a_picture_and_a_deck_past_the_slides_read_waits(mon
     monkeypatch.setattr(text_extract, "MAX_SLIDES", 2)
     with pytest.raises(checks.CheckError, match="more slides"):
         check_targets.file_content("deck.pptx", deck, 10, whole=True)
+
+
+def content_types(slides: list[str]) -> str:
+    slide = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml"
+    overrides = "".join(f'<Override PartName="/{p}" ContentType="{slide}"/>' for p in slides)
+    return f'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">{overrides}</Types>'
+
+
+def test_a_slide_under_another_name_keeps_the_deck_waiting() -> None:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("ppt/slides/slide1.xml", "<p:sld><a:p><a:r><a:t>Hi</a:t></a:r></a:p></p:sld>")
+        z.writestr("ppt/hidden/extra.xml", "<p:sld><a:p><a:r><a:t>Unread</a:t></a:r></a:p></p:sld>")
+        z.writestr("[Content_Types].xml", content_types(["ppt/slides/slide1.xml", "ppt/hidden/extra.xml"]))
+    with pytest.raises(checks.CheckError, match="more slides"):
+        check_targets.file_content("deck.pptx", out.getvalue(), 10, whole=True)
