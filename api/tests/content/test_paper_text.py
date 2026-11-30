@@ -307,7 +307,7 @@ PEEK = (
 def peek():
     done = subprocess.run(
         [sys.executable, "-c", PEEK], capture_output=True, timeout=30, check=True, cwd=paper_text._API_ROOT,
-        env=paper_text._child_env(), preexec_fn=paper_text._limit_memory,
+        env=paper_text._child_env(),
     )
     return done.stdout.decode().strip()
 

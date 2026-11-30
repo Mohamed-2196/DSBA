@@ -7,8 +7,9 @@ A note shared with a module ('shared_note', the notes.auto-check switch), checke
   (the first INK_SHEETS sheets); and its PDF, Word, PowerPoint and plain-text files (read_file: MAX_TEXT_CHARS of
   their text in all, and up to FILE_PICTURES pages or pictures each), MAX_IMAGES pictures in all. Other files (Excel,
   old Office formats) aren't read: they stay up, as files do.
-- While it is checked, its pictures are held from its readers (`check_state` 'checking'): they show once Claude
-  finds it clear, as forum pictures do (fail closed). Its text and files stay up (fail open).
+- While it is checked, its pictures and the files it reads as pages (HELD_FILES: PDF, Word, PowerPoint) are held from
+  its readers (`check_state` 'checking'): they show once Claude finds it clear, as forum pictures do (fail closed).
+  Its text and other files stay up (fail open).
 - Flagged as a student who may need help (checks.LEFT_UP): its words stay up, its pictures wait, and a rep is told
   in Reports.
 - Flagged otherwise: the copy is hidden from the module (as a rep would hide it, with no rep; `check_state` 'held',
@@ -27,7 +28,9 @@ managers' own uploads are published at once and never checked."""
 from __future__ import annotations
 
 import io
+import json
 import math
+import time
 import uuid
 from typing import TYPE_CHECKING, Any, Final
 
@@ -37,7 +40,17 @@ from sqlalchemy.orm import Session
 
 from app.core.access import Box, Feature
 from app.core.time import utcnow
-from app.models import CheckVerdict, ContentCheck, ItemSource, ItemStatus, LibraryItem, SharedNote, Upload, User
+from app.models import (
+    AuditEntry,
+    CheckVerdict,
+    ContentCheck,
+    ItemSource,
+    ItemStatus,
+    LibraryItem,
+    SharedNote,
+    Upload,
+    User,
+)
 from app.schemas.notes import SHEET_HEIGHT, SHEET_WIDTH
 from app.services import access, audit
 from app.services.notify import notify
@@ -55,10 +68,12 @@ MAX_TEXT_CHARS: Final = 40_000  # of a note's typed text, or of one file: about 
 NOTE_PICTURES: Final = 10
 INK_SHEETS: Final = 4
 FILE_PICTURES: Final = 4  # pages or pictures of one file
-MAX_IMAGES: Final = 30  # pictures in one check, of every kind (NOTE_PICTURES' frames must fit)
+NOTE_HELD_FILES: Final = 6  # PDF, Word and PowerPoint files in one note
+NOTE_SECONDS: Final = 120  # reading one note's files: well inside checks.STALE
+MAX_IMAGES: Final = 40  # pictures in one check, of every kind (NOTE_PICTURES' frames must fit)
 MAX_FILE_BYTES: Final = 60 * 1024 * 1024
 READ_SECONDS: Final = 30  # the reader's time for one file
-TEXT_FILES: Final = ("txt", "csv", "r", "ipynb")  # read as text, here (no parser runs on them)
+TEXT_FILES: Final = ("txt", "csv", "r", "ipynb")  # read as text, here (a notebook's cell sources only)
 INK_SCALE: Final = 0.75  # a sheet drawn at 600 x 840 pixels
 
 
@@ -69,6 +84,15 @@ def _ext(file_name: str | None) -> str:
 
 def _is_picture(up: Upload) -> bool:
     return (up.content_type or "").startswith("image/")
+
+
+HELD_FILES: Final = ("pdf", "docx", "pptx")  # files the check reads as pages: held with the pictures
+
+
+def held_file(up: Upload) -> bool:
+    """Whether readers wait for the check before they see this file of a shared note: a picture, or a file shown as
+    pages (a picture saved as a PDF mustn't get round the hold)."""
+    return _is_picture(up) or _ext(up.file_name) in HELD_FILES
 
 
 def _moderates_notes(user: User) -> bool:
@@ -87,7 +111,8 @@ def queue_shared_note(db: Session, share: SharedNote, user: User) -> bool:
     if share.hidden:
         return False
     if _moderates_notes(user) or not checks.on(db, Feature.notes_auto_check):
-        share.check_state = None
+        if share.check_state == "checking":  # pictures that wait for a rep ('held') stay held
+            share.check_state = None
         return False
     share.check_state = "checking"
     db.flush()
@@ -211,6 +236,23 @@ def _read(key: str) -> bytes:
     return data
 
 
+def notebook_text(data: bytes) -> str:
+    """A Jupyter notebook's cells, their sources only (its outputs are mostly base64 pictures and logs); the raw file
+    when it isn't a notebook."""
+    raw = data[:MAX_FILE_BYTES].decode("utf-8", errors="replace")
+    try:
+        cells = json.loads(raw).get("cells")
+    except (ValueError, AttributeError):
+        return raw[: MAX_TEXT_CHARS * 4]
+    if not isinstance(cells, list):
+        return raw[: MAX_TEXT_CHARS * 4]
+    out = []
+    for cell in cells:
+        source = cell.get("source") if isinstance(cell, dict) else None
+        out.append("".join(source) if isinstance(source, list) else str(source or ""))
+    return "\n\n".join(out)
+
+
 def file_content(file_name: str | None, data: bytes, pictures: int = FILE_PICTURES) -> tuple[str, list[bytes]] | None:
     """A file's text (the first MAX_TEXT_CHARS) and up to `pictures` of its pages or pictures, read in the sandboxed
     reader; None for a kind of file Claude isn't given. Raises CheckError when it can't be read."""
@@ -219,6 +261,8 @@ def file_content(file_name: str | None, data: bytes, pictures: int = FILE_PICTUR
     from app.services.text_extract import READERS
 
     ext = _ext(file_name)
+    if ext == "ipynb":
+        return _clip(notebook_text(data)), []
     if ext in TEXT_FILES:
         return _clip(data[: MAX_TEXT_CHARS * 4].decode("utf-8", errors="replace")), []
     if ext not in READERS:
@@ -251,24 +295,37 @@ def _note_content(db: Session, share: SharedNote) -> Blocks:
         blocks += checks.image_content(_read(up.storage_key))[:-1]  # its blocks without the question
     if len(blocks) > MAX_IMAGES:
         raise checks.CheckError("Its pictures hold more frames than the check reads.")
-    # Then what stays up while it is checked, as far as there is room: handwriting, then the files.
-    ink = ink_pictures(share.ink or [], min(INK_SHEETS, MAX_IMAGES - len(blocks)))
-    blocks += [_image_block(p) for p in ink]
+    # Then the files shown as pages, which are held too: each must be read (pages up to FILE_PICTURES), or the check
+    # fails closed. Then what stays up while it is checked, as far as there is room and time: handwriting, then the
+    # other files.
+    files = [u for u in ups if not _is_picture(u)]
+    held, other = [u for u in files if held_file(u)], [u for u in files if not held_file(u)]
+    if len(held) > NOTE_HELD_FILES:
+        raise checks.CheckError(f"It shows more than {NOTE_HELD_FILES} PDF, Word or PowerPoint files.")
+    deadline = time.monotonic() + NOTE_SECONDS
     text_room = MAX_TEXT_CHARS
-    for up in (u for u in ups if not _is_picture(u)):
-        if text_room <= 0 and len(blocks) >= MAX_IMAGES:
-            break
-        read = file_content(up.file_name, _read(up.storage_key), max(0, min(FILE_PICTURES, MAX_IMAGES - len(blocks))))
-        if read is None:
-            continue
+    for up in held:
+        if len(blocks) >= MAX_IMAGES or time.monotonic() > deadline:
+            raise checks.CheckError("Its files have more pages than the check reads in one go.")
+        read = file_content(up.file_name, _read(up.storage_key), min(FILE_PICTURES, MAX_IMAGES - len(blocks)))
+        assert read is not None  # HELD_FILES are all readers' formats
         text, pages = read
-        if text.strip() and text_room > 0:
-            parts.append(("file", text[:text_room]))
+        if text.strip():
+            parts.append(("file", text[: max(text_room, 2_000)]))
             text_room -= len(text)
         blocks += [_image_block(p) for p in pages]
+    ink = ink_pictures(share.ink or [], max(0, min(INK_SHEETS, MAX_IMAGES - len(blocks))))
+    blocks += [_image_block(p) for p in ink]
+    for up in other:
+        if text_room <= 0 or time.monotonic() > deadline:
+            break  # files that stay up anyway: the rest isn't read
+        read = file_content(up.file_name, _read(up.storage_key), 0)
+        if read is not None and read[0].strip():
+            parts.append(("file", read[0][:text_room]))
+            text_room -= len(read[0])
     what = "A note a student shared with their module's students"
     if blocks:
-        what += " (its pictures, then its handwriting drawn as pictures, then its files' pages)"
+        what += " (its pictures, then its files' pages, then its handwriting drawn as pictures)"
     return [*blocks, checks.tagged(what, parts)]
 
 
@@ -318,7 +375,7 @@ def finish(db: Session, found: SharedNote | LibraryItem, v: Verdict) -> None:
         checks.close_stale_report(db, "shared_note", share.id)
         return
     checks.report(db, "shared_note", share.id, v)
-    held = any(_is_picture(u) for u in db.scalars(select(Upload).where(Upload.id.in_(share.uploads or []))))
+    held = any(held_file(u) for u in db.scalars(select(Upload).where(Upload.id.in_(share.uploads or []))))
     if v.verdict == CheckVerdict.flagged and v.category in checks.LEFT_UP:
         share.check_state = "held" if held else None  # its words stay up for a student who may need help
         return
@@ -330,8 +387,8 @@ def finish(db: Session, found: SharedNote | LibraryItem, v: Verdict) -> None:
                 share.user_id,
                 "system",
                 "Your shared pictures wait for a student rep",
-                body=f"The Hub couldn't check the pictures in {_title(share)}, so a student rep will look at them "
-                "first. Until then, only you and the reps can see them. Its text is up.",
+                body=f"The Hub couldn't check the pictures and files in {_title(share)}, so a student rep will look "
+                "at them first. Until then, only you and the reps can see them. Its text is up.",
                 url=shared_notes.path(share),
                 data={"sharedNoteId": str(share.id), "check": v.verdict.value},
             )
@@ -357,10 +414,27 @@ def finish(db: Session, found: SharedNote | LibraryItem, v: Verdict) -> None:
     )
 
 
+def _hidden_by_check(db: Session, share: SharedNote) -> bool:
+    """Whether the check was the last to hide or show the copy (its newest such audit entry is the check's hide), as
+    the forum's checks._hidden_by_check: a rep's own hide stays theirs even after their account is deleted."""
+    last = db.scalar(
+        select(AuditEntry.action)
+        .where(
+            AuditEntry.target_type == "shared_note",
+            AuditEntry.target_id == str(share.id),
+            AuditEntry.action.in_(("shared_note.auto_hide", "shared_note.hide", "shared_note.show")),
+        )
+        .order_by(AuditEntry.id.desc())
+        .limit(1)
+    )
+    return last == "shared_note.auto_hide"
+
+
 def decide(db: Session, user: User, report: Report, show: bool, ip: str | None, reason: str | None) -> None:
-    """A rep closes a report from the Hub about a shared note. Dismissed: a copy the check hid is shown again and
-    held pictures show; its writer is told. Resolved: it is hidden (or stays hidden) as a rep hides it, and its writer
-    is told why. Library uploads have no report. The caller commits."""
+    """A rep closes a report from the Hub about a shared note. A copy a rep has hidden since is left as the rep left
+    it. Dismissed: a copy the check hid is shown again, and pictures it holds show; its writer is told. Resolved: it is
+    hidden (or stays hidden) as a rep hides it, and its writer is told why. Library uploads have no report. The caller
+    commits."""
     from app.schemas.notes import HideRequest
     from app.services import shared_notes
     from app.services.forum import checks
@@ -370,14 +444,12 @@ def decide(db: Session, user: User, report: Report, show: bool, ip: str | None, 
     share = db.get(SharedNote, report.target_id, with_for_update=True)
     if share is None or share.withdrawn_at is not None:
         return
-    by_check = share.hidden and share.hidden_by is None
+    by_check = share.hidden and _hidden_by_check(db, share)
+    if share.hidden and not by_check:
+        return  # a rep hid it since: it stays as the rep left it
     if show:
-        if report.reason == "hub_flagged" and not by_check:
-            return  # a rep hid it since: it stays as the rep left it
         was = (share.hidden, share.check_state)
-        if by_check:
-            share.hidden, share.hidden_at = False, None
-        share.check_state = None
+        share.hidden, share.hidden_at, share.check_state = False, None, None
         if (share.hidden, share.check_state) == was:
             return
         audit.record(db, user, "shared_note.show", "shared_note", share.id, {"title": share.title, "via": "report"}, ip)
@@ -393,8 +465,7 @@ def decide(db: Session, user: User, report: Report, show: bool, ip: str | None, 
         )
         return
     share.check_state = None
-    if by_check:
-        share.hidden = False  # hidden again below, by the rep: their reason reaches the writer
+    share.hidden = False  # hidden below by the rep, so their reason reaches the writer
     shared_notes.set_hidden(db, user, share.id, True, HideRequest(reason=(reason or "")[:500]), ip)
 
 

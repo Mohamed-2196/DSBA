@@ -299,14 +299,15 @@ def to_out(
 
 def upload_check(row: ContentCheck) -> UploadCheck | None:
     """A pending upload's automatic check, for the review queue; None when it ended without a verdict."""
-    from app.services.forum.checks import LABELS
+    from app.services.forum.checks import LABELS, for_reps
 
     if row.status != CheckStatus.done.value:
         return UploadCheck(state="checking", label=None, reason=None)
     if row.verdict is None:
         return None
     label = LABELS.get(row.category or "other", LABELS["other"]) if row.verdict == CheckVerdict.flagged.value else None
-    return UploadCheck(state=row.verdict, label=label, reason=row.reason)
+    reason = for_reps(row.reason) if row.verdict == CheckVerdict.unchecked.value and row.reason else row.reason
+    return UploadCheck(state=row.verdict, label=label, reason=reason)
 
 
 def covered(db: Session, item_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:

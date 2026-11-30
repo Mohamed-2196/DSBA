@@ -53,7 +53,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.core.text import snippet
 from app.core.time import utcnow
 from app.models import ItemSource, ItemStatus, LibraryItem, LibraryText, TextStatus
-from app.services import report_answers
+from app.services import report_answers, text_extract
 from app.services.storage import Storage
 
 log = logging.getLogger("dsba.texts")
@@ -61,7 +61,7 @@ log = logging.getLogger("dsba.texts")
 FORMATS = ("pdf", "docx")  # the files that have text to read (by extension)
 MAX_FILE_BYTES = 60 * 1024 * 1024
 TIME_LIMIT = 60  # seconds the reader may take over one file
-MEMORY_LIMIT = 1024 * 1024 * 1024  # bytes of address space for the reader (Linux; macOS ignores it)
+MEMORY_LIMIT = text_extract.MEMORY_LIMIT  # the reader caps its own address space (Linux; macOS ignores it)
 STALE = timedelta(minutes=15)
 PAGE_BREAK = "\f"
 COVER_TYPE = "image/webp"
@@ -78,15 +78,6 @@ def text_format(file_name: str | None) -> str | None:
     """'pdf' or 'docx' for a file with text to read, by its name's extension."""
     stem, dot, ext = (file_name or "").rpartition(".")
     return ext.lower() if dot and stem and ext.lower() in FORMATS else None
-
-
-def _limit_memory() -> None:  # pragma: no cover - runs in the child, before it starts
-    try:
-        import resource
-
-        resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
-    except (ImportError, ValueError, OSError):
-        pass
 
 
 def cover_key(item_id: uuid.UUID) -> str:
@@ -147,7 +138,6 @@ def read_file(
             check=False,
             cwd=_API_ROOT,
             env=_child_env(),
-            preexec_fn=_limit_memory if sys.platform == "linux" else None,
         )
     except subprocess.TimeoutExpired as e:
         raise ReadError(f"took longer than {time_limit:.0f} s") from e

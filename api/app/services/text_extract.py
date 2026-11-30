@@ -30,6 +30,7 @@ from html import unescape
 from typing import Any
 
 MAX_PAGES = 400  # pages read from a PDF; the rest stay unread
+MEMORY_LIMIT = 1024 * 1024 * 1024  # bytes of address space the reader gives itself first (Linux; macOS ignores it)
 MAX_CHARS = 300_000  # characters kept from a file (about 150 pages of an exam paper)
 MAX_DOCX_XML = 20 * 1024 * 1024  # word/document.xml, unpacked: a bigger one is a zip bomb or not a paper
 
@@ -282,7 +283,21 @@ def pictures_of(fmt: str, data: bytes, n: int) -> tuple[list[str], str | None]:
     return [base64.b64encode(p).decode("ascii") for p in found], None
 
 
+def limit_memory() -> None:
+    """Caps this process's address space at MEMORY_LIMIT, before any file is read. Set here, in the child, rather than
+    with subprocess's preexec_fn, which isn't safe in a parent with threads (the API runs the check on its thread
+    pool)."""
+    try:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
+    except (ImportError, ValueError, OSError):
+        pass
+
+
 def main(argv: list[str]) -> int:
+    if sys.platform == "linux" and __name__ == "__main__":
+        limit_memory()
     flags = set(argv[1:])
     pictures = 0
     for flag in [f for f in flags if f.startswith("--pictures=")]:

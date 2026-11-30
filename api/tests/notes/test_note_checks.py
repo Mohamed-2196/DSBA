@@ -265,6 +265,92 @@ def test_a_rep_shows_a_note_the_check_hid(
     assert any(t.endswith("is up in full") for t in titles)
 
 
+def test_dismissing_a_wellbeing_report_shows_its_pictures(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, storage: Any, db: Session
+) -> None:
+    harness.stub.answers.append(answer("flag", "wellbeing", "The writer asks for help."))
+    c = client_for(make_user())
+    note, picture = picture_note(c, storage, module)
+    shared = share(c, note)
+    [report] = hub_reports(db)
+    rep = rep_client(client_for, make_user)
+    assert rep.post(f"{API}/admin/reports/{report.id}/resolve", json={"status": "dismissed"}).status_code == 200
+    assert copy_of(db, shared).check_state is None
+    assert picture_status(client_for(make_user()), shared, picture) == 302
+
+
+def test_a_copy_a_rep_hid_since_stays_as_the_rep_left_it(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, storage: Any, db: Session
+) -> None:
+    harness.key = False  # can't check: held, and reported
+    writer = make_user()
+    c = client_for(writer)
+    note, _ = picture_note(c, storage, module)
+    shared = share(c, note)
+    [report] = hub_reports(db)
+    rep = rep_client(client_for, make_user)
+    assert (
+        rep.post(f"{API}/shared-notes/{shared['id']}/hide", json={"reason": "Not study material."}).status_code == 200
+    )
+    db.refresh(report)
+    assert report.status.value == "resolved"  # hiding it from the note's page closes the Hub's report
+    assert copy_of(db, shared).hidden is True
+    titles = [n.title for n in db.scalars(select(Notification).where(Notification.user_id == writer.id))]
+    assert not any(t.endswith("is up in full") for t in titles)
+
+
+def test_showing_it_from_the_notes_page_closes_the_hubs_report(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, db: Session
+) -> None:
+    harness.stub.answers.append(answer("flag", "harassment", "An insult."))
+    c = client_for(make_user())
+    shared = share(c, new_note(c, "Ya thor", moduleId=module.id))
+    rep = rep_client(client_for, make_user)
+    assert rep.post(f"{API}/shared-notes/{shared['id']}/show").status_code == 200
+    [report] = hub_reports(db)
+    db.refresh(report)
+    assert report.status.value == "dismissed"
+
+
+def test_a_pdf_in_a_note_waits_with_its_pictures(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, storage: Any
+) -> None:
+    harness.inline = False
+    c = client_for(make_user())
+    pdf = upload(c, storage, purpose="note_file", name="scan.pdf", content_type="application/pdf", body=make_pdf(["x"]))
+    csv = upload(c, storage, purpose="note_file", name="data.csv", content_type="text/csv", body=b"a,b\n")
+    body = {
+        "type": "doc",
+        "content": [
+            {"type": "attachment", "attrs": {"upload": pdf, "name": "scan.pdf", "size": 10}},
+            {"type": "attachment", "attrs": {"upload": csv, "name": "data.csv", "size": 4}},
+        ],
+    }
+    shared = share(c, new_note(c, doc=body, moduleId=module.id))
+    reader = client_for(make_user())
+    assert picture_status(reader, shared, pdf) == 404  # shown as pages: it waits
+    assert picture_status(reader, shared, csv) == 302  # other files stay up
+
+
+def test_a_switched_off_re_share_leaves_pictures_waiting_for_the_rep(
+    harness: Harness,
+    client_for: ClientFor,
+    make_user: MakeUser,
+    module: Module,
+    storage: Any,
+    db: Session,
+    set_feature: Callable[..., None],
+) -> None:
+    harness.key = False
+    c = client_for(make_user())
+    note, picture = picture_note(c, storage, module)
+    shared = share(c, note)
+    set_feature("notes.auto-check", "off")
+    share(c, note)
+    assert copy_of(db, shared).check_state == "held"
+    assert picture_status(client_for(make_user()), shared, picture) == 404
+
+
 def test_a_rep_who_agrees_keeps_it_hidden_and_the_writer_hears_why(
     harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, db: Session
 ) -> None:
@@ -304,7 +390,7 @@ def test_when_it_cant_be_checked_the_text_stays_up_and_the_pictures_wait(
     assert picture_status(reader, shared, picture) == 404
     [report] = hub_reports(db)
     assert report.reason == "hub_unchecked"
-    assert "DSBA_ANTHROPIC_API_KEY" in (report.note or "")
+    assert report.note == "Not checked: The Hub couldn't reach Claude, so look at this one yourself."
 
     rep = rep_client(client_for, make_user)
     assert rep.post(f"{API}/admin/reports/{report.id}/resolve", json={"status": "dismissed"}).status_code == 200
@@ -422,8 +508,25 @@ def test_its_cost_shares_the_forums_daily_cap(
     shared = share(c, new_note(c, doc=doc("Short"), moduleId=module.id))
     assert harness.stub.sent == []
     [report] = hub_reports(db)
-    assert "daily spending cap" in (report.note or "")
+    assert "today's share" in (report.note or "")
     assert copy_of(db, shared).hidden is False
+
+
+def test_notes_and_uploads_spend_at_most_half_the_cap_so_the_forum_keeps_its_share(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, db: Session
+) -> None:
+    from app.core.time import bahrain_today
+    from app.models import NooraUsage
+
+    cap = harness.settings.forum_check_daily_cents * 10_000
+    db.add(NooraUsage(user_id=None, day=bahrain_today(), questions=0, cost_microusd=cap // 2, source="notes_check"))
+    db.commit()
+    c = client_for(make_user())
+    share(c, new_note(c, "Week 5", moduleId=module.id))
+    assert harness.stub.sent == []  # notes have used their half: not sent
+    [report] = hub_reports(db)
+    assert "share" in (report.note or "")
+    assert checks.spent_today_microusd(db, (checks.SOURCE,)) == 0  # the forum's half is untouched
 
 
 def test_handwriting_is_drawn_sheet_by_sheet() -> None:

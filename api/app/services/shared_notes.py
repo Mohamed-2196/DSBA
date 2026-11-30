@@ -18,7 +18,8 @@
   it (the writer is told) or show it again, both audited. A hidden copy, or one of a hidden module, is 404 to everyone
   but its writer (hidden copies only) and moderators.
 - With notes.auto-check on, Claude checks each copy as it is shared or updated (services/check_targets.py): its
-  pictures are held from readers until then (`check_state`), and what it flags is hidden and reported.
+  pictures, and the files it reads as pages (PDF, Word, PowerPoint), are held from readers until then
+  (`check_state`), and what it flags is hidden and reported.
 Services leave the commit to the handler."""
 
 from __future__ import annotations
@@ -171,9 +172,9 @@ def file_url(
     up = db.get(Upload, upload_id) if upload_id in (share.uploads or []) else None
     if up is None or up.user_id != share.user_id or up.purpose != UploadPurpose.note_file:
         raise not_found("This file doesn't exist.")
-    held = share.check_state is not None and (up.content_type or "").startswith("image/")
-    if held and share.user_id != (user.id if user else None) and not can_moderate(user):
-        raise not_found("This picture is being checked. It shows once the check is done.")
+    waits = share.check_state is not None and check_targets.held_file(up)
+    if waits and share.user_id != (user.id if user else None) and not can_moderate(user):
+        raise not_found("This is being checked. It shows once the check is done.")
     st = storage or get_storage()
     return st.presigned_get(
         up.storage_key, file_name=up.file_name, content_type=serve_type(up.file_name), inline=not download
@@ -299,6 +300,16 @@ def set_hidden(
     copy.hidden_at = utcnow() if hidden else None
     if not hidden:
         copy.check_state = None  # a rep looked at it: its pictures show too
+    from app.services.forum import checks  # checks -> check_targets -> this module
+
+    checks.close_hub_report(
+        db,
+        "shared_note",
+        copy.id,
+        user,
+        resolved=hidden,
+        note="Hidden from the note's page." if hidden else "Shown to the module from the note's page.",
+    )
     db.flush()
     reason = body.reason if body is not None else ""
     record(

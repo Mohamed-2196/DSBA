@@ -16,19 +16,19 @@ RECHECKS_PER_HOUR times an hour, however often it is edited; past that it is hid
 looks, so a run of harmless edits can't end with an unchecked one left up.
 
 What goes to Claude (decision D20 in docs/backend/ARCHITECTURE.md): the rules (SYSTEM) and either the picture (shrunk
-to fit in 1568 pixels a side, as JPEG; up to MAX_FRAMES frames of an animated GIF) or the text (a thread's title and
-body, a reply's body; with <, > and & escaped so it can't close the prompt's tags), or for the other targets what
-check_targets.py lists. Never a name, email or account id, nor a forum picture's file name. Claude answers in a
-fixed JSON shape (SCHEMA): a verdict, a category and a short reason. The verdict, category and reason are kept on
-the row, its cost counts toward the monthly budget for Claude (noora_usage, without a person, source 'forum_check':
-the daily cap counts these rows, for every target), and the log says only the target's id, the verdict and the
-category.
+to fit in 1568 pixels a side, as JPEG; every frame of an animated GIF, up to MAX_FRAMES, at 768) or the text (a
+thread's title and body, a reply's body; with <, > and & escaped so it can't close the prompt's tags), or for the
+other targets what check_targets.py lists. Never a name, email or account id, nor a forum picture's file name.
+Claude answers in a fixed JSON shape (SCHEMA): a verdict, a category and a short reason. The verdict, category and
+reason are kept on the row; its cost counts toward the monthly budget for Claude (noora_usage, without a person,
+source 'forum_check', or 'notes_check' for shared notes and library uploads: the daily cap counts both, and the
+second spends at most OTHER_SHARE of it), and the log says only the target's id, the verdict and the category.
 
 When the check can't give a verdict (no key, the daily cap or the monthly budget reached, an API error or timeout,
 a reply that isn't the JSON, a picture that can't be read or is too large to decode, any other error while it ran),
 the check fails closed for a picture (it stays hidden) and open for a post (it stays up); either way it goes to
-Reports as "couldn't be checked". When Claude's safeguards decline to read it (stop reason "refusal"), it counts as
-flagged: the decline is itself a sign of what it holds."""
+Reports as "not checked", with a sentence for the rep (for_reps()). When Claude's safeguards decline to read it (stop
+reason "refusal"), it counts as flagged: the decline is itself a sign of what it holds."""
 
 from __future__ import annotations
 
@@ -125,7 +125,8 @@ LABELS: Final = {
 MAX_TOKENS: Final = 2_000  # thinking included; the answer itself is a few dozen tokens
 EFFORT: Final = "low"
 IMAGE_EDGE: Final = 1568  # pixels: Claude reads no more than this a side
-MAX_FRAMES: Final = 4  # of an animated GIF, spread over it
+MAX_FRAMES: Final = 24  # of an animated GIF: every frame is read, so one with more waits for a rep
+ANIMATED_EDGE: Final = 768  # pixels a side for each frame of an animated picture
 IMAGE_TOKENS: Final = 2_500  # a frame's tokens at most, cautiously (Claude's own count is about 1,600)
 MAX_TIMEOUT_SECONDS: Final = FORUM_CHECK_MAX_TIMEOUT_SECONDS
 TRIES: Final = 3  # the client's first try and its max_retries
@@ -137,7 +138,12 @@ REQUEST_RUNNERS: Final = 2  # API requests running a check at once; the rest wai
 RECHECKS_PER_HOUR: Final = 5  # times one post is sent to Claude in an hour, however often it is edited
 RECHECK_WINDOW: Final = timedelta(hours=1)
 MAX_ALL_FRAMES_PIXELS: Final = 4 * MAX_PICTURE_PIXELS  # an animated picture's frames are decoded one after another
-SOURCE: Final = "forum_check"  # its rows of noora_usage (every target's: the daily cap counts them all)
+SOURCE: Final = "forum_check"  # the forum's rows of noora_usage
+OTHER_SOURCE: Final = "notes_check"  # shared notes' and library uploads' rows
+SOURCES: Final = (SOURCE, OTHER_SOURCE)  # the daily cap counts both
+# Shared notes and library uploads together spend at most this share of the daily cap, so the forum (whose pictures
+# wait for a rep when the cap is reached) always keeps the rest.
+OTHER_SHARE: Final = 0.5
 REASON_LENGTH: Final = 300
 
 SYSTEM: Final = """\
@@ -237,24 +243,25 @@ def build_request(content: list[ImageBlockParam | TextBlockParam], s: Settings) 
 
 
 def image_content(data: bytes) -> list[ImageBlockParam | TextBlockParam]:
-    """The picture as Claude reads it: each frame (up to MAX_FRAMES) the right way up, on white, at most IMAGE_EDGE a
-    side, as JPEG. Its size is checked before anything is decoded (a small file can hold a huge picture). Raises
-    CheckError when it can't be read or is too large."""
+    """The picture as Claude reads it: every frame the right way up, on white, at most IMAGE_EDGE a side (ANIMATED_EDGE
+    for an animated one), as JPEG. Readers see every frame, so the check reads every frame: an animated picture with
+    more than MAX_FRAMES can't be checked (it waits for a rep). Its size is checked before anything is decoded (a small
+    file can hold a huge picture). Raises CheckError when it can't be read or is too large."""
     try:
         with Image.open(io.BytesIO(data)) as im:
             width, height = im.size
             frames = getattr(im, "n_frames", 1)
             if width * height > MAX_PICTURE_PIXELS or width * height * frames > MAX_ALL_FRAMES_PIXELS:
                 raise CheckError("The picture is too large to check.")
-            im.draft("RGB", (IMAGE_EDGE, IMAGE_EDGE))  # a JPEG decodes at a fraction of its size; others ignore it
-            picks = (
-                sorted({round(i * (frames - 1) / (MAX_FRAMES - 1)) for i in range(MAX_FRAMES)}) if frames > 1 else [0]
-            )
+            if frames > MAX_FRAMES:
+                raise CheckError(f"The animated picture has more than {MAX_FRAMES} frames, more than the check reads.")
+            edge = IMAGE_EDGE if frames == 1 else ANIMATED_EDGE
+            im.draft("RGB", (edge, edge))  # a JPEG decodes at a fraction of its size; others ignore it
             blocks: list[ImageBlockParam | TextBlockParam] = []
-            for i in picks:
+            for i in range(frames):
                 im.seek(i)
                 frame = ImageOps.exif_transpose(im)  # a phone photo's orientation, applied (a copy)
-                frame.thumbnail((IMAGE_EDGE, IMAGE_EDGE))  # shrunk before it is converted
+                frame.thumbnail((edge, edge))  # shrunk before it is converted
                 frame = frame.convert("RGBA")
                 flat = Image.new("RGB", frame.size, "white")
                 flat.paste(frame, mask=frame.getchannel("A"))
@@ -400,13 +407,17 @@ def _claim(db: Session) -> ContentCheck | None:
     )
 
 
-def spent_today_microusd(db: Session) -> int:
+def spent_today_microusd(db: Session, sources: tuple[str, ...] = SOURCES) -> int:
     """What every request the checks made today (Bahrain) cost, a run an edit replaced included: their rows of
-    noora_usage."""
+    noora_usage (`sources`: every target's, or only some)."""
     q = select(func.coalesce(func.sum(NooraUsage.cost_microusd), 0)).where(
-        NooraUsage.day == bahrain_today(), NooraUsage.source == SOURCE
+        NooraUsage.day == bahrain_today(), NooraUsage.source.in_(sources)
     )
     return int(db.scalar(q) or 0)
+
+
+def _source(target_type: str) -> str:
+    return SOURCE if FEATURES[target_type] == Feature.forum_auto_check else OTHER_SOURCE
 
 
 @dataclass
@@ -462,8 +473,12 @@ def _ask(
     if claude is None:
         raise CheckError("There is no Anthropic API key (DSBA_ANTHROPIC_API_KEY).")
     worst = _estimate_microusd(content, s)
-    if spent_today_microusd(db) + worst > s.forum_check_daily_cents * ask.MICRO_PER_CENT:
+    cap = s.forum_check_daily_cents * ask.MICRO_PER_CENT
+    if spent_today_microusd(db) + worst > cap:
         raise CheckError("The check's daily spending cap was reached.")
+    source = _source(job.target_type)
+    if source == OTHER_SOURCE and spent_today_microusd(db, (OTHER_SOURCE,)) + worst > cap * OTHER_SHARE:
+        raise CheckError("The check's daily share for shared notes and library uploads was reached.")
     budget = ask.limits(db).monthly_budget_cents * ask.MICRO_PER_CENT
     if ask.month_cost_microusd(db, utcnow().astimezone(BAHRAIN).date()) + worst > budget:
         raise CheckError("The monthly budget for Claude (Manage → Numbers) was reached.")
@@ -474,7 +489,7 @@ def _ask(
     except anthropic.APIError as e:
         raise CheckError(f"The API said: {type(e).__name__} {getattr(e, 'status_code', '') or ''}".strip()) from None
     job.model = message.model[:40]
-    cost = ask.record_cost(db, message.usage, s, SOURCE)
+    cost = ask.record_cost(db, message.usage, s, source)
     # added in SQL: a run that overlaps this one (after an edit) adds its own cost too
     db.execute(
         update(ContentCheck)
@@ -626,7 +641,32 @@ def _note(v: Verdict) -> str:
     if v.verdict == CheckVerdict.flagged:
         label = LABELS.get(v.category or "other", LABELS["other"])
         return f"{label[0].upper()}{label[1:]}: {_mid_sentence(v.reason)}"
-    return f"Couldn't be checked: {v.reason}"
+    return f"Not checked: {for_reps(v.reason)}"
+
+
+# Why a check couldn't run, as a rep reads it (the raw reason stays on the row): what the rep does about it is the same
+# whatever went wrong between the Hub and Claude.
+_FOR_REPS: Final = (
+    (
+        ("There is no Anthropic API key", "The API said: AuthenticationError", "The API said: PermissionDenied"),
+        "The Hub couldn't reach Claude, so look at this one yourself.",
+    ),
+    (("The check's daily",), "The check has done today's share, so look at this one yourself."),
+    (("The monthly budget",), "Claude's budget for this month is spent, so look at this one yourself."),
+    (
+        ("Claude didn't answer", "The API said:", "Claude's answer", "The check failed", "The check stopped"),
+        "Claude didn't give an answer, so look at this one yourself.",
+    ),
+)
+
+
+def for_reps(reason: str) -> str:
+    """Why the check couldn't run, in a sentence for a rep. A reason about the item itself (too large, can't be read,
+    too many pictures) is already one."""
+    for starts, sentence in _FOR_REPS:
+        if reason.startswith(starts):
+            return sentence
+    return reason
 
 
 def _mid_sentence(reason: str) -> str:
@@ -689,6 +729,16 @@ def close_stale_report(db: Session, target_type: Target, target_id: uuid.UUID) -
     if (stale := _open_hub_report(db, target_type, target_id)) is not None:
         stale.status, stale.resolved_at = ReportStatus.dismissed, utcnow()
         stale.resolution_note = "Edited, and the Hub's automatic check found nothing against the rules."
+
+
+def close_hub_report(
+    db: Session, target_type: Target, target_id: uuid.UUID, user: User, *, resolved: bool, note: str
+) -> None:
+    """The open report from the Hub about a target, closed by a rep who acted on the target itself (not on the
+    report): resolved when they hid it, dismissed when they showed it."""
+    if (open_one := _open_hub_report(db, target_type, target_id)) is not None:
+        open_one.status = ReportStatus.resolved if resolved else ReportStatus.dismissed
+        open_one.resolved_by, open_one.resolved_at, open_one.resolution_note = user.id, utcnow(), note
 
 
 def finish(db: Session, job: ContentCheck, subject: _Subject, v: Verdict) -> None:
