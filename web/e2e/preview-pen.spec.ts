@@ -258,3 +258,177 @@ test('a guest on a tablet is asked to sign in before writing', async ({ browser 
     await ctx.close();
   }
 });
+
+/** Sara's note over the shared PDF, and the number of strokes on its page 1, from the API (0 without a note). */
+function noteOf(page: Page, itemId: string) {
+  const mine = async () =>
+    (await api<NoteList>(page, 'GET', `/api/v1/notes?library_item_id=${itemId}&limit=1`)).body.items[0]?.id ?? null;
+  const ink = async () => {
+    const id = await mine();
+    return id ? (await api<InkSheetOut>(page, 'GET', `/api/v1/notes/${id}/ink/0`)).body.strokes.length : 0;
+  };
+  const remove = async () => {
+    const id = await mine();
+    if (id) await api(page, 'DELETE', `/api/v1/notes/${id}`);
+  };
+  return { mine, ink, remove };
+}
+
+/** Where to write on page 1 of the pen preview, once it is drawn. */
+async function firstPage(page: Page) {
+  const sheet = page.locator('[data-hub="preview-pen-pages"] [data-sheet="0"]');
+  await expect(sheet.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  await sheet.scrollIntoViewIfNeeded();
+  const box = await sheet.boundingBox();
+  if (!box) throw new Error('Page 1 is not on screen');
+  return { sheet, box, x: box.x + box.width * 0.15, y: Math.max(box.y, 0) + 120 };
+}
+
+test('lines written while the note is being made all go into it, and undo and redo still work (review I3)', async ({
+  browser,
+}) => {
+  if (!item) throw new Error('No PDF was shared');
+  const { ctx, page, cdp, penTouches } = await onTouch(browser, 1280, 800);
+  const note = noteOf(page, item.id);
+  const lines = page.locator('[data-hub="preview-pen-pages"] [data-sheet="0"] .ink-sheet path');
+  // The note is made slowly, so the second line is written while it is on its way.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((go) => (release = go));
+  await page.route('**/api/v1/notes/annotate', async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await page.goto(`/library/${item.slug}`);
+    const { box, x, y } = await firstPage(page);
+    await penTouches(true);
+    await touchLine(cdp, { x, y }, box.width * 0.5, 0);
+    await touchLine(cdp, { x, y: y + 40 }, box.width * 0.5, 6);
+    await expect(lines).toHaveCount(2);
+    await expect(page.locator('[data-hub="preview-pen-state"]')).toHaveText('Saving…');
+    release();
+    await expect.poll(note.ink, { timeout: 15_000 }).toBe(2);
+
+    const bar = page.locator('[data-hub="preview-pen"]');
+    await bar.getByRole('button', { name: 'Undo' }).click();
+    await expect(lines).toHaveCount(1);
+    await expect.poll(note.ink, { timeout: 15_000 }).toBe(1);
+    await bar.getByRole('button', { name: 'Redo' }).click();
+    await expect(lines).toHaveCount(2);
+    await expect.poll(note.ink, { timeout: 15_000 }).toBe(2);
+  } finally {
+    await note.remove();
+    await ctx.close();
+  }
+});
+
+test('when the note doesn’t load, the bar says so and Try again brings the writing back (review I2)', async ({
+  browser,
+}) => {
+  if (!item) throw new Error('No PDF was shared');
+  const { ctx, page } = await onTouch(browser, 1280, 800);
+  const note = noteOf(page, item.id);
+  try {
+    const made = await api<{ id: string }>(page, 'POST', '/api/v1/notes/annotate', { libraryItemId: item.id });
+    const one = {
+      id: 'e2e-line',
+      tool: 'pen',
+      color: '#1f2933',
+      width: 2.6,
+      points: [100, 100, 0.5, 300, 100, 0.5, 500, 104, 0.5],
+    };
+    expect((await api(page, 'PUT', `/api/v1/notes/${made.body.id}/ink/0`, { strokes: [one], version: 0 })).status).toBe(
+      200,
+    );
+    const fail = (route: { fulfill: (r: object) => Promise<void> }) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: '{"error":{"code":"internal","message":"x"}}',
+      });
+    await page.route(`**/api/v1/notes/${made.body.id}`, fail);
+    await page.goto(`/library/${item.slug}`);
+    const state = page.locator('[data-hub="preview-pen-state"]');
+    await expect(state).toContainText('Your writing didn’t load', { timeout: 30_000 });
+    await page.unroute(`**/api/v1/notes/${made.body.id}`);
+    await state.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.locator('[data-hub="preview-pen-pages"] [data-sheet="0"] .ink-sheet path')).toHaveCount(1, {
+      timeout: 30_000,
+    });
+    await expect(state).not.toContainText('didn’t load');
+  } finally {
+    await note.remove();
+    await ctx.close();
+  }
+});
+
+test('on a 360 phone the bar holds still from “Saving…” to “Saved”; shots for the design check', async ({
+  browser,
+}, testInfo) => {
+  if (!item) throw new Error('No PDF was shared');
+  const { ctx, page, cdp, penTouches } = await onTouch(browser, 360, 740);
+  const note = noteOf(page, item.id);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((go) => (release = go));
+  await page.route('**/api/v1/notes/*/ink/0', async (route) => {
+    if (route.request().method() === 'PUT') await held;
+    await route.continue();
+  });
+  try {
+    await page.goto(`/library/${item.slug}`);
+    const bar = page.locator('[data-hub="preview-pen"] .lib-pen__bar');
+    const link = bar.getByRole('link', { name: 'Open in your PDF viewer' });
+    const { box, x, y } = await firstPage(page);
+    const before = { bar: await bar.boundingBox(), link: await link.boundingBox() };
+    await penTouches(true);
+    await touchLine(cdp, { x, y }, box.width * 0.5, 0);
+    const state = page.locator('[data-hub="preview-pen-state"]');
+    await expect(state).toHaveText('Saving…', { timeout: 15_000 });
+    const saving = { bar: await bar.boundingBox(), link: await link.boundingBox() };
+    await page.screenshot({ path: testInfo.outputPath('phone-360-saving.png') });
+    release();
+    await expect(state).toHaveText('Saved in your notebook', { timeout: 15_000 });
+    const saved = { bar: await bar.boundingBox(), link: await link.boundingBox() };
+    await page.screenshot({ path: testInfo.outputPath('phone-360-saved.png') });
+    for (const at of [saving, saved]) {
+      expect(at.bar?.height).toBe(before.bar?.height);
+      expect(at.link?.x).toBe(before.link?.x);
+      expect(at.link?.y).toBe(before.link?.y);
+    }
+
+    // Dark, at 390 and 1280; then a page written on elsewhere at once (the conflict line), at 1280.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // the rail's Theme switch (a radio group at this width); the choice stays as the window narrows
+    const toggle = (to: 'dark' | 'light') =>
+      page.getByRole('radio', { name: to === 'dark' ? 'Dark theme' : 'Light theme' }).click();
+    await toggle('dark');
+    for (const [w, h] of [
+      [1280, 800],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: testInfo.outputPath(`dark-${w}.png`) });
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await toggle('light');
+    await page.unroute('**/api/v1/notes/*/ink/0');
+    const id = await note.mine();
+    const theirs = {
+      id: 'elsewhere',
+      tool: 'pen',
+      color: '#1558f0',
+      width: 2.6,
+      points: [100, 400, 0.5, 600, 400, 0.5, 700, 404, 0.5],
+    };
+    const now = await api<{ version: number }>(page, 'GET', `/api/v1/notes/${id}/ink/0`);
+    await api(page, 'PUT', `/api/v1/notes/${id}/ink/0`, { strokes: [theirs], version: now.body.version });
+    const again = await firstPage(page);
+    await touchLine(cdp, { x: again.x, y: again.y + 80 }, again.box.width * 0.4, 0);
+    await expect(state).toHaveText('Changed elsewhere: open it in your notebook', { timeout: 15_000 });
+    await page.screenshot({ path: testInfo.outputPath('conflict-1280.png') });
+  } finally {
+    await note.remove();
+    await ctx.close();
+  }
+});

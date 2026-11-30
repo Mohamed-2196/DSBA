@@ -55,9 +55,10 @@ const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 /** What the bar says about the ink: saved where, or why not. */
-function saveLine(ink: InkSync, making: boolean, waiting: boolean): string | null {
+function saveLine(ink: InkSync, making: boolean, waiting: boolean, loading: boolean): string | null {
   if (making) return 'Saving…';
-  if (waiting) return 'Not saved yet';
+  if (waiting) return 'Not saved yet.';
+  if (loading) return 'Loading your writing…';
   switch (ink.state) {
     case 'saving':
     case 'unsaved':
@@ -147,9 +148,9 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
     if (!synced || !waiting.current.size) return;
     let theirs = false;
     for (const [n, mine] of waiting.current) {
-      if (!mine.length) continue;
       const now = savedStrokes(n);
-      if (now.length) theirs = true;
+      if (now.length) theirs = true; // even where the lines written here were undone: their steps knew an empty page
+      if (!mine.length) continue;
       const ids = new Set(now.map((s) => s.id));
       saveSheet(n, [...now, ...mine.filter((s) => !ids.has(s.id))]);
     }
@@ -159,9 +160,11 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
     if (theirs) clearHistory();
   }, [synced, savedStrokes, saveSheet, clearHistory]);
 
-  // Ctrl or ⌘ Z undoes, with Shift (or Y) redoes: a tablet's keyboard.
+  // Ctrl or ⌘ Z undoes, with Shift (or Y) redoes: a tablet's keyboard (not while the buttons are off).
+  const locked = useRef(true);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (locked.current) return;
       if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || isTyping(e.target)) return;
       if (e.key !== 'z' && e.key !== 'Z' && e.key !== 'y') return;
       e.preventDefault();
@@ -186,9 +189,22 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
     if (e.pointerType === 'pen' && !signedIn && status !== 'loading') requireAuth(SIGN_IN);
   };
 
-  // Nothing is drawn until the note's ink is read (a line on a sheet not read yet would replace it).
-  const reading = status === 'loading' || (signedIn && (over.isPending || (noteId !== null && !synced)));
-  const readOnly = !signedIn || reading || over.isError;
+  // Nothing is drawn until the note's ink is read (a line on a sheet not read yet would replace it). That includes a
+  // second look for the note while the first said there was none: it may have been made in the notebook since.
+  const { isFetching: lookingAgain } = over;
+  const looking = over.isPending || (made === null && over.data === null && lookingAgain);
+  const loadingInk = noteId !== null && !synced;
+  const reading = status === 'loading' || (signedIn && (looking || loadingInk));
+  const failed = signedIn && (ink.load === 'failed' || over.isError || note.isError);
+  const readOnly = !signedIn || reading || failed;
+  useEffect(() => {
+    locked.current = readOnly;
+  }, [readOnly]);
+  const retryLoad = () => {
+    if (over.isError) void over.refetch();
+    else if (note.isError) void note.refetch();
+    else ink.retryLoad();
+  };
 
   // ── the pages: fitted to the width; opened at `page`, until the student moves them ──
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
@@ -245,8 +261,10 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
       </div>
     );
 
-  const line = signedIn ? saveLine(ink, annotate.isPending, waiting.current.size > 0 && !noteId) : null;
-  const failed = signedIn && (ink.load === 'failed' || over.isError);
+  // lines waiting for their note: being made, or the making failed (then the student can try again)
+  const unsaved = waiting.current.size > 0 && !noteId;
+  const stuck = unsaved && annotate.isError && !annotate.isPending;
+  const line = signedIn ? saveLine(ink, unsaved && !stuck, stuck, loadingInk && !failed) : null;
   return (
     <div className="lib-pen" data-hub="preview-pen">
       <div className="lib-pdf__bar lib-pen__bar">
@@ -287,22 +305,30 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
             <Icon glyph={glyph.undo} />
           </button>
         </div>
-        {failed ? (
-          <span className="lib-pen__state is-alert" role="status">
-            Your writing didn’t load.{' '}
-            <button
-              type="button"
-              className="lib-pen__retry"
-              onClick={() => (over.isError ? void over.refetch() : ink.retryLoad())}
-            >
-              Try again
-            </button>
-          </span>
-        ) : line ? (
-          <span className="lib-pen__state" role="status" data-hub="preview-pen-state">
-            {line}
-          </span>
-        ) : null}
+        {/* always there, so the bar keeps its shape as the line changes */}
+        <span
+          className={cx('lib-pen__state', (failed || stuck) && 'is-alert')}
+          role="status"
+          data-hub="preview-pen-state"
+        >
+          {failed ? (
+            <>
+              Your writing didn’t load.{' '}
+              <button type="button" className="lib-pen__retry" onClick={retryLoad}>
+                Try again
+              </button>
+            </>
+          ) : stuck ? (
+            <>
+              {line}{' '}
+              <button type="button" className="lib-pen__retry" onClick={makeNote}>
+                Try again
+              </button>
+            </>
+          ) : (
+            line
+          )}
+        </span>
         {openOwn}
       </div>
       <div
