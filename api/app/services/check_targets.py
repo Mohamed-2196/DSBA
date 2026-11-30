@@ -9,9 +9,9 @@ A note shared with a module ('shared_note', the notes.auto-check switch), checke
   old Office formats) aren't read: they stay up, as files do.
 - While it is checked, its pictures are held from its readers (`check_state` 'checking'): they show once Claude
   finds it clear, as forum pictures do (fail closed). Its text and files stay up (fail open).
-- Flagged: the copy is hidden from the module (as a rep would hide it, with no rep), its writer is told, and it goes
-  to Reports as a report from the Hub. Unchecked (no key, the cap, an error): it stays up, its pictures stay held
-  ('held') and it goes to Reports. A rep decides there (decide()): dismissed shows it all, resolved hides it.
+- Flagged: the copy is hidden from the module (as a rep would hide it, with no rep; `check_state` 'held', so its
+  writer reads that the check hid it), its writer is told, and it goes to Reports as a report from the Hub.
+  Unchecked (no key, the cap, an error): it stays up, its pictures stay held ('held') and it goes to Reports. A rep decides there (decide()): dismissed shows it all, resolved hides it.
 - Not checked: a copy its writer stopped sharing, one already hidden, or one shared by someone who may moderate
   shared notes (library.manage).
 
@@ -77,16 +77,13 @@ def _moderates_notes(user: User) -> bool:
 
 def queue_shared_note(db: Session, share: SharedNote, user: User) -> bool:
     """A copy just shared or updated: queued, its pictures held from readers until it is checked, while the switch is
-    on, the copy is shown and its writer doesn't moderate shared notes. Otherwise nothing is held. Whether it was
-    queued. The caller commits."""
+    on, the copy is shown and its writer doesn't moderate shared notes. A hidden copy is left as it is (a rep decides
+    on it); otherwise nothing is held. Whether it was queued. The caller commits."""
     from app.services.forum import checks
 
-    if (
-        share.hidden
-        or share.withdrawn_at is not None
-        or _moderates_notes(user)
-        or not checks.on(db, Feature.notes_auto_check)
-    ):
+    if share.hidden:
+        return False
+    if _moderates_notes(user) or not checks.on(db, Feature.notes_auto_check):
         share.check_state = None
         return False
     share.check_state = "checking"
@@ -333,7 +330,7 @@ def finish(db: Session, found: SharedNote | LibraryItem, v: Verdict) -> None:
                 data={"sharedNoteId": str(share.id), "check": v.verdict.value},
             )
         return
-    share.hidden, share.hidden_by, share.hidden_at, share.check_state = True, None, utcnow(), None
+    share.hidden, share.hidden_by, share.hidden_at, share.check_state = True, None, utcnow(), "held"
     audit.record(
         db,
         None,

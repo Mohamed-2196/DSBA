@@ -198,7 +198,8 @@ def test_a_flagged_note_is_hidden_reported_and_its_writer_told(
     shared = share(c, new_note(c, "Dr X is a …", moduleId=module.id, title="Rant"))
 
     row = copy_of(db, shared)
-    assert (row.hidden, row.hidden_by) == (True, None)
+    assert (row.hidden, row.hidden_by, row.check_state) == (True, None, "held")
+    assert c.get(f"{API}/shared-notes/{shared['id']}").json()["check"] == "held"  # its writer learns it was the check
     reader = client_for(make_user())
     assert reader.get(f"{API}/shared-notes/{shared['id']}").status_code == 404
     assert reader.get(f"{API}/shared-notes?moduleId={module.id}").json()["items"] == []
@@ -213,6 +214,18 @@ def test_a_flagged_note_is_hidden_reported_and_its_writer_told(
 
     queue = rep_client(client_for, make_user).get(f"{API}/admin/reports").json()["items"]
     assert [(r["targetType"], r["fromHub"], r["targetStatus"]) for r in queue] == [("shared_note", True, "hidden")]
+
+
+def test_updating_a_note_the_check_hid_leaves_it_to_the_rep(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, db: Session
+) -> None:
+    harness.stub.answers.append(answer("flag", "harassment", "An insult."))
+    c = client_for(make_user())
+    note = new_note(c, "Rude words", moduleId=module.id)
+    share(c, note)
+    again = share(c, note)
+    assert (again["hidden"], again["check"]) == (True, "held")
+    assert len(harness.stub.sent) == 1
 
 
 def test_a_rep_shows_a_note_the_check_hid(
