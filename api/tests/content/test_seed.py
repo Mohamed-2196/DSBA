@@ -104,6 +104,9 @@ def test_the_seed_files_hold_together() -> None:
         start = dt.date.fromisoformat(e["date"])
         assert e.get("endDate") is None or dt.date.fromisoformat(e["endDate"]) >= start, e["id"]
         assert not e.get("sample"), e["id"]  # every seeded date is a checked one: placeholders are a rep's call
+        if start >= dt.date(2026, 12, 1):  # v1's dates end in Nov 2026; every later one names where it comes from
+            assert e.get("source", "").startswith("https://"), e["id"]
+            assert e.get("checkedOn"), e["id"]
     assert not RETIRED_EVENTS & set(event_ids)
 
     issues = read("newsletter")
@@ -661,29 +664,72 @@ def test_a_new_install_never_gets_the_made_up_dates_and_keeps_a_later_date_with_
     assert db.get(CalendarEvent, real.json()["id"]) is not None
 
 
-def test_a_checked_date_that_reuses_a_made_up_dates_id_reaches_an_install_the_batch_cleaned(
+# The checked 2026-27 dates (COM-375's research, COM-406): BIBF's calendar and UoL's results page and regulations.
+CHECKED_2026_27 = {
+    "2026-12-06-event": ("2026-12-06", "2026-12-10", "event", None),
+    "2026-12-11-break": ("2026-12-11", "2027-01-02", "break", None),
+    "2027-01-03-term": ("2027-01-03", None, "term", None),
+    "2027-02-02-event": ("2027-02-02", None, "event", None),
+    "2027-02-14-economics-deadline": ("2027-02-14", None, "deadline", "EC1002"),
+    "2027-02-14-business-deadline": ("2027-02-14", None, "deadline", "MN1178"),
+    "2027-02-14-mathematics-deadline": ("2027-02-14", None, "deadline", "MT1186"),
+    "2027-02-14-statistics-deadline": ("2027-02-14", None, "deadline", "ST1215"),
+    "2027-02-14-econometrics-deadline": ("2027-02-14", None, "deadline", "EC2020"),
+    "2027-02-14-microeconomics-deadline": ("2027-02-14", None, "deadline", "EC2066"),
+    "2027-02-14-asset-pricing-deadline": ("2027-02-14", None, "deadline", "FN2203"),
+    "2027-04-04-event": ("2027-04-04", "2027-04-08", "event", None),
+}
+
+
+def test_the_checked_2026_27_dates_load_with_their_source_and_reach_signed_out_students(
+    db: Session, client: TestClient
+) -> None:
+    first_load(db)
+    for event_id, (date, end, kind, unit) in CHECKED_2026_27.items():
+        event = db.get(CalendarEvent, event_id)
+        assert event is not None, event_id
+        assert (event.date.isoformat(), event.end_date and event.end_date.isoformat()) == (date, end), event_id
+        assert (event.type, event.unit_code, event.sample) == (kind, unit, False), event_id
+        assert (event.source or "").startswith("https://"), event_id
+        assert event.checked_on == dt.date(2026, 11, 29), event_id
+        if unit:  # each MCQ deadline sits on its module, so a student who studies it sees it
+            assert event.module_id is not None, event_id
+    # the mocks are BIBF's practice, not an exam: Home's next exam waits for UoL's May 2027 timetable
+    assert not db.scalar(
+        select(func.count())
+        .select_from(CalendarEvent)
+        .where(CalendarEvent.type == "exam", CalendarEvent.date > dt.date(2026, 11, 30))
+    )
+
+    seen = {e["id"]: e for e in client.get(f"{API}/calendar/events").json()}
+    assert set(CHECKED_2026_27) <= set(seen)
+    assert all(seen[i]["source"].startswith("https://") for i in CHECKED_2026_27)
+
+
+def test_the_checked_classes_resume_takes_the_made_up_dates_id_on_an_install_the_batch_cleaned(
     db: Session, client_for: Clients, make_user: Callable[..., User], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # dev: seeded with the made-up dates, then the batch took them out (writing calendar.delete for each)
+    # dev: seeded with the made-up "Classes resume", then COM-374's batch (which still had its id) took it out
     first_load(db)
+    db.execute(delete(CalendarEvent).where(CalendarEvent.id == "2027-01-03-term"))
     db.execute(delete(AuditEntry).where(AuditEntry.action == SEED_RETIRED_EVENTS))
     db.add(_placeholder("2027-01-03-term"))
     db.commit()
+    assert "2027-01-03-term" not in RETIRED_EVENTS  # it left the batch with this change
+    monkeypatch.setattr(loader, "RETIRED_EVENTS", RETIRED_EVENTS | {"2027-01-03-term"})
     assert load_all(db, only="retired-events") == {"retired-events": 1}
     db.commit()
+    monkeypatch.undo()
 
-    # a later seed file carries a checked date under the same id (once it has left RETIRED_EVENTS)
-    checked = {"id": "2027-01-03-term", "date": "2027-01-03", "title": "Classes resume (BIBF)", "type": "term"}
-    real_read = loader.read
-    monkeypatch.setattr(
-        loader, "read", lambda name: [*real_read(name), checked] if name == "calendar" else real_read(name)
-    )
+    # the checked date under the same id comes in on the next start, with its source
     assert load_all(db, only="calendar") == {"calendar": 1}
     db.commit()
     event = db.get(CalendarEvent, "2027-01-03-term")
     assert event is not None
-    assert event.title == "Classes resume (BIBF)"
-    assert not event.sample
+    assert (event.title, event.type, event.sample) == ("Classes resume (BIBF)", "term", False)
+    assert "bibf.com" in (event.source or "")
+    # and the batch, done once, doesn't take it back
+    assert load_all(db, only="retired-events") == {"retired-events": 0}
 
     # a moderator deleting it still keeps it out
     admin = client_for(make_user(name="Admin", roles=("student", "admin")))

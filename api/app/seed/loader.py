@@ -412,7 +412,8 @@ def load_calendar(db: Session) -> int:
 
 # Dates the seed once had that were made up, by id: the prototype's 2026-27 placeholders and the Hub's launch day
 # (COM-374). A batch leaves each install once (SEED_RETIRED_EVENTS), so a real date that later takes one of these
-# ids stays.
+# ids stays. The batch ran on dev with 19; "2027-01-03-term" left it when the checked "Classes resume (BIBF)" took
+# that id (COM-406): a fresh install loads the checked one first, and this step mustn't then delete it.
 RETIRED_EVENTS_BATCH = "2026-11-placeholders"
 RETIRED_EVENTS: frozenset[str] = frozenset(
     {
@@ -432,7 +433,6 @@ RETIRED_EVENTS: frozenset[str] = frozenset(
         "2026-12-08-asset-pricing-mock",
         "2026-12-10-programming-data-science-mock",
         "2026-12-16-break",
-        "2027-01-03-term",
         "2027-01-14-results",
         "2027-08-05-results",
     }
