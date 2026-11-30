@@ -353,6 +353,7 @@ export function Surface({
   const cancel = useCallback(() => {
     const g = gesture.current;
     gesture.current = null;
+    gestureBy.current = '';
     if (!g) return;
     if (g.kind === 'erase') setPreview(null);
     if (g.kind === 'drag') {
@@ -445,6 +446,7 @@ export function Surface({
       const at = locate(ev.clientX, ev.clientY);
       if (!at) {
         gesture.current = null;
+        gestureBy.current = '';
         return;
       }
       startErase(ev.pointerId, at, g.stroke.id);
@@ -490,6 +492,7 @@ export function Surface({
     const g = gesture.current;
     if (!g || e.nativeEvent.pointerId !== g.pointerId) return;
     gesture.current = null;
+    gestureBy.current = '';
     const { strokesOf: of, onInk: commit } = live.current;
     if (g.kind === 'draw') commitDraw(g);
     else if (g.kind === 'erase') {

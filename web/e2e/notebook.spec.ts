@@ -389,7 +389,7 @@ test('an S Pen on a tablet writes every line, before and after the tablet rememb
   const ctx = await personaContext(browser, 'sara', { mobile: true });
   await ctx.addInitScript(() => {
     const own = Object.getOwnPropertyDescriptor(PointerEvent.prototype, 'pointerType')?.get;
-    if (!own) return;
+    if (!own) throw new Error('PointerEvent.prototype.pointerType has no getter, so the pen cannot be simulated');
     Object.defineProperty(PointerEvent.prototype, 'pointerType', {
       configurable: true,
       get(this: PointerEvent): string {
