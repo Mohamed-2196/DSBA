@@ -367,6 +367,18 @@ def test_the_seeded_document_uses_every_part(key: str) -> None:
     assert read("career")[key]
 
 
+def test_the_seed_features_no_competition_and_no_role_points_at_one() -> None:
+    """The CFA Research Challenge is off the page (founder, 29 Nov 2026): no featured card, and the financial analyst's
+    Presenting step is the skill's own, so the row still has a step."""
+    seed = read("career")
+    assert seed["featured"] is None
+    assert "Research Challenge" not in json.dumps(seed)
+    assert all(step["kind"] != "opps" for r in seed["roles"] for step in r.get("close", {}).values())
+    analyst = next(r for r in seed["roles"] if r["id"] == "financial-analyst")
+    assert "presenting" in analyst["skills"]
+    assert seed["skills"]["presenting"]["close"]
+
+
 def test_further_study_lists_courses_with_their_dates(
     client_for: Clients, admin: User, modules: dict[str, Module]
 ) -> None:

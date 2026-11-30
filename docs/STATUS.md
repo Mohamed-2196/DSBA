@@ -29,7 +29,8 @@ towards the module's progress (their board cards go to Done, and plans skip them
 and so Carry on, stay as they are (`chapters_studied`, `PUT /me/progress/chapters/{id}`).
 Career Navigator was re-checked on 8 November 2026 (sources in `web/src/features/career/SOURCES.md`): migration 0062
 brings a saved document up to the seed, and further study lists courses and scholarships with their dates
-(`furtherStudy.options`), which need re-checking every autumn.
+(`furtherStudy.options`), which need re-checking every autumn. The CFA Research Challenge card came off on 29 November
+2026 (migration 0072 clears `featured` and the financial analyst's step to it where they still have the seed's words).
 The forum's automatic check (`forum.auto-check`, ARCHITECTURE D20) is built and switched off: with it on, Claude
 checks each new forum picture before others see it ("Picture being checked") and each thread and reply just after it
 is posted; what it flags is hidden and goes to Reports as a report from the Hub, where closing it shows or removes it.

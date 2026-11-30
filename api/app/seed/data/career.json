@@ -651,22 +651,7 @@
       "cta": "roles"
     }
   ],
-  "featured": {
-    "id": "cfa-research-challenge",
-    "kind": "Competition",
-    "title": "CFA Institute Research Challenge 2027",
-    "organiser": "CFA Institute",
-    "mono": "CFA",
-    "logo": {
-      "kind": "cert",
-      "id": "cfa"
-    },
-    "badge": "This season’s teams are set",
-    "open": false,
-    "blurb": "Teams of students research a listed company, write an equity research report and present it to judges.",
-    "note": "Teams for the 2026–27 season formed in October. Ask the programme office about joining next season.",
-    "url": "https://www.cfainstitute.org/insights/events/research-challenge"
-  },
+  "featured": null,
   "effortLabel": {
     "1": "Light",
     "2": "Medium",
@@ -987,13 +972,7 @@
         "programming",
         "presenting"
       ],
-      "ask": "How do I get into financial or investment analysis?",
-      "close": {
-        "presenting": {
-          "kind": "opps",
-          "text": "Enter the CFA Institute Research Challenge next season and present to a panel."
-        }
-      }
+      "ask": "How do I get into financial or investment analysis?"
     },
     {
       "id": "ml-engineer",

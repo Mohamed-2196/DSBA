@@ -79,7 +79,7 @@ belongs to its owner. Replace any file with one from the organisation's brand ki
 
 | File | Organisation |
 | --- | --- |
-| `certs/cfa.png` | CFA Institute (CFA Program card, and the CFA Institute Research Challenge card beside the page title) |
+| `certs/cfa.png` | CFA Institute (CFA Program card, and a featured card that uses the CFA logo, if an admin adds one) |
 | `certs/frm.png` | GARP, the FRM (Financial Risk Manager) mark |
 | `certs/pl300.png` | Microsoft (Power BI Data Analyst, PL-300) |
 | `certs/aws-ccp.png` | Amazon Web Services (AWS Certified Cloud Practitioner badge) |
