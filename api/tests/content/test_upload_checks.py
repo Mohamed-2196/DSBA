@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -212,3 +213,17 @@ def test_file_content_reads_text_files_here_and_skips_what_it_cant_read() -> Non
     assert check_targets.file_content("old.doc", b"\xd0\xcf\x11\xe0") is None
     with pytest.raises(checks.CheckError, match="couldn't be read"):
         check_targets.file_content("broken.pdf", b"%PDF-1.4 not really")
+
+
+def test_an_office_files_pictures_are_counted_by_their_bytes_and_animated_ones_arent_drawn() -> None:
+    out = io.BytesIO()
+    frames = [Image.new("RGB", (10, 10), c) for c in ("red", "blue")]
+    gif = io.BytesIO()
+    frames[0].save(gif, "GIF", save_all=True, append_images=frames[1:])
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("ppt/slides/slide1.xml", "<p:sld><a:p><a:r><a:t>Hi</a:t></a:r></a:p></p:sld>")
+        z.writestr("ppt/media/image1.png", png())
+        z.writestr("ppt/embeddings/blob.bin", png())  # a picture under another name
+        z.writestr("ppt/media/anim.gif", gif.getvalue())
+    reading = paper_text.read_file("pptx", out.getvalue(), cover=False, pictures=10)
+    assert (len(reading.pictures), reading.pictures_total) == (1, 3)

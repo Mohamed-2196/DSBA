@@ -264,6 +264,31 @@ def pdf_pictures(data: bytes, n: int) -> tuple[list[bytes], int]:
         doc.close()
 
 
+# the first bytes of picture files, whatever the part is named: PNG, JPEG, GIF, BMP, TIFF, WMF, RIFF (WebP), JPEG XR
+_PICTURE_MAGIC = (
+    b"\x89PNG",
+    b"\xff\xd8\xff",
+    b"GIF8",
+    b"BM",
+    b"II*\x00",
+    b"MM\x00*",
+    b"\xd7\xcd\xc6\x9a",
+    b"RIFF",
+    b"II\xbc",
+)
+
+
+def _is_picture_part(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
+    """A part of an Office file that is a picture: by its name, or by its first bytes (an EMF says so at byte 40)."""
+    if info.filename.lower().endswith(_ANY_PICTURE):
+        return True
+    if info.is_dir() or info.file_size < 8:
+        return False
+    with z.open(info) as f:
+        head = f.read(48)
+    return head.startswith(_PICTURE_MAGIC) or head[40:44] == b" EMF"
+
+
 def media_pictures(data: bytes, n: int) -> tuple[list[bytes], int]:
     """The first n pictures of an Office file, by their place in it, and how many pictures it holds anywhere, of any
     kind (one it couldn't draw, or a kind it doesn't draw, is left out of the first but counted in the second)."""
@@ -272,7 +297,7 @@ def media_pictures(data: bytes, n: int) -> tuple[list[bytes], int]:
     Image.MAX_IMAGE_PIXELS = MAX_PICTURE_PIXELS
     out: list[bytes] = []
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        every = [i for i in z.infolist() if i.filename.lower().endswith(_ANY_PICTURE)]
+        every = [i for i in z.infolist() if _is_picture_part(z, i)]
         media = [i for i in every if i.filename.lower().endswith(_MEDIA)]
         for info in sorted(media, key=lambda i: i.filename):
             if len(out) >= n:
@@ -284,6 +309,8 @@ def media_pictures(data: bytes, n: int) -> tuple[list[bytes], int]:
                     warnings.simplefilter("error", Image.DecompressionBombWarning)
                     picture = Image.open(io.BytesIO(z.read(info)))
                     picture.load()
+                if getattr(picture, "n_frames", 1) > 1:
+                    continue  # animated: one frame wouldn't be all of it, so it counts as not drawn
                 out.append(to_jpeg(picture))
             except Exception:  # noqa: S112 - a damaged or unknown picture is left out; the rest still count
                 continue
