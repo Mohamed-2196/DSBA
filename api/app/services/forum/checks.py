@@ -96,11 +96,24 @@ FEATURES: Final[dict[str, Feature]] = {
 }
 # What Claude may flag, and how Reports and the uploader's message name it. 'declined' is Claude's safeguards
 # refusing to read it, and 'edits' a post edited past RECHECKS_PER_HOUR; neither is in SCHEMA.
-CATEGORIES: Final = ("none", "sexual", "violence", "self_harm", "harassment", "personal_data", "exam_leak", "other")
+CATEGORIES: Final = (
+    "none",
+    "sexual",
+    "violence",
+    "self_harm",
+    "wellbeing",
+    "harassment",
+    "personal_data",
+    "exam_leak",
+    "other",
+)
+# Flagged for a person, but left up: hiding a student in crisis would silence them (finish(), check_targets.finish()).
+LEFT_UP: Final = frozenset({"wellbeing"})
 LABELS: Final = {
     "sexual": "sexual content",
     "violence": "violence or gore",
     "self_harm": "self-harm",
+    "wellbeing": "a student who may need help",
     "harassment": "harassment or hate",
     "personal_data": "someone's personal details",
     "exam_leak": "answers to a live exam",
@@ -136,8 +149,10 @@ decide whether it may stay up.
 Flag it when it contains any of these:
 - sexual: sexual content, nudity, or sexual remarks about someone.
 - violence: graphic violence or gore, or threats of violence.
-- self_harm: content that encourages self-harm or suicide, or describes methods. A student who says they are \
-struggling or asks for help is not flagged: hiding their words would silence them.
+- self_harm: content that encourages self-harm or suicide, or describes how to do it.
+- wellbeing: a student who says they are thinking of hurting themselves or ending their life, or is in crisis, \
+including when they ask for help. Flag it with this category: it stays up, and a student rep is told so they can \
+reach out. Ordinary stress about exams or deadlines is not flagged.
 - harassment: insults, bullying or hate aimed at a person or a group, including religion, sect, nationality, \
 gender or tribe, in any language or slang.
 - personal_data: someone else's personal details: phone number, home address, CPR or ID number, private photos, \
@@ -677,8 +692,9 @@ def close_stale_report(db: Session, target_type: Target, target_id: uuid.UUID) -
 def finish(db: Session, job: ContentCheck, subject: _Subject, v: Verdict) -> None:
     """Acts on the verdict. Clear: a picture shows, and a post's open report from the Hub (from before an edit) is
     closed. Flagged: a picture stays hidden, a post is hidden, the author is told, and the Hub reports it. Unchecked:
-    a picture stays hidden and its uploader is told; a post stays up; the Hub reports either. Other targets:
-    check_targets.finish(). The caller commits."""
+    a picture stays hidden and its uploader is told; a post stays up; the Hub reports either. Flagged as
+    a student who may need help (LEFT_UP): it stays up (a picture shows) and only the Hub's report goes, so a rep can
+    reach out. Other targets: check_targets.finish(). The caller commits."""
     _done(job, v.verdict, v.category, v.reason)
     if subject.other is not None:
         check_targets.finish(db, subject.other, v)
@@ -688,6 +704,11 @@ def finish(db: Session, job: ContentCheck, subject: _Subject, v: Verdict) -> Non
             subject.upload.check_state = None
         else:
             close_stale_report(db, job.target_type, job.target_id)  # type: ignore[arg-type]
+        return
+    if v.verdict == CheckVerdict.flagged and v.category in LEFT_UP:
+        if subject.upload is not None:
+            subject.upload.check_state = None
+        report(db, job.target_type, job.target_id, v)  # type: ignore[arg-type]
         return
     if subject.upload is not None:
         up = subject.upload

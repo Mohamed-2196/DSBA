@@ -470,6 +470,26 @@ def test_a_clean_thread_stays_up(harness: Harness, client_for: Clients, student:
     assert check_of(db, thread["id"]).verdict == "clear"
 
 
+def test_a_student_who_may_need_help_stays_up_and_a_rep_is_told(
+    harness: Harness, client_for: Clients, student: User, classmate: User, storage: Any, db: Session
+) -> None:
+    """Hiding a student in crisis would silence them: their post stays up, and a rep reads the Hub's report."""
+    harness.stub.answers += [
+        answer("flag", "wellbeing", "The writer says they want to hurt themselves."),
+        answer("flag", "wellbeing", "A picture of a note asking for help."),
+    ]
+    me = client_for(student)
+    thread = new_thread(me, title="Who can I talk to?", body="I keep thinking about hurting myself.")
+    assert thread_row(db, thread["id"]).status == PostStatus.visible
+    assert client_for(classmate).get(f"{API}/forum/threads/{thread['slug']}").status_code == 200
+    url = upload_picture(me, storage)
+    assert upload_of(db, url).check_state is None
+    reports = hub_reports(db)
+    assert [(r.target_type, r.reason) for r in reports] == [("thread", "hub_flagged"), ("image", "hub_flagged")]
+    assert reports[0].note == "A student who may need help: the writer says they want to hurt themselves."
+    assert not [n for n in notifications_for(db, student) if "hidden" in n.title]
+
+
 def test_a_flagged_thread_is_hidden_until_a_moderator_looks(
     harness: Harness, client_for: Clients, student: User, classmate: User, moderator: User, db: Session
 ) -> None:

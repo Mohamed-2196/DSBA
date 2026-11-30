@@ -228,6 +228,22 @@ def test_updating_a_note_the_check_hid_leaves_it_to_the_rep(
     assert len(harness.stub.sent) == 1
 
 
+def test_a_student_who_may_need_help_stays_up_and_a_rep_is_told(
+    harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, storage: Any, db: Session
+) -> None:
+    harness.stub.answers.append(answer("flag", "wellbeing", "The writer says they want to hurt themselves."))
+    writer = make_user()
+    c = client_for(writer)
+    note, picture = picture_note(c, storage, module)
+    shared = share(c, note)
+    row = copy_of(db, shared)
+    assert (row.hidden, row.check_state) == (False, None)
+    assert picture_status(client_for(make_user()), shared, picture) == 302
+    [report] = hub_reports(db)
+    assert report.note == "A student who may need help: the writer says they want to hurt themselves."
+    assert db.scalar(select(Notification).where(Notification.user_id == writer.id)) is None
+
+
 def test_a_rep_shows_a_note_the_check_hid(
     harness: Harness, client_for: ClientFor, make_user: MakeUser, module: Module, db: Session
 ) -> None:
