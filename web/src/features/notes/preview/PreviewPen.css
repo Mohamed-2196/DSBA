@@ -1,0 +1,70 @@
+/* The pen preview (PreviewPen.tsx): the library's PDF bar with the pen's tools, then the notebook's pages. */
+.lib-pen {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.lib-pen__bar {
+  flex: none;
+  flex-wrap: wrap;
+  padding-block: var(--sp-8);
+}
+.lib-pen__sep {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.lib-pen__state {
+  margin-inline-end: auto;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+.lib-pen__state.is-alert {
+  color: var(--error);
+}
+.lib-pen__retry {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.lib-pen__pages {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 8px 48px;
+  /* at the end of the paper, the page itself scrolls on (Time me and the file's details are below it on a phone) */
+  overscroll-behavior: auto;
+}
+/* Phones and tablets: the page scrolls, so the paper is a box of its own, as the browser's viewer is there. */
+.lib-viewer.is-stacked .lib-pen__pages {
+  flex: none;
+  height: min(80vh, 1100px);
+}
+
+/* A question marked on the pages: they are scaled for the zoom, so its borders and name are kept at their size. */
+.nb-sheet .lib-pdf__mark {
+  z-index: 2;
+  border-width: calc(2px / var(--z));
+  border-radius: calc(6px / var(--z));
+  box-shadow: 0 0 0 calc(3px / var(--z)) rgb(255 255 255 / 0.9);
+}
+.nb-sheet .lib-pdf__mark--page,
+.nb-sheet .lib-pdf__mark:focus {
+  border-width: calc(3px / var(--z));
+}
+.nb-sheet .lib-pdf__marklabel {
+  padding: calc(2px / var(--z)) calc(8px / var(--z));
+  border-radius: calc(6px / var(--z)) calc(6px / var(--z)) 0 0;
+  font-size: calc(var(--fs-12) / var(--z));
+}
+.nb-sheet .lib-pdf__mark--page .lib-pdf__marklabel,
+.nb-sheet .lib-pdf__mark--top .lib-pdf__marklabel {
+  border-radius: 0 0 calc(6px / var(--z)) 0;
+}

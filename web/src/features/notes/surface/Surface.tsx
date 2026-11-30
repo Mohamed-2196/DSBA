@@ -101,6 +101,8 @@ export interface SurfaceProps {
   onTextHeight: (units: number) => void;
   /** the pictures free on the pages, and what editing them needs */
   pictures: Omit<FreePictureLayerProps, 'layout' | 'zoom' | 'scroller'> | null;
+  /** what lies on a page of the PDF, under the ink (the library's pen preview marks a question there) */
+  onPdfSheet?: (sheet: Placed) => ReactNode;
 }
 
 type Gesture =
@@ -153,6 +155,7 @@ export function Surface({
   scroller,
   onTextHeight,
   pictures,
+  onPdfSheet,
 }: SurfaceProps) {
   const layout = useMemo(() => layoutSheets(sheets), [sheets]);
   const stack = useRef<HTMLDivElement>(null);
@@ -721,6 +724,7 @@ export function Surface({
               {pdf && s.page ? (
                 <PdfPage pdf={pdf} page={s.page} width={SHEET_WIDTH} height={s.height} zoom={zoom} root={scroller} />
               ) : null}
+              {onPdfSheet?.(s)}
               <div className="nb-sheet__ink">{sheetInk(s)}</div>
             </div>
           ))}

@@ -48,7 +48,16 @@ import {
   textSheets,
 } from './surface/layout';
 import { Surface } from './surface/Surface';
-import { DEFAULT_PENS, PENS_KEY, TOOL_KEYS, asPens, type NoteView, type PenSettings, type Tool } from './surface/tools';
+import {
+  DEFAULT_PENS,
+  PENS_KEY,
+  STYLUS_KEY,
+  TOOL_KEYS,
+  asPens,
+  type NoteView,
+  type PenSettings,
+  type Tool,
+} from './surface/tools';
 import { useZoom } from './surface/useZoom';
 import { blockBoxes, dropTarget } from './text/blocks';
 import { startWidth } from './text/picture';
@@ -65,7 +74,6 @@ import { isPicture, useNoteUploads, type Uploaded } from './useNoteUploads';
 import { useTimeline } from './useTimeline';
 import './Notebook.css';
 
-const STYLUS_KEY = 'hub.mine.notes.stylus';
 /** Narrower than this, the pages fitted to the screen make typed text too small to read: notes open in the text. */
 export const READING_WIDTH = '(max-width: 719px)';
 /** The paper sheets a note may have (api/app/schemas/notes.py MAX_SHEETS). */

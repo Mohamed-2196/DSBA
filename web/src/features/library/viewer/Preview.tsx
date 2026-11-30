@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { isApiError } from '../../../api/errors';
 import { formatSize } from '../../../api/uploads';
 import { hostOf } from '../../../lib/share';
+import { useMediaQuery } from '../../../state';
 import { Button, Spinner, cx, glyph, Icon } from '../../../ui';
+import { PreviewPen } from '../../notes/public';
 import { downloadHref, openLinkHref, useFileLink } from '../api';
 import { FileThumb } from '../components/FileThumb';
 import { linkPlace } from '../display';
 import { formatOf, previewKind } from '../kinds';
 import type { LibraryItem } from '../types';
-import { PdfPages, type QuestionMark } from './PdfPages';
+import { PdfPages, QuestionMarkBand, type QuestionMark } from './PdfPages';
+import { TOUCH_FIRST, pdfViewer } from './pdfViewer';
 
 /** Which app opens a format, for "Download it to open it in …". */
 function opensIn(tag: string | undefined): string {
@@ -127,7 +130,8 @@ function ImagePreview({ item, src }: { item: LibraryItem; src: string }) {
  * Android tablets), where a frame would show Chrome's "This content is blocked" (COM-382). Other formats and links show
  * a card with Download or Open. `page` opens a PDF at that page (where a search found its words). `mark` opens it at a
  * tagged question and marks where the question starts: the Hub draws the pages then on every screen, as a browser's own
- * viewer can't be told to mark anything.
+ * viewer can't be told to mark anything. On a device whose main input is touch, a PDF the student may write over gets
+ * a pen on its drawn pages (pdfViewer); the ink goes into their note over it.
  */
 export function Preview({
   item,
@@ -135,6 +139,7 @@ export function Preview({
   page = null,
   mark = null,
   waitForMark = false,
+  pen = false,
 }: {
   item: LibraryItem;
   compact: boolean;
@@ -142,7 +147,10 @@ export function Preview({
   mark?: QuestionMark | null;
   /** the question to mark is still loading: show neither viewer yet, so one doesn't swap for the other */
   waitForMark?: boolean;
+  /** the student may write over this PDF (as "Annotate in my notebook" does): a touch device gets a pen on it */
+  pen?: boolean;
 }) {
+  const touchFirst = useMediaQuery(TOUCH_FIRST);
   const removed = item.status === 'removed';
   const kind = removed ? null : previewKind(item);
   const link = useFileLink(kind ? item.id : null);
@@ -197,7 +205,27 @@ export function Preview({
   if (waitForMark) return <Loading label="Loading the PDF" />;
   const at = page ? `#page=${page}` : '';
 
-  if (compact || mark || !browserShowsPdfs()) {
+  const viewer = pdfViewer({ touchFirst, pen, compact, marked: !!mark, showsPdfs: browserShowsPdfs() });
+  if (viewer === 'pen') {
+    // A tablet, iPad or phone: the Hub draws the pages, and the student writes on them (fingers scroll).
+    return (
+      <Suspense fallback={<Loading label="Loading the PDF" />}>
+        <PreviewPen
+          libraryItemId={item.id}
+          src={src}
+          href={(link.data?.url ?? src) + at}
+          title={item.title}
+          page={mark?.page ?? page}
+          layer={
+            mark
+              ? (n, doc) => (n === mark.page ? <QuestionMarkBand doc={doc} n={n} mark={mark} ready /> : null)
+              : undefined
+          }
+        />
+      </Suspense>
+    );
+  }
+  if (viewer === 'pages') {
     // Phone browsers show one page of a PDF in a frame, or nothing: the Hub draws it instead, so the paper stays here
     // beside Time me. A question to mark is drawn by the Hub on every screen, and so is a PDF in a browser that can't
     // show one (in a frame, Chrome swaps it for a placeholder page the CSP's frame-src blocks).

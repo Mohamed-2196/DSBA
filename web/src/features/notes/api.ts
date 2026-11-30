@@ -127,6 +127,21 @@ export function useModuleNotes(
   });
 }
 
+/** The id of the student's note over a library PDF, or null when they have none (the library's pen preview shows its
+ *  ink): GET /notes?library_item_id=, which makes no note. "Annotate in my notebook" makes it (useAnnotate). */
+export function useNoteOver(libraryItemId: string, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...noteKeys.lists, 'over', libraryItemId],
+    queryFn: async () => {
+      const page = await call(
+        api.GET('/api/v1/notes', { params: { query: { library_item_id: libraryItemId, limit: 1 } } }),
+      );
+      return page.items[0]?.id ?? null;
+    },
+    enabled,
+  });
+}
+
 export const fetchNote = (id: string): Promise<Note> =>
   call(api.GET('/api/v1/notes/{note_id}', { params: { path: { note_id: id } } }));
 export const createNote = (body: NoteCreate): Promise<Note> => call(api.POST('/api/v1/notes', { body }));
