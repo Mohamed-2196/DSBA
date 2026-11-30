@@ -23,7 +23,7 @@ export const REPORT_REASONS: { value: ReportReason; label: string; hint: string 
 
 const HUB_REASONS: Record<Exclude<QueueReason, ReportReason>, string> = {
   hub_flagged: 'Flagged by the Hub',
-  hub_unchecked: 'Couldn’t be checked',
+  hub_unchecked: 'Not checked',
 };
 
 export function reasonLabel(reason: QueueReason): string {

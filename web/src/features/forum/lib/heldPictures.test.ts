@@ -48,7 +48,7 @@ describe('reports from the Hub', () => {
 
   it('labels its reasons', () => {
     expect(reasonLabel('hub_flagged')).toBe('Flagged by the Hub');
-    expect(reasonLabel('hub_unchecked')).toBe('Couldn’t be checked');
+    expect(reasonLabel('hub_unchecked')).toBe('Not checked');
     expect(reasonLabel('spam')).toBe('Spam');
   });
 });
