@@ -9,7 +9,8 @@ A note shared with a module ('shared_note', the notes.auto-check switch), checke
   old Office formats) aren't read: they stay up, as files do.
 - While it is checked, its pictures are held from its readers (`check_state` 'checking'): they show once Claude
   finds it clear, as forum pictures do (fail closed). Its text and files stay up (fail open).
-- Flagged as a student who may need help (checks.LEFT_UP): it stays up and a rep is told in Reports.
+- Flagged as a student who may need help (checks.LEFT_UP): its words stay up, its pictures wait, and a rep is told
+  in Reports.
 - Flagged otherwise: the copy is hidden from the module (as a rep would hide it, with no rep; `check_state` 'held',
   so its writer reads that the check hid it), its writer is told, and it goes to Reports as a report from the Hub.
   Unchecked (no key, the cap, an error): it stays up, its pictures stay held ('held') and it goes to Reports. A
@@ -317,11 +318,11 @@ def finish(db: Session, found: SharedNote | LibraryItem, v: Verdict) -> None:
         checks.close_stale_report(db, "shared_note", share.id)
         return
     checks.report(db, "shared_note", share.id, v)
+    held = any(_is_picture(u) for u in db.scalars(select(Upload).where(Upload.id.in_(share.uploads or []))))
     if v.verdict == CheckVerdict.flagged and v.category in checks.LEFT_UP:
-        share.check_state = None  # a student who may need help: it stays up, and a rep is told
+        share.check_state = "held" if held else None  # its words stay up for a student who may need help
         return
     if v.verdict != CheckVerdict.flagged:  # fail open for the text and files; its pictures stay held
-        held = any(_is_picture(u) for u in db.scalars(select(Upload).where(Upload.id.in_(share.uploads or []))))
         share.check_state = "held" if held else None
         if held:
             notify(

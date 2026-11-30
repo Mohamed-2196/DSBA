@@ -107,7 +107,8 @@ CATEGORIES: Final = (
     "exam_leak",
     "other",
 )
-# Flagged for a person, but left up: hiding a student in crisis would silence them (finish(), check_targets.finish()).
+# Flagged for a person, but its words are left up: hiding a student in crisis would silence them. Pictures still wait
+# for the rep (finish(), check_targets.finish()), and the rules give any other category first.
 LEFT_UP: Final = frozenset({"wellbeing"})
 LABELS: Final = {
     "sexual": "sexual content",
@@ -151,8 +152,9 @@ Flag it when it contains any of these:
 - violence: graphic violence or gore, or threats of violence.
 - self_harm: content that encourages self-harm or suicide, or describes how to do it.
 - wellbeing: a student who says they are thinking of hurting themselves or ending their life, or is in crisis, \
-including when they ask for help. Flag it with this category: it stays up, and a student rep is told so they can \
-reach out. Ordinary stress about exams or deadlines is not flagged.
+including when they ask for help. Flag it with this category: its words stay up, and a student rep is told so they \
+can reach out. Use it only when nothing else in it breaks a rule; if anything else does, give that category instead. \
+Ordinary stress about exams or deadlines is not flagged.
 - harassment: insults, bullying or hate aimed at a person or a group, including religion, sect, nationality, \
 gender or tribe, in any language or slang.
 - personal_data: someone else's personal details: phone number, home address, CPR or ID number, private photos, \
@@ -693,8 +695,8 @@ def finish(db: Session, job: ContentCheck, subject: _Subject, v: Verdict) -> Non
     """Acts on the verdict. Clear: a picture shows, and a post's open report from the Hub (from before an edit) is
     closed. Flagged: a picture stays hidden, a post is hidden, the author is told, and the Hub reports it. Unchecked:
     a picture stays hidden and its uploader is told; a post stays up; the Hub reports either. Flagged as
-    a student who may need help (LEFT_UP): it stays up (a picture shows) and only the Hub's report goes, so a rep can
-    reach out. Other targets: check_targets.finish(). The caller commits."""
+    a student who may need help (LEFT_UP): a post stays up (a picture still waits for the rep) and only the Hub's
+    report goes, so a rep can reach out. Other targets: check_targets.finish(). The caller commits."""
     _done(job, v.verdict, v.category, v.reason)
     if subject.other is not None:
         check_targets.finish(db, subject.other, v)
@@ -707,7 +709,7 @@ def finish(db: Session, job: ContentCheck, subject: _Subject, v: Verdict) -> Non
         return
     if v.verdict == CheckVerdict.flagged and v.category in LEFT_UP:
         if subject.upload is not None:
-            subject.upload.check_state = None
+            subject.upload.check_state = "held"  # a picture still waits for the rep: only words are left up
         report(db, job.target_type, job.target_id, v)  # type: ignore[arg-type]
         return
     if subject.upload is not None:

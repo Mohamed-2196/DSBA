@@ -237,8 +237,10 @@ def test_a_student_who_may_need_help_stays_up_and_a_rep_is_told(
     note, picture = picture_note(c, storage, module)
     shared = share(c, note)
     row = copy_of(db, shared)
-    assert (row.hidden, row.check_state) == (False, None)
-    assert picture_status(client_for(make_user()), shared, picture) == 302
+    assert (row.hidden, row.check_state) == (False, "held")  # its words are up; its pictures wait for the rep
+    reader = client_for(make_user())
+    assert reader.get(f"{API}/shared-notes/{shared['id']}").status_code == 200
+    assert picture_status(reader, shared, picture) == 404
     [report] = hub_reports(db)
     assert report.note == "A student who may need help: the writer says they want to hurt themselves."
     assert db.scalar(select(Notification).where(Notification.user_id == writer.id)) is None

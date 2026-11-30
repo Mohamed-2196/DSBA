@@ -473,7 +473,7 @@ def test_a_clean_thread_stays_up(harness: Harness, client_for: Clients, student:
 def test_a_student_who_may_need_help_stays_up_and_a_rep_is_told(
     harness: Harness, client_for: Clients, student: User, classmate: User, storage: Any, db: Session
 ) -> None:
-    """Hiding a student in crisis would silence them: their post stays up, and a rep reads the Hub's report."""
+    """Hiding a student in crisis would silence them: their words stay up, and a rep reads the Hub's report."""
     harness.stub.answers += [
         answer("flag", "wellbeing", "The writer says they want to hurt themselves."),
         answer("flag", "wellbeing", "A picture of a note asking for help."),
@@ -483,7 +483,7 @@ def test_a_student_who_may_need_help_stays_up_and_a_rep_is_told(
     assert thread_row(db, thread["id"]).status == PostStatus.visible
     assert client_for(classmate).get(f"{API}/forum/threads/{thread['slug']}").status_code == 200
     url = upload_picture(me, storage)
-    assert upload_of(db, url).check_state is None
+    assert upload_of(db, url).check_state == "held"  # a picture still waits for the rep: only words stay up
     reports = hub_reports(db)
     assert [(r.target_type, r.reason) for r in reports] == [("thread", "hub_flagged"), ("image", "hub_flagged")]
     assert reports[0].note == "A student who may need help: the writer says they want to hurt themselves."
