@@ -46,11 +46,13 @@ from app.seed.loader import (
     RETIRED_FILES,
     RETIRED_FOLDERS,
     RETIRED_LESSONS,
+    RETYPED_EVENTS,
     SECTIONS,
     SEED_LESSON_ORDER,
     SEED_LESSONS,
     SEED_ORDER,
     SEED_RETIRED_EVENTS,
+    SEED_RETYPED_EVENTS,
     daily_guess_words,
     load_all,
     load_daily,
@@ -111,6 +113,12 @@ def test_the_seed_files_hold_together() -> None:
     # the calendar step, so an install that still has the made-up row loses it first and then loads the checked one
     assert list(SECTIONS).index("retired-events") < list(SECTIONS).index("calendar")
     assert all(e.get("source") for e in events if e["id"] in RETIRED_EVENTS)
+    # a retyped date is in the seed with its new type, and the retype runs after the calendar step
+    by_id = {e["id"]: e for e in events}
+    for batch in RETYPED_EVENTS.values():
+        for event_id, (_was, now) in batch.items():
+            assert by_id[event_id]["type"] == now, event_id
+    assert list(SECTIONS).index("calendar") < list(SECTIONS).index("retyped-events")
 
     issues = read("newsletter")
     assert len({i["slug"] for i in issues}) == len(issues)
@@ -179,6 +187,7 @@ def test_seed_loads_everything_once(db: Session) -> None:
     assert first_load(db) == {
         **files,
         "retired-events": 0,  # a new install never had them
+        "retyped-events": 0,  # nor the old types
         "broken-chapters": 0,
         "new-lessons": 0,
         "retired-lessons": 0,
@@ -216,6 +225,7 @@ def test_seed_loads_everything_once(db: Session) -> None:
         "broken-chapters": 0,
         "new-lessons": 0,
         "retired-lessons": 0,
+        "retyped-events": 0,
         "unit-codes": 0,
         "chapter-order": 0,
         "lesson-order": 0,
@@ -333,6 +343,7 @@ def test_seed_keeps_what_moderators_changed(db: Session, client_for: Clients, ma
         "broken-chapters": 0,
         "new-lessons": 0,
         "retired-lessons": 0,
+        "retyped-events": 0,
         "unit-codes": 0,
         "chapter-order": 0,
         "lesson-order": 0,
@@ -636,8 +647,9 @@ def test_the_seed_removes_its_made_up_dates_from_an_install_that_has_them_once(
     ).all()
     assert {t for t, _, _ in deleted} == RETIRED_EVENTS
     assert all(actor is None and data["title"] == "Made-up date" for _, actor, data in deleted)
+    assert all(data["via"] == "cli" for _, _, data in deleted)  # the Activity log says the Hub, not a deleted user
     marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETIRED_EVENTS)).all()
-    assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": len(RETIRED_EVENTS)}]
+    assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": len(RETIRED_EVENTS), "via": "cli"}]
 
     # once: a rep's real date that later gets one of these ids stays, and the calendar step doesn't bring any back
     rep = client_for(make_user(name="Rep", roles=("student", "rep")))
@@ -658,7 +670,7 @@ def test_a_new_install_never_gets_the_made_up_dates_and_keeps_a_later_date_with_
     assert reused == {"2027-01-03-term"}  # the checked "Classes resume (BIBF)", not the made-up one
     assert not db.scalar(select(func.count()).select_from(CalendarEvent).where(CalendarEvent.sample))
     marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETIRED_EVENTS)).all()
-    assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": 0}]
+    assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": 0, "via": "cli"}]
 
     rep = client_for(make_user(name="Rep", roles=("student", "rep")))
     real = rep.post(f"{API}/calendar/events", json={"date": "2027-08-05", "title": "Results", "type": "event"})
@@ -671,7 +683,7 @@ def test_a_new_install_never_gets_the_made_up_dates_and_keeps_a_later_date_with_
 
 # The checked 2026-27 dates (COM-375's research, COM-406): BIBF's calendar and UoL's results page and regulations.
 CHECKED_2026_27 = {
-    "2026-12-06-event": ("2026-12-06", "2026-12-10", "event", None),
+    "2026-12-06-event": ("2026-12-06", "2026-12-10", "mock", None),
     "2026-12-11-break": ("2026-12-11", "2027-01-02", "break", None),
     "2027-01-03-term": ("2027-01-03", None, "term", None),
     "2027-02-02-event": ("2027-02-02", None, "event", None),
@@ -682,8 +694,10 @@ CHECKED_2026_27 = {
     "2027-02-14-econometrics-deadline": ("2027-02-14", None, "deadline", "EC2020"),
     "2027-02-14-microeconomics-deadline": ("2027-02-14", None, "deadline", "EC2066"),
     "2027-02-14-asset-pricing-deadline": ("2027-02-14", None, "deadline", "FN2203"),
-    "2027-04-04-event": ("2027-04-04", "2027-04-08", "event", None),
+    "2027-04-04-event": ("2027-04-04", "2027-04-08", "mock", None),
 }
+# BIBF's two mock weeks, all years, no module: Home's Up next counts down to a mock, not to a programme event (COM-416)
+BIBF_MOCKS = ("2026-12-06-event", "2027-04-04-event")
 
 
 def test_the_checked_2026_27_dates_load_with_their_source_and_reach_signed_out_students(
@@ -699,7 +713,7 @@ def test_the_checked_2026_27_dates_load_with_their_source_and_reach_signed_out_s
         assert event.checked_on == dt.date(2026, 11, 29), event_id
         if unit:  # each MCQ deadline sits on its module, so a student who studies it sees it
             assert event.module_id is not None, event_id
-    # the mocks are BIBF's practice, not an exam: Home's next exam waits for UoL's May 2027 timetable
+    # the mocks are BIBF's practice, not a UoL exam: Home's next exam waits for UoL's May 2027 timetable
     assert not db.scalar(
         select(func.count())
         .select_from(CalendarEvent)
@@ -771,6 +785,88 @@ def test_the_checked_classes_resume_reaches_an_install_the_batch_already_cleaned
     assert load_all(db, only="calendar") == {"calendar": 0}
     db.commit()
     assert db.get(CalendarEvent, "2027-01-03-term") is None
+
+
+def _as_events(db: Session) -> None:
+    """dev and production before COM-416: the BIBF mock weeks loaded as programme events, and no retype marker."""
+    db.execute(delete(AuditEntry).where(AuditEntry.action == SEED_RETYPED_EVENTS))
+    db.execute(update(CalendarEvent).where(CalendarEvent.id.in_(BIBF_MOCKS)).values(type="event"))
+    db.commit()
+
+
+def test_the_bibf_mock_weeks_become_mocks_on_an_install_that_loaded_them_as_events_once(
+    db: Session, client: TestClient, client_for: Clients, make_user: Callable[..., User]
+) -> None:
+    first_load(db)
+    _as_events(db)
+    before = {e.id: (e.title, e.date, e.end_date, e.source, e.checked_on) for e in db.scalars(select(CalendarEvent))}
+
+    assert load_all(db, only="retyped-events") == {"retyped-events": 2}
+    db.commit()
+    db.expire_all()
+    for event_id in BIBF_MOCKS:
+        event = db.get(CalendarEvent, event_id)
+        assert event is not None
+        assert (event.type, event.year, event.module_id, event.sample) == ("mock", None, None, False), event_id
+    # only the type changed: same ids, titles, dates, source and checkedOn, and every other date as it was
+    assert {e.id: (e.title, e.date, e.end_date, e.source, e.checked_on) for e in db.scalars(select(CalendarEvent))} == (
+        before
+    )
+    assert db.scalar(select(func.count()).select_from(CalendarEvent).where(CalendarEvent.type == "mock")) == len(
+        [e for e in read("calendar") if e["type"] == "mock"]
+    )
+    # the audit log says so: one change each, by the Hub, and the batch's marker
+    changes = db.execute(
+        select(AuditEntry.target_id, AuditEntry.actor_id, AuditEntry.data).where(AuditEntry.action == "calendar.update")
+    ).all()
+    assert sorted(t for t, _, _ in changes) == sorted(BIBF_MOCKS)
+    assert all(actor is None and data["fields"] == ["type"] and data["was"] == "event" for _, actor, data in changes)
+    assert all(data["via"] == "cli" for _, _, data in changes)  # the Activity log says the Hub, not a deleted user
+    marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETYPED_EVENTS)).all()
+    assert marks == [{"batch": "2026-11-bibf-mocks", "events": 2, "via": "cli"}]
+    seen = {e["id"]: e for e in client.get(f"{API}/calendar/events").json()}
+    assert len(seen) == len(read("calendar"))
+    assert {seen[i]["type"] for i in BIBF_MOCKS} == {"mock"}
+
+    # once: a moderator who makes one an event again keeps it that way
+    admin = client_for(make_user(name="Admin", roles=("student", "admin")))
+    edited = admin.patch(f"{API}/calendar/events/2027-04-04-event", json={"type": "event"})
+    assert edited.status_code == 200, edited.text
+    assert load_all(db, only="retyped-events") == {"retyped-events": 0}
+    db.commit()
+    db.expire_all()
+    event = db.get(CalendarEvent, "2027-04-04-event")
+    assert event is not None
+    assert event.type == "event"
+
+
+def test_a_new_install_loads_the_bibf_mock_weeks_as_mocks_and_the_retype_changes_nothing(db: Session) -> None:
+    report = first_load(db)
+    assert report["retyped-events"] == 0
+    assert {db.get(CalendarEvent, i).type for i in BIBF_MOCKS} == {"mock"}  # type: ignore[union-attr]
+    assert not db.scalar(select(func.count()).select_from(AuditEntry).where(AuditEntry.action == "calendar.update"))
+    marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETYPED_EVENTS)).all()
+    assert marks == [{"batch": "2026-11-bibf-mocks", "events": 0, "via": "cli"}]
+
+
+def test_the_retype_leaves_a_mock_week_a_moderator_retyped_or_deleted(
+    db: Session, client_for: Clients, make_user: Callable[..., User]
+) -> None:
+    first_load(db)
+    _as_events(db)
+    admin = client_for(make_user(name="Admin", roles=("student", "admin")))
+    assert admin.patch(f"{API}/calendar/events/2026-12-06-event", json={"type": "revision"}).status_code == 200
+    assert admin.delete(f"{API}/calendar/events/2027-04-04-event").status_code == 204
+    db.expire_all()
+
+    assert load_all(db, only="retyped-events") == {"retyped-events": 0}
+    assert load_all(db, only="calendar") == {"calendar": 0}  # the deleted one stays deleted
+    db.commit()
+    db.expire_all()
+    event = db.get(CalendarEvent, "2026-12-06-event")
+    assert event is not None
+    assert event.type == "revision"
+    assert db.get(CalendarEvent, "2027-04-04-event") is None
 
 
 def test_the_seed_puts_a_modules_chapters_in_its_new_order_once_and_then_leaves_them_to_content_managers(

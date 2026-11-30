@@ -4,8 +4,10 @@ the student's own phone without a session."""
 from __future__ import annotations
 
 import datetime as dt
+import json
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -15,7 +17,9 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.core.time import bahrain_today
 from app.models import CalendarEvent, Module, User
-from app.services import widget
+from app.schemas.calendar import CalendarEventOut
+from app.seed import loader as seed_loader
+from app.services import home, widget
 from tests.content.conftest import API
 from tests.lessons import chapters, lesson_id
 
@@ -303,3 +307,33 @@ def test_a_busy_day_keeps_every_event_for_the_count(
     body = client.get(widget_of(c)).json()
     assert len(body["todayEvents"]) == 11  # so a widget's "+N more" counts them all
     assert body["todayText"].splitlines() == [f"{8 + n:02}:00 Thing {n:02}" for n in range(8)]  # a text has room for 8
+
+
+def seed_dates() -> list[CalendarEventOut]:
+    """The seed's own calendar, as Home and the widget read it (CalendarEventOut)."""
+    rows = json.loads((Path(seed_loader.__file__).parent / "data" / "calendar.json").read_text())
+    unset = dict.fromkeys(("endDate", "time", "place", "year", "moduleId", "unitCode", "duration", "rules", "source"))
+    defaults = {**unset, "checkedOn": None, "employerId": None, "sample": False, "resit": False}
+    dates = (CalendarEventOut.model_validate({**defaults, **r}) for r in rows)
+    return sorted(dates, key=lambda e: (e.date, e.id))
+
+
+@pytest.mark.parametrize(
+    ("day", "text", "days_left"),
+    [
+        ("2026-11-30", "BIBF mid-year mock exams in 6 days", 6),
+        ("2026-12-06", "BIBF mid-year mock exams today", 0),
+        # A mock week counts until its last day (COM-421): on 7-10 Dec it's on now, not 118 days to the April mocks.
+        ("2026-12-07", "BIBF mid-year mock exams on now, until 10 Dec", 0),
+        ("2026-12-10", "BIBF mid-year mock exams on now, until 10 Dec", 0),
+        ("2026-12-11", "BIBF final mock exams in 114 days", 114),
+    ],
+)
+def test_a_mock_week_leads_the_widget_until_its_last_day(day: str, text: str, days_left: int) -> None:
+    today = dt.date.fromisoformat(day)
+    dates = [e for e in seed_dates() if (e.end_date or e.date) >= today]
+    exam = widget._next_exam(dates, today, "https://hub.test")
+    assert exam is not None
+    assert (exam.text, exam.days_left) == (text, days_left)
+    # Home's next exam stays an exam's: a mock week, under way or ahead, leads Up next instead.
+    assert home.next_exam(dates, today) is None

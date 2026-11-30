@@ -4,7 +4,8 @@ past papers' questions Claude tagged (on the papers this install has: run the se
 
 Idempotent: running it again adds what is missing and never overwrites what moderators changed through the API.
 Something a moderator deleted stays deleted: calendar events and newsletter issues are looked up in the audit log
-(calendar.delete, newsletter.delete). The dates the seed once made up (RETIRED_EVENTS) leave an install once.
+(calendar.delete, newsletter.delete). The dates the seed once made up (RETIRED_EVENTS) leave an install once, and
+a date the seed later gave another type (RETYPED_EVENTS) takes it once, unless a moderator changed it.
 The seed also tidies what the hub no longer has: RETIRED_FOLDERS and their files, RETIRED_FILES and REFILED, and
 Home blocks that are gone from the saved site settings.
 Modules are starting content only: they load into an empty catalogue, and after that content managers edit them in
@@ -461,7 +462,7 @@ def remove_retired_events(db: Session) -> int:
         event = db.get(CalendarEvent, event_id)
         if event is None:
             continue
-        data = {"title": event.title, "date": event.date.isoformat(), "batch": RETIRED_EVENTS_BATCH}
+        data = {"title": event.title, "date": event.date.isoformat(), "batch": RETIRED_EVENTS_BATCH, "via": "cli"}
         audit.record(db, None, "calendar.delete", "calendar_event", event.id, data)
         db.delete(event)
         db.execute(
@@ -470,7 +471,46 @@ def remove_retired_events(db: Session) -> int:
             .values(hidden_events=func.array_remove(CalendarPrefs.hidden_events, event_id))
         )
         n += 1
-    audit.record(db, None, SEED_RETIRED_EVENTS, None, None, {"batch": RETIRED_EVENTS_BATCH, "events": n})
+    audit.record(db, None, SEED_RETIRED_EVENTS, None, None, {"batch": RETIRED_EVENTS_BATCH, "events": n, "via": "cli"})
+    db.flush()
+    return n
+
+
+# Dates the seed later gave another type, by batch: {id: (the type it had, the one it has now)}. calendar.json holds the
+# new type, so a new install loads it; an install that loaded the old one gets the new one once (SEED_RETYPED_EVENTS),
+# where the date still has the old type. A date a moderator retyped or deleted is left, then and later.
+# 2026-11-bibf-mocks (COM-416): BIBF's two mock weeks were loaded as programme events (COM-406), which Home's Up next
+# leaves to the calendar page; as mocks, it counts down to them. No module and all years, so no module's exam.
+RETYPED_EVENTS: dict[str, dict[str, tuple[str, str]]] = {
+    "2026-11-bibf-mocks": {"2026-12-06-event": ("event", "mock"), "2027-04-04-event": ("event", "mock")},
+}
+# What the audit log calls a batch reaching an install (retype_events).
+SEED_RETYPED_EVENTS = "calendar.seed_retype"
+
+
+def retype_events(db: Session) -> int:
+    """RETYPED_EVENTS, each batch once per install: a date that still has its old type takes the new one, quietly (no
+    notice: its day doesn't change), with a calendar.update row by the Hub, as a moderator's change has. How many dates
+    it retyped."""
+    done = {
+        (data or {}).get("batch")
+        for data in db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETYPED_EVENTS))
+    }
+    n = 0
+    for batch, events in RETYPED_EVENTS.items():
+        if batch in done:
+            continue
+        retyped = 0
+        for event_id, (was, now) in sorted(events.items()):
+            event = db.get(CalendarEvent, event_id)
+            if event is None or event.type != was:
+                continue
+            event.type = now
+            data = {"title": event.title, "fields": ["type"], "was": was, "batch": batch, "via": "cli"}
+            audit.record(db, None, "calendar.update", "calendar_event", event.id, data)
+            retyped += 1
+        audit.record(db, None, SEED_RETYPED_EVENTS, None, None, {"batch": batch, "events": retyped, "via": "cli"})
+        n += retyped
     db.flush()
     return n
 
@@ -748,6 +788,7 @@ SECTIONS: dict[str, Callable[[Session], int]] = {
     "chapter-outlines": load_chapter_outlines,
     "retired-events": remove_retired_events,  # before the calendar: a checked date may take a made-up one's id
     "calendar": load_calendar,
+    "retyped-events": retype_events,  # after the calendar: a new install loads the new type and has nothing to retype
     "newsletter": load_newsletter,
     "career": load_career,
     "drive-folders": load_drive_folders,

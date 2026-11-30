@@ -61,14 +61,22 @@ def days_text(title: str, days: int) -> str:
 
 
 def _next_exam(dates: Sequence[CalendarEventOut], today: dt.date, base: str) -> WidgetExam | None:
-    """The first confirmed exam or mock from today to Home's EXAM_HORIZON days ahead."""
+    """The first confirmed exam or mock on now or up to Home's EXAM_HORIZON days ahead. One that began earlier (a mock
+    week) is on now, 0 days left, until its last day."""
     for e in dates:
-        days = (e.date - today).days
-        if e.type in home.EXAM_TYPES and not e.sample and 0 <= days <= home.EXAM_HORIZON:
-            return WidgetExam(
-                title=e.title, date=e.date, days_left=days, text=days_text(e.title, days), url=_event_url(base, e)
+        if e.type in home.EXAM_TYPES and not e.sample and home.on_or_ahead(e, today):
+            days = max(0, (e.date - today).days)
+            text = (
+                f"{e.title} on now, until {_day(e.end_date)}"
+                if e.date < today and e.end_date
+                else days_text(e.title, days)
             )
+            return WidgetExam(title=e.title, date=e.date, days_left=days, text=text, url=_event_url(base, e))
     return None
+
+
+def _day(d: dt.date) -> str:
+    return f"{d.day} {d:%b}"
 
 
 def _event_url(base: str, e: CalendarEventOut) -> str:

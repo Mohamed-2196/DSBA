@@ -304,6 +304,17 @@ The step also takes each id it deletes out of students' hidden dates, so hiding 
 checked one (review COM-408). A seed date from Dec 2026 on must carry an https `source` and `checkedOn`
 (test_the_seed_files_hold_together).
 
+### BIBF's mock weeks as `mock`, 2026-11-30 (COM-416)
+
+The two BIBF mock weeks (`2026-12-06-event`, `2027-04-04-event`; ids, titles, dates and sources unchanged) are type
+`mock` in the seed, so Home's Up next counts down to them (it leaves `event` to the calendar page). They have no module
+and are for all years, so nothing treats them as a module's exam: Home's next exam, exam week, Modules' "Next exam",
+the Calendar's next exam and the timetable paste read `exam` only. An install that loaded them as `event` (dev,
+production) gets `mock` once from the `retyped-events` step (RETYPED_EVENTS, batch `2026-11-bibf-mocks`, marker
+`calendar.seed_retype`), which runs after the calendar step, writes a `calendar.update` row by the Hub for each, tells
+nobody, and leaves a date a moderator retyped or deleted. As mocks they also lead the phone widget's next exam, join the
+weekly summary's dates (`NOTICE_TYPES`) and can go on a study board.
+
 ### The calendar's made-up dates gone, 2026-11-29 (COM-374)
 
 The seed's calendar holds checked dates only: v1's (Dec 2024 to 6 Nov 2026) and BIBF's Speech Day, 46 in all. The

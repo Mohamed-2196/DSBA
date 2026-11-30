@@ -34,7 +34,9 @@ function NextDate({ next, session }: { next: SessionEvent; session: ExamSession 
   return (
     <div className={`home-next home-next--${next.type}`} data-hub="home-next-exam">
       <p className="home-next__count" aria-hidden="true">
-        {next.days > 1 ? (
+        {next.started ? (
+          <span className="home-next__soon">On now</span>
+        ) : next.days > 1 ? (
           <>
             <span className="home-next__days u-display-num">{next.days}</span>
             <span className="home-next__unit">days to go</span>
@@ -51,12 +53,20 @@ function NextDate({ next, session }: { next: SessionEvent; session: ExamSession 
           {code ? <span className="home-next__code u-code">{code}</span> : null}
           {name}
         </Link>
-        <p className="home-next__when">
-          <time dateTime={next.date}>{formatLongDay(next.when)}</time>
-          <span className="visually-hidden">
-            , {next.days > 1 ? `in ${next.days} days` : next.days === 1 ? 'tomorrow' : 'today'}
-          </span>
-        </p>
+        {next.started ? (
+          // A mock week under way (COM-421): its last day, not the first, which is behind.
+          <p className="home-next__when">
+            <span className="visually-hidden">On now, </span>
+            Until <time dateTime={next.endDate ?? next.date}>{formatLongDay(next.last)}</time>
+          </p>
+        ) : (
+          <p className="home-next__when">
+            <time dateTime={next.date}>{formatLongDay(next.when)}</time>
+            <span className="visually-hidden">
+              , {next.days > 1 ? `in ${next.days} days` : next.days === 1 ? 'tomorrow' : 'today'}
+            </span>
+          </p>
+        )}
         {rest ? <p className="home-next__rest">{rest}</p> : null}
       </div>
     </div>

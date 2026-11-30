@@ -41,6 +41,8 @@ const sessionEvent = (over: Partial<CalendarEvent>, days: number): SessionEvent 
   days,
   module: null,
   when: new Date(2026, 9, 20 + days),
+  last: new Date(2026, 9, 20 + days),
+  started: false,
 });
 
 const session = (...exams: SessionEvent[]): ExamSession => ({
