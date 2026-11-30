@@ -208,7 +208,7 @@ test('a browser that can’t show PDFs gets the pages drawn by the Hub (COM-382)
   await pdfViewer(guest, false);
   await guest.goto(`/library/${pdf?.slug}`);
   const pages = guest.locator('[data-hub="file-pdf-pages"]');
-  await expect(pages.getByRole('img', { name: 'Page 1' })).toBeVisible({ timeout: 30_000 });
+  await expect(pages.getByRole('img', { name: 'Page 1', exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(guest.locator('main iframe')).toHaveCount(0);
   await expect(guest.getByRole('link', { name: /^Download/ }).first()).toBeVisible();
   expect(blocked).toEqual([]);

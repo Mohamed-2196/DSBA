@@ -1,7 +1,8 @@
 // A PDF drawn by the Hub itself (pdf.js, as the notebook draws it), for phones: their browsers show one page of a
-// PDF in a frame, or nothing. Every page at the width of the screen, one under the other, drawn as it comes near;
-// pinch to zoom. So a paper reads in the Hub, beside Time me, instead of in another tab (ST-41). Opened at a tagged
-// question, it marks where the question starts on its page (anchor.ts), on any screen.
+// PDF in a frame, or nothing. Also on any screen whose browser can't show PDFs (Preview.tsx, COM-382). Every page at
+// the width of the screen, one under the other, drawn as it comes near; pinch to zoom. So a paper reads in the Hub,
+// beside Time me, instead of in another tab (ST-41). Opened at a tagged question, it marks where the question starts
+// on its page (anchor.ts), on any screen.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { Button, Spinner, cx, glyph, Icon } from '../../../ui';
@@ -203,7 +204,7 @@ export function PdfPages({
         <Icon glyph={glyph.filePdf} aria-hidden="true" className="lib-pdf__erricon" />
         <div className="lib-nopreview__text">
           <h2 className="lib-nopreview__title">The PDF didn’t open here</h2>
-          <p>Check your connection and try again, or open it in your phone’s PDF viewer.</p>
+          <p>Check your connection and try again, or open it in your PDF viewer.</p>
           <div className="lib-pdf__actions">
             <Button variant="primary" onClick={retry}>
               Try again
