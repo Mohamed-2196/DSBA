@@ -71,6 +71,24 @@ def eraser():
 
 ER_TIP, ER_BODY = eraser()
 
+
+def highlighter():
+    # a chisel-tip marker standing nearly upright (15 degrees) in the wide stroke it has just laid down. The stroke is
+    # the tinted body and runs left from under the nib; the marker is paper with a line where the cap meets the barrel.
+    # Drawn so it can't be read as the eraser (a 45-degree block over a thin line): upright, and the tint sits low
+    # and wide (COM-390).
+    hw, nw, length = 3.5, 2.0, 14.2
+    marker = [(-nw, 0.7), (nw, -0.7), (nw, -2.2), (hw, -4.8), (hw, -length + 1.4), (hw - 1.4, -length),
+              (-hw + 1.4, -length), (-hw, -length + 1.4), (-hw, -4.8), (-nw, -2.2)]
+    cap = [(-hw, -9.4), (hw, -9.4)]
+    tx, ty = 13.4, 18.4
+    mv = lambda pts: [(x + tx, y + ty) for x, y in rot(pts, 15, 0, 0)]  # noqa: E731
+    stroke = poly([(4, 15.4), (14.8, 15.4), (13.6, 20.6), (2.8, 20.6)])
+    return stroke, poly(mv(marker)), poly(mv(cap), close=False)
+
+
+HL_STROKE, HL_MARKER, HL_CAP = highlighter()
+
 # ── The 13 nav icons (approved in v2; geometry kept, numbers tidied, details snapped) ──
 NAV = {
     'home': [('l', 'M10.2 19.2L6.4 13.2L10.6 9.6'), ('w', R(5, 18.8, 10, 2.7, 1.35)),
@@ -135,8 +153,7 @@ UI = {
     'edit': [('f', 'M15.3 4.7a1.6 1.6 0 0 1 2.3 0l1.7 1.7a1.6 1.6 0 0 1 0 2.3L9.5 18.5l-4-4z'),
              ('w', 'M5.5 14.5l4 4-5.5 1.5z'), ('l', 'M13 7l4 4')],
     'pen': [('f', 'M14.5 3.5l6 6-4 1.5-2.5 6L4 20l3-10 6-2.5z'), ('l', 'M4 20l6-6'), ('w', C(11.3, 12.7, 1.6))],
-    'highlighter': [('f', 'M14.6 3.9a1.5 1.5 0 0 1 2.1 0l3.4 3.4a1.5 1.5 0 0 1 0 2.1l-8.4 8.4-5.5-5.5z'),
-                    ('w', 'M6.2 12.3l5.5 5.5-2.2 2.2H6.2L3.8 17.6V14.7z'), ('l', 'M13.5 20.5h7')],
+    'highlighter': [('f', HL_STROKE), ('w', HL_MARKER), ('l', HL_CAP)],
     'eraser': [('w', ER_TIP), ('f', ER_BODY), ('l', 'M10.5 20.5h10')],
     'filter': [('f', 'M4 4.5h16l-6.2 8V18l-3.6 2v-7.5z')],
     'sort': [('l', 'M8 4.5v15M4.5 8L8 4.5 11.5 8M16 19.5v-15M12.5 16l3.5 3.5 3.5-3.5')],
