@@ -35,6 +35,11 @@ The forum's automatic check (`forum.auto-check`, ARCHITECTURE D20) is built and 
 checks each new forum picture before others see it ("Picture being checked") and each thread and reply just after it
 is posted; what it flags is hidden and goes to Reports as a report from the Hub, where closing it shows or removes it.
 It needs the Anthropic key, which dev doesn't have, so it stays off there until Mohamed adds one.
+The same check reads notes shared with a module (`notes.auto-check`) and students' library uploads waiting for review
+(`library.auto-check`), both stored off (COM-384, `services/check_targets.py`, ARCHITECTURE D20): a shared note's
+pictures wait for it and what it flags is hidden and reported; an upload's verdict shows in the review queue only.
+The daily cap (50 US cents) is shared by all three. Not checked yet: requests, senior listings and display names (the
+surfaces table in the Company-HQ note `2026-12-03-automatic-check.md`).
 
 Manage, Numbers shows admins "Active, last 7 days" next to People: the students seen in the last 7 days, admins left
 out (reps count). `users.last_seen_at` is written at sign-in, at most every 5 minutes while signed in, and at most every

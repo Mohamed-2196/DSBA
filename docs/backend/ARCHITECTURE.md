@@ -575,3 +575,15 @@ re-chains them at merge.
   - **Privacy notice line:** "Pictures and posts in the forum are checked by an outside service, Anthropic (the
     maker of Claude), for content against the forum's rules. It sees the picture or the text only, never your name
     or account."
+  - **Shared notes and library uploads (COM-384, 2026-11-30; `services/check_targets.py`, switches
+    `notes.auto-check` and `library.auto-check`, stored off).** The same engine, queue, rules, daily cap (one cap
+    for every target) and Reports. A note shared with a module is checked each time it is shared or updated: its
+    pictures wait for the check (`shared_notes.check_state`, fail closed), its text, handwriting and files stay up
+    (fail open); flagged, the copy is hidden and reported from the Hub, and a rep decides as for a post. A
+    student's library upload is checked while it waits for review, and the verdict only shows in the review queue:
+    a person still publishes or rejects it. **Sent:** a note's title, typed text (40,000 characters), its files'
+    names, its pictures (each whole, at most 10), its handwriting drawn as pictures (4 sheets) and its PDF, Word,
+    PowerPoint and text files (40,000 characters of text in all, 4 pages or pictures each, 30 pictures in all,
+    read in the sandboxed reader); an upload's title, description, author, file name and file. These are what the
+    module's students or the library would show, so file names go too. Never the writer's or uploader's name,
+    email or account.
