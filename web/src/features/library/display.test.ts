@@ -213,13 +213,17 @@ describe('matches inside files', () => {
 describe('checkLine', () => {
   it('names what the check found, and says why it could not check', () => {
     expect(checkLine({ state: 'checking', label: null, reason: null }).tag).toBe('Being checked');
-    expect(checkLine({ state: 'clear', label: null, reason: 'Nothing against the rules.' }).tone).toBe('neutral');
+    expect(checkLine({ state: 'clear', label: null, reason: 'Nothing against the rules.' })).toEqual({
+      tag: 'Checked: nothing found',
+      tone: 'neutral',
+      text: null,
+    });
     const flagged = checkLine({ state: 'flagged', label: 'answers to a live exam', reason: 'Answers for tomorrow.' });
-    expect(flagged).toEqual({ tag: 'Flagged: answers to a live exam', tone: 'alert', text: 'Answers for tomorrow.' });
+    expect(flagged).toEqual({ tag: 'Flagged: answers to a live exam', tone: 'flag', text: 'Answers for tomorrow.' });
     const unchecked = checkLine({ state: 'unchecked', label: null, reason: 'Claude isn’t given .xlsx files.' });
     expect([unchecked.tag, unchecked.tone, unchecked.text]).toEqual([
       'Not checked',
-      'warning',
+      'outline',
       'Claude isn’t given .xlsx files.',
     ]);
   });

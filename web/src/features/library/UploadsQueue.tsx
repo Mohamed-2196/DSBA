@@ -50,10 +50,16 @@ function CheckNote({ check }: { check: NonNullable<LibraryItem['check']> }) {
   const line = checkLine(check);
   return (
     <p className="lib-queue__check" data-hub="upload-check" data-state={check.state}>
-      <Badge tone={line.tone} size="sm">
-        {line.tag}
-      </Badge>
-      <span>{line.text}</span>
+      {line.tone === 'flag' ? (
+        <Badge tone="alert" size="sm" icon={<Icon glyph={glyph.warning} />} className="lib-queue__flag">
+          {line.tag}
+        </Badge>
+      ) : (
+        <Badge tone={line.tone} size="sm" icon={check.state === 'checking' ? <Icon glyph={glyph.clock} /> : undefined}>
+          {line.tag}
+        </Badge>
+      )}
+      {line.text ? <span>{line.text}</span> : null}
     </p>
   );
 }

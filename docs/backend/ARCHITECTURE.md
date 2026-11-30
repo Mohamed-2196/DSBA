@@ -587,3 +587,10 @@ re-chains them at merge.
     read in the sandboxed reader); an upload's title, description, author, file name and file. These are what the
     module's students or the library would show, so file names go too. Never the writer's or uploader's name,
     email or account.
+    **After review (COM-409):** while a note is checked its PDF, Word and PowerPoint files wait with its pictures,
+    and each such file is read whole (20 pages or pictures, found by name and by first bytes) or the note waits for
+    a rep; every frame of an animated picture is read (24 at most, at 768 px), forum pictures too; shared notes and
+    library uploads spend at most half of the daily cap (`noora_usage.source = 'notes_check'`), so the forum keeps
+    its half; a rep who hides or shows a note from its page closes the Hub's report; reps read "Not checked" with a
+    plain sentence (`checks.for_reps`), and the raw reason stays on the row. A student in crisis (`wellbeing`) is
+    flagged for a rep and left up; their pictures still wait.

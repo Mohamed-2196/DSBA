@@ -11,8 +11,8 @@ export function sharedByLine(copy: Pick<SharedNoteSummary, 'author'>): string {
 }
 
 export interface CheckNotice {
-  /** 'hidden': the copy is hidden from the module; 'waiting': it is up, but its pictures wait. */
-  tone: 'hidden' | 'waiting';
+  /** Always the calm 'waiting' look: only a rep's decision is shown in red (the page's own hidden notice). */
+  tone: 'waiting';
   text: string;
 }
 
@@ -25,28 +25,28 @@ export function checkNotice(
   if (copy.hidden) {
     if (copy.check !== 'held') return null;
     return {
-      tone: 'hidden',
+      tone: 'waiting',
       text: copy.mine
-        ? 'Hidden for now: the Hub’s automatic check wants a student rep to look at it first. Only you and the reps can see it.'
-        : 'The Hub’s automatic check hid this note until a rep decides in Manage, Reports.',
+        ? 'Waiting for a student rep. The Hub’s automatic check hid this note until a rep looks at it. Only you and the reps can see it. You’ll get a notification when they decide.'
+        : 'Waiting for a rep. The Hub’s automatic check hid this note until a rep decides in Manage, Reports.',
     };
   }
   if (copy.check === 'checking') {
     return {
       tone: 'waiting',
       text: copy.mine
-        ? 'Being checked. The module’s students can read it now, and see its pictures once the check is done.'
-        : 'Being checked. Students see its pictures once the check is done.',
+        ? 'Being checked. The module’s students can read it now, and see its pictures and files once the check is done.'
+        : 'Being checked. Students see its pictures and files once the check is done.',
     };
   }
   if (copy.check === 'held') {
     return {
       tone: 'waiting',
       text: copy.mine
-        ? 'The Hub couldn’t check its pictures, so they wait for a student rep. Its text is up.'
-        : 'The Hub couldn’t check its pictures, so they wait for a rep in Manage, Reports. Its text is up.',
+        ? 'Its pictures and files wait for a student rep. Its text is up. You’ll get a notification when a rep decides.'
+        : 'Its pictures and files wait for a rep in Manage, Reports. Its text is up.',
     };
   }
-  if (copy.picturesHeld) return { tone: 'waiting', text: 'Its pictures show once they’ve been checked.' };
+  if (copy.picturesHeld) return { tone: 'waiting', text: 'Its pictures and files show once they’ve been checked.' };
   return null;
 }

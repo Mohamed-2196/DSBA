@@ -32,6 +32,7 @@ describe('reports from the Hub', () => {
     expect(note({ reason: 'hub_unchecked' })?.dismiss.label).toBe('Close report');
     expect(note({ targetStatus: 'visible', reason: 'hub_unchecked' })?.dismiss.label).toBe('Show its pictures');
     expect(note({ targetStatus: 'visible', reason: 'hub_unchecked' })?.resolve.label).toBe('Hide it');
+    expect(note({ targetStatus: 'visible', reason: 'hub_unchecked' })?.primary).toBe('dismiss');
   });
 
   it('names what closing it does', () => {

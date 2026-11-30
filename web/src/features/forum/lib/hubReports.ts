@@ -8,6 +8,8 @@ export interface HubDecision {
   /** the button and dialog wording for each way of closing it */
   resolve: { label: string; hint: string };
   dismiss: { label: string; hint: string };
+  /** which button is the filled one: the way the check's finding points (dismiss when it found nothing to act on) */
+  primary?: 'resolve' | 'dismiss';
 }
 
 export function hubDecision(report: ReportOut): HubDecision | null {
@@ -73,7 +75,16 @@ function noteDecision(report: ReportOut): HubDecision {
     },
     dismiss: {
       label: 'Show its pictures',
-      hint: 'Its text is up already. Its pictures show to the module’s students too, and its writer is told.',
+      hint: 'Its text is up already. Its pictures and files show to the module’s students too, and its writer is told.',
     },
+    primary: 'dismiss',
   };
+}
+
+/** Shown for a report from the Hub about what the check is still holding: "Waiting for a rep", not a rep's red
+ *  "Hidden" (as the forum's HiddenBadge). */
+export function heldByCheck(report: ReportOut): boolean {
+  return (
+    report.fromHub && report.status === 'open' && report.targetStatus === 'hidden' && report.reason === 'hub_flagged'
+  );
 }

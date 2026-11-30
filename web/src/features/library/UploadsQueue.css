@@ -166,3 +166,8 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+/* the Hub's check flagged it: the loudest line on the row (a solid alert), more than "Not checked" */
+.lib-queue__flag {
+  background: var(--error);
+  color: var(--on-error);
+}

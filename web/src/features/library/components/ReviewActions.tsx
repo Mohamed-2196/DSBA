@@ -26,6 +26,8 @@ export function ReviewActions({
   const [error, setError] = useState<string | null>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const pending = review.isPending ? review.variables?.body.decision : null;
+  // The filled button follows the Hub's check: Reject when it flagged the upload (the rep still decides).
+  const flagged = item.check?.state === 'flagged';
 
   const decide = (decision: 'publish' | 'reject') => {
     setError(null);
@@ -90,6 +92,7 @@ export function ReviewActions({
       ) : (
         <div className="lib-review__buttons">
           <Button
+            {...(flagged ? { variant: 'primary' as const } : {})}
             size="sm"
             leadingIcon={<Icon glyph={glyph.close} />}
             onClick={() => setRejecting(true)}
@@ -98,7 +101,7 @@ export function ReviewActions({
             Reject
           </Button>
           <Button
-            variant="primary"
+            {...(flagged ? {} : { variant: 'primary' as const })}
             size="sm"
             leadingIcon={<Icon glyph={glyph.check} />}
             loading={pending === 'publish'}

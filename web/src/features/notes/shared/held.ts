@@ -1,22 +1,26 @@
-// The pictures of a shared copy that wait for the Hub's automatic check (SharedNote.picturesHeld): a reader is shown a
-// stand-in for each, never a broken picture. Files aren't held: they open as usual.
+// What of a shared copy waits for the Hub's automatic check (SharedNote.picturesHeld): its pictures, and the files it
+// shows as pages (PDF, Word, PowerPoint), as the API holds them (api/app/services/check_targets.py held_file). A
+// reader is shown a stand-in for each, never a broken picture or a link that fails.
 import type { RichDoc } from '../draft';
 import { picturesOfDoc } from '../pictures/document';
 
-/** The uploads the copy shows as pictures: those in its text and those free on its pages. */
-export function pictureUploads(doc: RichDoc): Set<string> {
+const HELD_FILES = ['pdf', 'docx', 'pptx'];
+
+/** The uploads the copy shows that wait: its pictures (in the text and free on the pages) and its PDF, Word and
+ *  PowerPoint files. */
+export function heldUploads(doc: RichDoc): Set<string> {
   const ids = new Set(picturesOfDoc(doc).map((p) => p.upload));
   const walk = (node: unknown): void => {
     if (!node || typeof node !== 'object') return;
-    const n = node as { type?: unknown; attrs?: { upload?: unknown }; content?: unknown };
-    if (n.type === 'image' && typeof n.attrs?.upload === 'string') ids.add(n.attrs.upload);
+    const n = node as { type?: unknown; attrs?: { upload?: unknown; name?: unknown }; content?: unknown };
+    const upload = n.attrs?.upload;
+    if (typeof upload === 'string') {
+      if (n.type === 'image') ids.add(upload);
+      const ext = typeof n.attrs?.name === 'string' ? n.attrs.name.split('.').pop()?.toLowerCase() : undefined;
+      if (n.type === 'attachment' && ext && HELD_FILES.includes(ext)) ids.add(upload);
+    }
     if (Array.isArray(n.content)) n.content.forEach(walk);
   };
   walk(doc);
   return ids;
 }
-
-const STAND_IN = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice"><rect width="480" height="320" fill="#eef0f3"/><text x="240" y="168" font-family="system-ui, sans-serif" font-size="22" fill="#4a5563" text-anchor="middle">Picture being checked</text></svg>`;
-
-/** Drawn in place of a picture that waits for the check. */
-export const HELD_PICTURE = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(STAND_IN)}`;

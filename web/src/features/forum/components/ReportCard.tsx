@@ -6,7 +6,8 @@ import { Link } from 'react-router-dom';
 import type { ReportOut } from '../../../api/types';
 import { Badge, Button, timeAgo, glyph, Icon, type Glyph } from '../../../ui';
 import { authorName } from '../lib/authors';
-import { hubDecision } from '../lib/hubReports';
+import { heldByCheck, hubDecision } from '../lib/hubReports';
+import { HiddenBadge } from './ThreadBits';
 import { mediaSrc, safeLink } from '../lib/links';
 import { reasonLabel } from '../lib/reports';
 import type { QueueTargetType, ReportTargetStatus } from '../types';
@@ -122,7 +123,9 @@ export function ReportCard({
           >
             {reasonLabel(report.reason)}
           </Badge>
-          {now ? (
+          {heldByCheck(report) ? (
+            <HiddenBadge held size="sm" />
+          ) : now ? (
             <Badge tone={now.tone} size="sm">
               {now.label}
             </Badge>
@@ -159,13 +162,17 @@ export function ReportCard({
         <div className="forum-reports__actions">
           <Button
             size="sm"
-            variant="primary"
+            variant={hub?.primary === 'dismiss' ? 'ghost' : 'primary'}
             leadingIcon={<Icon glyph={glyph.success} />}
             onClick={() => onDecide(report, 'resolved')}
           >
             {hub ? hub.resolve.label : 'Resolve'}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => onDecide(report, 'dismissed')}>
+          <Button
+            size="sm"
+            variant={hub?.primary === 'dismiss' ? 'primary' : 'ghost'}
+            onClick={() => onDecide(report, 'dismissed')}
+          >
             {hub ? hub.dismiss.label : 'Dismiss'}
           </Button>
         </div>

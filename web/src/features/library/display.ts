@@ -148,23 +148,27 @@ export function pageParam(value: string | null): number | null {
 
 /** What the Hub's automatic check found in an upload waiting for review, for the review queue: a tag and a line.
  *  The check never publishes or rejects: the rep decides either way. */
-export function checkLine(check: UploadCheck): { tag: string; tone: 'neutral' | 'alert' | 'warning'; text: string } {
+export function checkLine(check: UploadCheck): {
+  tag: string;
+  tone: 'neutral' | 'outline' | 'flag';
+  text: string | null;
+} {
   switch (check.state) {
     case 'checking':
-      return { tag: 'Being checked', tone: 'neutral', text: 'Claude is reading it now.' };
+      return { tag: 'Being checked', tone: 'outline', text: 'Claude is reading it now.' };
     case 'clear':
-      return { tag: 'Check: nothing found', tone: 'neutral', text: 'Claude found nothing against the rules.' };
+      return { tag: 'Checked: nothing found', tone: 'neutral', text: null };
     case 'flagged':
       return {
         tag: `Flagged: ${check.label ?? 'something against the rules'}`,
-        tone: 'alert',
+        tone: 'flag',
         text: check.reason ?? 'Look at it before you publish.',
       };
     default:
       return {
         tag: 'Not checked',
-        tone: 'warning',
-        text: check.reason ?? 'The check couldn’t read it. Look at it yourself.',
+        tone: 'outline',
+        text: check.reason ?? 'The check couldn’t read it, so look at this one yourself.',
       };
   }
 }

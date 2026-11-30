@@ -8,7 +8,6 @@ import { errorMessage, isApiError } from '../../../api/errors';
 import type { SharedNote } from '../../../api/types';
 import { useDocumentTitle, useToast } from '../../../state';
 import {
-  Badge,
   Button,
   ConfirmDialog,
   EmptyState,
@@ -20,7 +19,8 @@ import {
   glyph,
   timeAgo,
 } from '../../../ui';
-import { ReportButton } from '../../forum/public';
+import { useAuth } from '../../../auth';
+import { HiddenBadge, ReportButton } from '../../forum/public';
 import { useModerateShared, useSharedNote, useUnshare } from './api';
 import { SharedNoteView } from './SharedNoteView';
 import { checkNotice, sharedByLine } from './words';
@@ -47,7 +47,7 @@ function Moderation({ copy }: { copy: SharedNote }) {
         }
         data-hub="shared-note-show"
       >
-        Show again
+        Show to the module
       </Button>
     );
   }
@@ -144,6 +144,7 @@ function WriterActions({ copy }: { copy: SharedNote }) {
 }
 
 export default function SharedNotePage() {
+  const { featureOn } = useAuth();
   const { shareId = '' } = useParams();
   const q = useSharedNote(shareId);
   useDocumentTitle(q.data ? q.data.title || 'Shared note' : 'Shared note');
@@ -205,11 +206,7 @@ export default function SharedNotePage() {
               </span>
             </>
           ) : null}
-          {copy.hidden ? (
-            <Badge tone="alert" size="sm">
-              Hidden
-            </Badge>
-          ) : null}
+          {copy.hidden ? <HiddenBadge held={byCheck} size="sm" /> : null}
         </p>
         <div className="shn-head__actions">
           {copy.mine ? <WriterActions copy={copy} /> : <ReportButton targetType="shared_note" targetId={copy.id} />}
@@ -225,19 +222,16 @@ export default function SharedNotePage() {
         </p>
       ) : null}
       {notice ? (
-        <p
-          className={notice.tone === 'hidden' ? 'shn-hidden' : 'shn-hidden shn-hidden--waiting'}
-          role="status"
-          data-hub="shared-note-check"
-        >
-          <Icon glyph={notice.tone === 'hidden' ? glyph.eyeOff : glyph.clock} />
+        <p className="shn-hidden shn-hidden--waiting" role="status" data-hub="shared-note-check">
+          <Icon glyph={glyph.clock} />
           {notice.text}
         </p>
       ) : null}
       <SharedNoteView copy={copy} />
       <p className="shn-foot">
-        A copy shared by a student, as it was when they shared it. It isn’t checked by the reps first: if something’s
-        wrong, report it.
+        {featureOn('notes.auto-check')
+          ? 'A copy shared by a student, as it was when they shared it. Reps don’t read it before it’s up, but the Hub’s automatic check does. If something’s wrong, report it.'
+          : 'A copy shared by a student, as it was when they shared it. It isn’t checked by the reps first: if something’s wrong, report it.'}
       </p>
     </Page>
   );

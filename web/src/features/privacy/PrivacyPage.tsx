@@ -213,13 +213,14 @@ export default function PrivacyPage() {
           {shown.notesCheck ? (
             <li>
               <strong>Anthropic</strong> checks notes shared with a module: their text, handwriting, pictures and files.
-              It sees what the module’s students would see, never your name or account.
+              It sees what the module’s students would see, never your account details (name, email, account).
             </li>
           ) : null}
           {shown.libraryCheck ? (
             <li>
               <strong>Anthropic</strong> checks files uploaded to the library while they wait for a student rep: the
-              file, and the title, description, author and file name it would show with. Never your account.
+              file, and the title, description, file name and the author it names, as they would show. Never your
+              account details (name, email, account).
             </li>
           ) : null}
           {shown.aiApps ? (
