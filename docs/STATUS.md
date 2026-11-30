@@ -315,6 +315,14 @@ production) gets `mock` once from the `retyped-events` step (RETYPED_EVENTS, bat
 nobody, and leaves a date a moderator retyped or deleted. As mocks they also lead the phone widget's next exam, join the
 weekly summary's dates (`NOTICE_TYPES`) and can go on a study board.
 
+Review COM-421: a date with an `endDate` now counts until its last day on Home (`getExamSession`: `started`, `last`),
+in `home.next_exam` and in the widget. While a mock week is on, Up next says "On now, until Thursday 10 December"
+(the widget: "… on now, until 10 Dec"), not 118 days to the next mocks. The seed's calendar rows (retire and retype)
+carry `via: cli`, so the Activity log names the Hub. The 20 retire rows dev got from COM-406's code before this have no
+`via` and still read "A deleted user". **Open, before the May 2027 UoL exams go in the seed:** while a mock leads Up
+next, Home has no next exam (`HomePage` `nextExam`, `home.next_exam`). From mid-January to 4 Apr that would hide the
+May exams' countdown and the daily question's module (COM-421 finding 3; COM-426).
+
 ### The calendar's made-up dates gone, 2026-11-29 (COM-374)
 
 The seed's calendar holds checked dates only: v1's (Dec 2024 to 6 Nov 2026) and BIBF's Speech Day, 46 in all. The
