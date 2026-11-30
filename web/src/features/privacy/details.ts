@@ -13,8 +13,10 @@ export interface PrivacyDetails {
 }
 
 export const PRIVACY_DETAILS: PrivacyDetails = {
-  updated: null,
+  updated: '1 December 2026', // the day this text reached production (go-live checklist J1)
   fullName: 'Mohamed Alnooh', // founder, 13 Nov 2026: as in the footer
-  contactEmail: 'privacy@dsbahub.com', // founder, 15 Nov 2026: no postal address; name and this email only
-  bucketRegion: null,
+  // founder, 1 Dec 2026: the free dsbahub.up.railway.app address, so no privacy@dsbahub.com; a new Gmail for the Hub
+  // goes here once the founder gives it (until then the page shows the [CONTACT EMAIL] gap)
+  contactEmail: null,
+  bucketRegion: 'Singapore', // Railway buckets prod-files and prod-backups (sin), 29 Nov 2026
 };
