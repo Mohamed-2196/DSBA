@@ -594,3 +594,7 @@ re-chains them at merge.
     its half; a rep who hides or shows a note from its page closes the Hub's report; reps read "Not checked" with a
     plain sentence (`checks.for_reps`), and the raw reason stays on the row. A student in crisis (`wellbeing`) is
     flagged for a rep and left up; their pictures still wait.
+    **After the re-check (COM-414):** an Office file's media, embeddings, ink and ActiveX parts count toward its
+    whole read, so video, sound or drawn ink keeps it held; a held Word or PowerPoint file's text must fit (40,000
+    characters); reading has its own 90 s in `checks.STALE`. **Accepted gap:** .doc, .ppt, .xls and .xlsx in a
+    shared note aren't read or held (they download, never open in the browser).
