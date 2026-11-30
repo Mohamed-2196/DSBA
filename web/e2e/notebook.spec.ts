@@ -1,9 +1,9 @@
 // The notebook: Sara writes a note with a picture in it, makes the picture smaller from its corner, moves it to the
 // right, and after a reload the text and the picture are where she left them. Notes are switched on for the spec
 // and put back as they were found.
-import type { Page } from '@playwright/test';
+import type { CDPSession, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { api, makeFiles, switchBack, switchOn } from './support';
+import { api, makeFiles, personaContext, switchBack, switchOn } from './support';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -365,5 +365,102 @@ test('a hovering pen shows a dot where it will land, and the pen’s eraser butt
     await expect.poll(radius).toBe(0);
   } finally {
     await api(sara, 'DELETE', `/api/v1/notes/${id}`);
+  }
+});
+
+/** A line written with touches on the screen, through Chrome's own input path (CDP): the browser decides from
+ *  `touch-action` whether it pans the page, and sends `pointercancel` when it does, as it does for an S Pen. */
+async function touchLine(cdp: CDPSession, from: { x: number; y: number }, dx: number, dy: number): Promise<void> {
+  const at = (i: number) => [{ x: from.x + (dx * i) / 12, y: from.y + (dy * i) / 12 + (i % 2) * 5 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  for (let i = 1; i <= 12; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) });
+    await new Promise((r) => setTimeout(r, 16));
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+test('an S Pen on a tablet writes every line, before and after the tablet remembers a stylus (COM-373)', async ({
+  browser,
+  run,
+}, testInfo) => {
+  // A Galaxy Tab in landscape. Chrome on Android sends the S Pen down the touch path, so touch-action applies to it:
+  // here the screen's touches are reported as a pen (pointerType 'pen') while Chrome handles them as it would the pen.
+  const ctx = await personaContext(browser, 'sara', { mobile: true });
+  await ctx.addInitScript(() => {
+    const own = Object.getOwnPropertyDescriptor(PointerEvent.prototype, 'pointerType')?.get;
+    if (!own) throw new Error('PointerEvent.prototype.pointerType has no getter, so the pen cannot be simulated');
+    Object.defineProperty(PointerEvent.prototype, 'pointerType', {
+      configurable: true,
+      get(this: PointerEvent): string {
+        const type = own.call(this) as string;
+        return type === 'touch' && (window as Window & { touchIsPen?: boolean }).touchIsPen ? 'pen' : type;
+      },
+    });
+  });
+  const page = await ctx.newPage();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const cdp = await ctx.newCDPSession(page);
+  const penTouches = (on: boolean) =>
+    page.evaluate((v) => ((window as Window & { touchIsPen?: boolean }).touchIsPen = v), on);
+  await page.goto('/notes');
+  await page.locator('[data-hub="note-new"]').click();
+  await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
+  const id = new URL(page.url()).pathname.split('/').pop() ?? '';
+  const ink = async () => (await api<InkSheetOut>(page, 'GET', `/api/v1/notes/${id}/ink/1000`)).body.strokes.length;
+  const finger = page.getByRole('button', { name: 'Draw with finger' });
+  const scroller = page.locator('.nb-scroller').first();
+  try {
+    await page.locator('[data-hub="note-text"]').click();
+    await page.keyboard.type(`Written with an S Pen [e2e ${run.tag}]`);
+    await expect(page.locator('[data-hub="note-status"]')).toContainText('Saved in');
+    const text = await page.locator('[data-hub="note-text"]').boundingBox();
+    if (!text) throw new Error('The note has no text box');
+    const x = text.x + 40;
+    const below = text.y + text.height + 60;
+    // The founder's way: the Pen picked, with "Draw with finger" on, as on a tablet that has never seen a stylus.
+    await page.getByRole('button', { name: 'Pen', exact: true }).click();
+    await expect(finger).toHaveAttribute('aria-pressed', 'true');
+    await penTouches(true);
+
+    // The first line turns "Draw with finger" off; the second and third still write.
+    await touchLine(cdp, { x, y: below }, 320, -4);
+    await expect.poll(ink).toBe(1);
+    await expect(finger).toHaveAttribute('aria-pressed', 'false');
+    await touchLine(cdp, { x, y: below + 50 }, 320, 4);
+    await expect.poll(ink).toBe(2);
+    await touchLine(cdp, { x, y: below + 100 }, 280, -30); // a slanting line, as a word written uphill
+    await expect.poll(ink).toBe(3);
+    await page.screenshot({ path: testInfo.outputPath('pen-three-lines.png') });
+
+    // Over the typed text with the Type tool: the pen picks itself and writes.
+    await page.getByRole('button', { name: 'Type', exact: true }).click();
+    await touchLine(cdp, { x, y: text.y + text.height / 2 }, 200, 0);
+    await expect.poll(ink).toBe(4);
+
+    // A finger scrolls the page and draws nothing.
+    await penTouches(false);
+    const top = await scroller.evaluate((el) => el.scrollTop);
+    await touchLine(cdp, { x: x + 100, y: 700 }, 0, -300);
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(top + 50);
+    await page.waitForTimeout(400);
+    expect(await ink()).toBe(4);
+
+    // Back on the page another day: the tablet remembers a stylus, so the finger scrolls from the start, and the pen
+    // still writes every line (the founder's tablet is in this state).
+    await page.reload();
+    await expect(page.locator('[data-hub="note-text"]')).toContainText('Written with an S Pen');
+    await page.getByRole('button', { name: 'Pen', exact: true }).click();
+    await expect(finger).toHaveAttribute('aria-pressed', 'false');
+    await penTouches(true);
+    const text2 = await page.locator('[data-hub="note-text"]').boundingBox();
+    if (!text2) throw new Error('The note has no text box');
+    await touchLine(cdp, { x: text2.x + 40, y: text2.y + text2.height + 220 }, 320, 0);
+    await expect.poll(ink).toBe(5);
+    await touchLine(cdp, { x: text2.x + 40, y: text2.y + text2.height + 270 }, 320, 0);
+    await expect.poll(ink).toBe(6);
+  } finally {
+    await api(page, 'DELETE', `/api/v1/notes/${id}`);
+    await ctx.close();
   }
 });
