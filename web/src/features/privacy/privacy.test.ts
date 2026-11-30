@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { shownSections, type ServicesQuery } from './privacy';
 
-const ON = { nooraAnswers: true, forumCheck: false, aiApps: true };
-const ALL = { nooraAnswers: true, forumCheck: true, aiApps: true };
-const NONE = { nooraAnswers: false, forumCheck: false, aiApps: false };
+const ON = { nooraAnswers: true, forumCheck: false, notesCheck: true, libraryCheck: false, aiApps: true };
+const ALL = { nooraAnswers: true, forumCheck: true, notesCheck: true, libraryCheck: true, aiApps: true };
+const NONE = { nooraAnswers: false, forumCheck: false, notesCheck: false, libraryCheck: false, aiApps: false };
 const q = (over: Partial<ServicesQuery> = {}): ServicesQuery => ({
   data: undefined,
   isError: false,

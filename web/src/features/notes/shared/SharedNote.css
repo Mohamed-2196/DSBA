@@ -115,6 +115,9 @@
   color: var(--ink);
   font-size: var(--fs-14);
 }
+.shn-hidden--waiting {
+  background: var(--surface-2);
+}
 .shn-foot {
   max-width: 70ch;
   margin: 0;

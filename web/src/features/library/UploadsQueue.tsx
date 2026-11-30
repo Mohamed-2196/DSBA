@@ -1,5 +1,6 @@
 // Moderators: uploads waiting for review (GET /library/items?status=pending), oldest first, each with a
-// preview, a download, Edit details, Publish and Reject (with a note the uploader sees).
+// preview, a download, Edit details, Publish and Reject (with a note the uploader sees), and what the Hub's automatic
+// check found in it, while library.auto-check is on.
 // Rendered in the Uploads section of features/manage/ManagePage.
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -23,7 +24,7 @@ import { downloadHref, itemPath, openLinkHref, useFileLink, useLibraryList } fro
 import { EditItemDialog } from './components/EditItemDialog';
 import { FileThumb } from './components/FileThumb';
 import { ReviewActions } from './components/ReviewActions';
-import { linkPlace } from './display';
+import { checkLine, linkPlace } from './display';
 import { examLabel } from '../../lib/exams';
 import { formatOf, kindLabel, previewKind } from './kinds';
 import type { LibraryItem } from './types';
@@ -41,6 +42,19 @@ function QueueThumb({ item }: { item: LibraryItem }) {
     <Link to={itemPath(item)} className="lib-queue__picture-link" tabIndex={-1} aria-hidden="true">
       <img className="lib-queue__picture" src={src} alt="" referrerPolicy="no-referrer" />
     </Link>
+  );
+}
+
+/** What the Hub's automatic check found (library.auto-check): a tag, and Claude's reason. */
+function CheckNote({ check }: { check: NonNullable<LibraryItem['check']> }) {
+  const line = checkLine(check);
+  return (
+    <p className="lib-queue__check" data-hub="upload-check" data-state={check.state}>
+      <Badge tone={line.tone} size="sm">
+        {line.tag}
+      </Badge>
+      <span>{line.text}</span>
+    </p>
   );
 }
 
@@ -87,6 +101,7 @@ function QueueRow({ item }: { item: LibraryItem }) {
           {item.authorName ? <> · credited to {item.authorName}</> : null}
         </p>
         {item.description ? <p className="lib-queue__desc">{item.description}</p> : null}
+        {item.check ? <CheckNote check={item.check} /> : null}
         <div className="lib-queue__links">
           <Button size="sm" variant="ghost" leadingIcon={<Icon glyph={glyph.eye} />} to={itemPath(item)}>
             Preview

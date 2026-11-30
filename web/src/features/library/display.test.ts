@@ -4,6 +4,7 @@ import {
   addedAt,
   askAboutHref,
   cardMeta,
+  checkLine,
   downloadsLabel,
   examTitle,
   hasExamTitle,
@@ -53,6 +54,7 @@ function item(patch: Partial<LibraryItem> = {}): LibraryItem {
     match: null,
     coverUrl: null,
     workedAnswers: false,
+    check: null,
     ...patch,
   };
 }
@@ -205,5 +207,20 @@ describe('matches inside files', () => {
   it('reads ?page= as a page number or nothing', () => {
     expect(pageParam('3')).toBe(3);
     expect(['0', '-1', '2.5', 'x', '', null].map(pageParam)).toEqual([null, null, null, null, null, null]);
+  });
+});
+
+describe('checkLine', () => {
+  it('names what the check found, and says why it could not check', () => {
+    expect(checkLine({ state: 'checking', label: null, reason: null }).tag).toBe('Being checked');
+    expect(checkLine({ state: 'clear', label: null, reason: 'Nothing against the rules.' }).tone).toBe('neutral');
+    const flagged = checkLine({ state: 'flagged', label: 'answers to a live exam', reason: 'Answers for tomorrow.' });
+    expect(flagged).toEqual({ tag: 'Flagged: answers to a live exam', tone: 'alert', text: 'Answers for tomorrow.' });
+    const unchecked = checkLine({ state: 'unchecked', label: null, reason: 'Claude isn’t given .xlsx files.' });
+    expect([unchecked.tag, unchecked.tone, unchecked.text]).toEqual([
+      'Not checked',
+      'warning',
+      'Claude isn’t given .xlsx files.',
+    ]);
   });
 });

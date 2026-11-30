@@ -61,6 +61,7 @@ function file(id: string, kind: LibraryItem['kind'], zone: LibraryItem['zone']):
     match: null,
     coverUrl: null,
     workedAnswers: false,
+    check: null,
   };
 }
 

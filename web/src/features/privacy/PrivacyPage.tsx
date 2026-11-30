@@ -210,6 +210,18 @@ export default function PrivacyPage() {
               It sees only the text or picture, never your name or account.
             </li>
           ) : null}
+          {shown.notesCheck ? (
+            <li>
+              <strong>Anthropic</strong> checks notes shared with a module: their text, handwriting, pictures and files.
+              It sees what the module’s students would see, never your name or account.
+            </li>
+          ) : null}
+          {shown.libraryCheck ? (
+            <li>
+              <strong>Anthropic</strong> checks files uploaded to the library while they wait for a student rep: the
+              file, and the title, description, author and file name it would show with. Never your account.
+            </li>
+          ) : null}
           {shown.aiApps ? (
             <li>
               <strong>AI apps you connect</strong>: if you connect one, the Hub gives it what it asks for on your
@@ -230,7 +242,7 @@ export default function PrivacyPage() {
           marketing, and I don’t send ads.
         </p>
         <p>
-          {shown.nooraAnswers || shown.forumCheck
+          {shown.nooraAnswers || shown.forumCheck || shown.notesCheck || shown.libraryCheck
             ? 'Railway, Google, Apple, Mozilla, Microsoft and Anthropic'
             : 'Railway, Google, Apple, Mozilla and Microsoft'}{' '}
           are US companies, and Railway keeps the Hub in Singapore and {region}. Bahrain’s Personal Data Protection

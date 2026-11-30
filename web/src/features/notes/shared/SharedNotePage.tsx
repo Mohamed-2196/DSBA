@@ -23,7 +23,7 @@ import {
 import { ReportButton } from '../../forum/public';
 import { useModerateShared, useSharedNote, useUnshare } from './api';
 import { SharedNoteView } from './SharedNoteView';
-import { sharedByLine } from './words';
+import { checkNotice, sharedByLine } from './words';
 import './SharedNote.css';
 
 const REASON_MAX = 500;
@@ -180,6 +180,8 @@ export default function SharedNotePage() {
   }
   const copy = q.data;
   const updated = copy.updatedAt !== copy.sharedAt;
+  const notice = checkNotice(copy);
+  const byCheck = copy.hidden && copy.check === 'held';
   return (
     <Page className="shn-page" data-hub="shared-note-page">
       <Link to={`/modules/${encodeURIComponent(copy.moduleId)}`} className="shn-back">
@@ -214,12 +216,22 @@ export default function SharedNotePage() {
           {copy.canModerate ? <Moderation copy={copy} /> : null}
         </div>
       </header>
-      {copy.hidden ? (
+      {copy.hidden && !byCheck ? (
         <p className="shn-hidden" role="status">
           <Icon glyph={glyph.eyeOff} />
           {copy.mine
             ? 'A student rep hid this note from the module. Only you and the reps can see it.'
             : 'Hidden from the module. Only its writer and the reps can see it.'}
+        </p>
+      ) : null}
+      {notice ? (
+        <p
+          className={notice.tone === 'hidden' ? 'shn-hidden' : 'shn-hidden shn-hidden--waiting'}
+          role="status"
+          data-hub="shared-note-check"
+        >
+          <Icon glyph={notice.tone === 'hidden' ? glyph.eyeOff : glyph.clock} />
+          {notice.text}
         </p>
       ) : null}
       <SharedNoteView copy={copy} />

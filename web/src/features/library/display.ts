@@ -1,5 +1,5 @@
 // Display strings for library items (sentence case, short).
-import type { ModuleSummary } from '../../api/types';
+import type { ModuleSummary, UploadCheck } from '../../api/types';
 import { formatSize } from '../../api/uploads';
 import { hostOf } from '../../lib/share';
 import { timeAgo } from '../../ui';
@@ -144,4 +144,27 @@ export function matchLine(item: Pick<LibraryItem, 'match'>): string | null {
 export function pageParam(value: string | null): number | null {
   const n = Number(value);
   return Number.isInteger(n) && n >= 1 && n <= 10_000 ? n : null;
+}
+
+/** What the Hub's automatic check found in an upload waiting for review, for the review queue: a tag and a line.
+ *  The check never publishes or rejects: the rep decides either way. */
+export function checkLine(check: UploadCheck): { tag: string; tone: 'neutral' | 'alert' | 'warning'; text: string } {
+  switch (check.state) {
+    case 'checking':
+      return { tag: 'Being checked', tone: 'neutral', text: 'Claude is reading it now.' };
+    case 'clear':
+      return { tag: 'Check: nothing found', tone: 'neutral', text: 'Claude found nothing against the rules.' };
+    case 'flagged':
+      return {
+        tag: `Flagged: ${check.label ?? 'something against the rules'}`,
+        tone: 'alert',
+        text: check.reason ?? 'Look at it before you publish.',
+      };
+    default:
+      return {
+        tag: 'Not checked',
+        tone: 'warning',
+        text: check.reason ?? 'The check couldn’t read it. Look at it yourself.',
+      };
+  }
 }
