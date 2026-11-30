@@ -169,22 +169,22 @@ class CheckVerdict(enum.StrEnum):
 
 
 class ContentCheck(Base):
-    """Claude's check of one forum picture, thread or reply (app/services/forum/checks.py), queued when the picture
-    is uploaded or the post is written or edited, and run straight after. One row per target: an edit queues it
-    again. What Claude answered (the category and its short reason) is kept for the moderators; the text and the
-    picture never are."""
+    """Claude's check of one forum picture, thread or reply, a note shared with a module or a student's library upload
+    (app/services/forum/checks.py), queued when it is uploaded, written, shared or edited, and run straight after. One
+    row per target: an edit queues it again. What Claude answered (the category and its short reason) is kept for the
+    moderators; the text and the picture never are."""
 
     __tablename__ = "content_checks"
     __table_args__ = (
         Index("uq_content_checks_target", "target_type", "target_id", unique=True),
         Index("ix_content_checks_status_queued", "status", "queued_at"),
-        check_in("target_type", ["image", "thread", "reply"]),
+        check_in("target_type", ["image", "thread", "reply", "shared_note", "library_item"]),
         check_in("status", [s.value for s in CheckStatus]),
         check_in("verdict", [v.value for v in CheckVerdict]),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    target_type: Mapped[str] = mapped_column(String(10))  # image (an upload), thread or reply
+    target_type: Mapped[str] = mapped_column(String(20))  # checks.Target: image (an upload), thread, reply, …
     target_id: Mapped[uuid.UUID]
     status: Mapped[str] = mapped_column(String(10), default=CheckStatus.queued.value)
     verdict: Mapped[str | None] = mapped_column(String(10))

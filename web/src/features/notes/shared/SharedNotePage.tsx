@@ -8,7 +8,6 @@ import { errorMessage, isApiError } from '../../../api/errors';
 import type { SharedNote } from '../../../api/types';
 import { useDocumentTitle, useToast } from '../../../state';
 import {
-  Badge,
   Button,
   ConfirmDialog,
   EmptyState,
@@ -20,19 +19,30 @@ import {
   glyph,
   timeAgo,
 } from '../../../ui';
-import { ReportButton } from '../../forum/public';
+import { useAuth } from '../../../auth';
+import { HiddenBadge, ReportButton } from '../../forum/public';
 import { useModerateShared, useSharedNote, useUnshare } from './api';
 import { SharedNoteView } from './SharedNoteView';
-import { sharedByLine } from './words';
+import { checkNotice, sharedByLine } from './words';
 import './SharedNote.css';
 
 const REASON_MAX = 500;
+
+const REPORTS = '/manage?tab=reports';
 
 function Moderation({ copy }: { copy: SharedNote }) {
   const [hiding, setHiding] = useState(false);
   const [reason, setReason] = useState('');
   const moderate = useModerateShared(copy.id);
   const { push } = useToast();
+  if (copy.hidden && copy.check === 'held') {
+    // the check hid it: the rep decides in Reports, where its finding and both choices are
+    return (
+      <Button size="sm" variant="primary" to={REPORTS} data-hub="shared-note-decide">
+        Decide in Reports
+      </Button>
+    );
+  }
   if (copy.hidden) {
     return (
       <Button
@@ -47,7 +57,7 @@ function Moderation({ copy }: { copy: SharedNote }) {
         }
         data-hub="shared-note-show"
       >
-        Show again
+        Show to the module
       </Button>
     );
   }
@@ -144,6 +154,7 @@ function WriterActions({ copy }: { copy: SharedNote }) {
 }
 
 export default function SharedNotePage() {
+  const { featureOn } = useAuth();
   const { shareId = '' } = useParams();
   const q = useSharedNote(shareId);
   useDocumentTitle(q.data ? q.data.title || 'Shared note' : 'Shared note');
@@ -180,6 +191,8 @@ export default function SharedNotePage() {
   }
   const copy = q.data;
   const updated = copy.updatedAt !== copy.sharedAt;
+  const notice = checkNotice(copy);
+  const byCheck = copy.hidden && copy.check === 'held';
   return (
     <Page className="shn-page" data-hub="shared-note-page">
       <Link to={`/modules/${encodeURIComponent(copy.moduleId)}`} className="shn-back">
@@ -203,18 +216,14 @@ export default function SharedNotePage() {
               </span>
             </>
           ) : null}
-          {copy.hidden ? (
-            <Badge tone="alert" size="sm">
-              Hidden
-            </Badge>
-          ) : null}
+          {copy.hidden ? <HiddenBadge held={byCheck} size="sm" /> : null}
         </p>
         <div className="shn-head__actions">
           {copy.mine ? <WriterActions copy={copy} /> : <ReportButton targetType="shared_note" targetId={copy.id} />}
           {copy.canModerate ? <Moderation copy={copy} /> : null}
         </div>
       </header>
-      {copy.hidden ? (
+      {copy.hidden && !byCheck ? (
         <p className="shn-hidden" role="status">
           <Icon glyph={glyph.eyeOff} />
           {copy.mine
@@ -222,10 +231,24 @@ export default function SharedNotePage() {
             : 'Hidden from the module. Only its writer and the reps can see it.'}
         </p>
       ) : null}
+      {notice ? (
+        <div className="shn-hidden shn-hidden--waiting" role="status" data-hub="shared-note-check">
+          <Icon glyph={glyph.clock} />
+          <div className="shn-hidden__text">
+            <p>{notice.text}</p>
+            {copy.canModerate && copy.checkNote ? (
+              <p>
+                The check found: <span dir="auto">{copy.checkNote}</span> <Link to={REPORTS}>Decide in Reports</Link>
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       <SharedNoteView copy={copy} />
       <p className="shn-foot">
-        A copy shared by a student, as it was when they shared it. It isn’t checked by the reps first: if something’s
-        wrong, report it.
+        {featureOn('notes.auto-check')
+          ? 'A copy shared by a student, as it was when they shared it. Reps don’t read it before it’s up, but the Hub’s automatic check does. If something’s wrong, report it.'
+          : 'A copy shared by a student, as it was when they shared it. It isn’t checked by the reps first: if something’s wrong, report it.'}
       </p>
     </Page>
   );

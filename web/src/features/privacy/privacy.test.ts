@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { shownSections, type ServicesQuery } from './privacy';
+import { checkedSurfaces, listed, shownSections, type ServicesQuery } from './privacy';
 
-const ON = { nooraAnswers: true, forumCheck: false, aiApps: true };
-const ALL = { nooraAnswers: true, forumCheck: true, aiApps: true };
-const NONE = { nooraAnswers: false, forumCheck: false, aiApps: false };
+const ON = { nooraAnswers: true, forumCheck: false, notesCheck: true, libraryCheck: false, aiApps: true };
+const ALL = { nooraAnswers: true, forumCheck: true, notesCheck: true, libraryCheck: true, aiApps: true };
+const NONE = { nooraAnswers: false, forumCheck: false, notesCheck: false, libraryCheck: false, aiApps: false };
 const q = (over: Partial<ServicesQuery> = {}): ServicesQuery => ({
   data: undefined,
   isError: false,
@@ -32,5 +32,17 @@ describe('shownSections', () => {
   it('shows all of them while offline, with or without an older answer', () => {
     expect(shownSections(q({ fetchStatus: 'paused' }), false)).toEqual({ ...ALL, analytics: false });
     expect(shownSections(q({ data: NONE, fetchStatus: 'paused' }), false)).toEqual({ ...ALL, analytics: false });
+  });
+});
+
+describe('checkedSurfaces', () => {
+  it('names each surface the check reads, in one line', () => {
+    const all = checkedSurfaces({ forumCheck: true, notesCheck: true, libraryCheck: true });
+    expect(all).toHaveLength(3);
+    expect(listed(all)).toMatch(/^forum posts and pictures, notes shared with a module .* and files uploaded/);
+    expect(checkedSurfaces({ forumCheck: false, notesCheck: true, libraryCheck: false })).toEqual([
+      'notes shared with a module (their text, handwriting, pictures and files)',
+    ]);
+    expect(checkedSurfaces({ forumCheck: false, notesCheck: false, libraryCheck: false })).toEqual([]);
   });
 });

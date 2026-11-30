@@ -133,6 +133,8 @@ OFF_AT_FIRST = (
     "mcp",
     "forum.auto-check",
     "notes.lesson",
+    "notes.auto-check",
+    "library.auto-check",
 )
 
 # Features that live inside another one, whose routes need it on too.

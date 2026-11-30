@@ -6,15 +6,18 @@ import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useMediaQuery } from '../../../state';
 import { cx, type MenuItem, glyph, Icon } from '../../../ui';
-import { useFileHref } from '../files';
+import { useFileHref, useHeldUploads } from '../files';
+import { HeldPicture } from '../pictures/HeldPicture';
 import { DetailsDialog } from '../pictures/DetailsDialog';
 import { usePictureSpace } from '../pictures/space';
 import { LINE, TEXT_WIDTH } from '../surface/layout';
@@ -85,11 +88,13 @@ function Shown({
   onBroken: () => void;
 }) {
   const fileHref = useFileHref();
+  const held = useHeldUploads();
   const t = turned(p.rotate);
   const keptW = t ? height : width;
   const keptH = t ? width : height;
   const iw = keptW / crop.w;
   const ih = keptH / crop.h;
+  if (held.has(p.upload)) return <HeldPicture style={{ width, height }} />;
   return (
     <div className="nb-picture__frame" style={{ width, height }}>
       <div
@@ -110,6 +115,21 @@ function Shown({
   );
 }
 
+/** The width of the column a picture sits in, on screen (null until it is measured). */
+function useColumnWidth(ref: RefObject<HTMLElement>): number | null {
+  const [w, setW] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => setW(el.clientWidth || null);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w;
+}
+
 export function PictureView({ node, updateAttributes, deleteNode, editor, selected, getPos }: ReactNodeViewProps) {
   const fileHref = useFileHref();
   const p = pictureAttrs(node.attrs);
@@ -128,13 +148,20 @@ export function PictureView({ node, updateAttributes, deleteNode, editor, select
   const space = usePictureSpace();
   const narrow = useMediaQuery('(max-width: 699px)');
 
-  const width = (size?.width ?? p.width) * TEXT_WIDTH;
+  // The Text view can be narrower than the page: a picture wider than the column is shown smaller to fit it (`fit`),
+  // keeping its shape; its size on the page stays as it is.
+  const spaceRef = useRef<HTMLDivElement>(null);
+  const room = useColumnWidth(spaceRef);
+  const column = Math.min(room ?? TEXT_WIDTH, TEXT_WIDTH);
+  const full = (size?.width ?? p.width) * TEXT_WIDTH;
+  const fit = full > column ? column / full : 1;
+  const width = full * fit;
   const x = size?.x ?? p.x;
   const cropping = crop !== null;
   // While cropping, the whole picture shows (turned), with the part kept marked on it.
   const ratio = cropping ? shownRatio(p, FULL) : shownRatio(p);
   const height = width / ratio;
-  const left = x * (TEXT_WIDTH - width);
+  const left = x * Math.max(0, column - width);
   const lines = Math.max(1, Math.ceil((height + 2 * PAD) / LINE));
 
   const across = useCallback(
@@ -188,7 +215,7 @@ export function PictureView({ node, updateAttributes, deleteNode, editor, select
 
   const zoomOf = () => {
     const el = frame.current;
-    return el && el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
+    return (el && el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1) * fit;
   };
 
   const onCorner = (corner: Corner) => (e: ReactPointerEvent<HTMLElement>) => {
@@ -271,7 +298,7 @@ export function PictureView({ node, updateAttributes, deleteNode, editor, select
       className={cx('nb-picture', selected && 'is-selected', cropping && 'is-cropping', move && 'is-moving')}
       data-hub="note-picture"
     >
-      <div className="nb-picture__space" style={{ height: lines * LINE }}>
+      <div ref={spaceRef} className="nb-picture__space" style={{ height: lines * LINE }}>
         <div className="nb-picture__box" style={boxStyle} contentEditable={false}>
           {broken ? (
             <div className="nb-picture__broken" style={{ height }}>

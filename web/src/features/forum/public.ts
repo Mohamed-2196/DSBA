@@ -29,6 +29,7 @@ export { ModuleThreads } from './ModuleThreads';
 export { PaperThreads } from './PaperThreads';
 export { useHotThreads, useModuleAnsweredThreads, useModuleLatestThreads, useQuestionThreads } from './api';
 export { ReportButton } from './ReportButton';
+export { HiddenBadge } from './components/ThreadBits';
 export { useReport } from './useReport';
 export { ReportsQueue } from './ReportsQueue';
 export { useStartsThreads } from './lib/posting';

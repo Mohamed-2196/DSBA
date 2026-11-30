@@ -195,6 +195,8 @@ const ACTIONS: Record<string, Describe> = {
   'topic.remove': (d) => `took the time stamp${quoted(d.title)} off${quoted(d.lesson) || ' a lesson'}`,
   'shared_note.hide': (d) => `hid the shared note${quoted(d.title)} from its module`,
   'shared_note.show': (d) => `showed the shared note${quoted(d.title)} in its module again`,
+  'shared_note.auto_hide': (d) =>
+    `hid the shared note${quoted(d.title)} from its module for a moderator: the automatic check flagged it`,
   'module.create': (d) => `added the module${quoted(d.title)}`,
   'module.update': (d) => `edited the module${quoted(d.title)}`,
   'module.delete': (d) => `removed the module${quoted(d.title)}`,

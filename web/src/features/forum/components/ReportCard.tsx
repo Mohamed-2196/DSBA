@@ -6,7 +6,8 @@ import { Link } from 'react-router-dom';
 import type { ReportOut } from '../../../api/types';
 import { Badge, Button, timeAgo, glyph, Icon, type Glyph } from '../../../ui';
 import { authorName } from '../lib/authors';
-import { hubDecision } from '../lib/hubReports';
+import { heldByCheck, hubDecision } from '../lib/hubReports';
+import { HiddenBadge } from './ThreadBits';
 import { mediaSrc, safeLink } from '../lib/links';
 import { reasonLabel } from '../lib/reports';
 import type { QueueTargetType, ReportTargetStatus } from '../types';
@@ -115,14 +116,26 @@ export function ReportCard({
           </p>
         ) : null}
         <div className="forum-reports__meta">
-          <Badge
-            tone={report.reason === 'harassment' || report.reason === 'hub_flagged' ? 'alert' : 'neutral'}
-            size="sm"
-            icon={<Icon glyph={glyph.flag} />}
-          >
-            {reasonLabel(report.reason)}
-          </Badge>
-          {now ? (
+          {report.reason === 'hub_flagged' ? (
+            <Badge tone="alert" size="sm" icon={<Icon glyph={glyph.warning} />} className="forum-reports__flag">
+              {reasonLabel(report.reason)}
+            </Badge>
+          ) : report.reason === 'hub_unchecked' ? (
+            <Badge tone="outline" size="sm">
+              {reasonLabel(report.reason)}
+            </Badge>
+          ) : (
+            <Badge
+              tone={report.reason === 'harassment' ? 'alert' : 'neutral'}
+              size="sm"
+              icon={<Icon glyph={glyph.flag} />}
+            >
+              {reasonLabel(report.reason)}
+            </Badge>
+          )}
+          {heldByCheck(report) ? (
+            <HiddenBadge held size="sm" />
+          ) : now ? (
             <Badge tone={now.tone} size="sm">
               {now.label}
             </Badge>
@@ -159,13 +172,17 @@ export function ReportCard({
         <div className="forum-reports__actions">
           <Button
             size="sm"
-            variant="primary"
-            leadingIcon={<Icon glyph={glyph.success} />}
+            variant={hub?.primary === 'dismiss' ? 'ghost' : 'primary'}
+            leadingIcon={<Icon glyph={hub ? glyph.eyeOff : glyph.success} />}
             onClick={() => onDecide(report, 'resolved')}
           >
             {hub ? hub.resolve.label : 'Resolve'}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => onDecide(report, 'dismissed')}>
+          <Button
+            size="sm"
+            variant={hub?.primary === 'dismiss' ? 'primary' : 'ghost'}
+            onClick={() => onDecide(report, 'dismissed')}
+          >
             {hub ? hub.dismiss.label : 'Dismiss'}
           </Button>
         </div>

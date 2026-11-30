@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Path, Query, Request, Response, status
+from fastapi import BackgroundTasks, Depends, Path, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from app.core.access import Box, Feature
@@ -50,8 +50,9 @@ from app.schemas.library import (
     Zone,
 )
 from app.schemas.modules import ChapterId, StudyTopicId
+from app.services import check_targets, paper_tagging, past_questions, question_marks
 from app.services import library as svc
-from app.services import paper_tagging, past_questions, question_marks
+from app.services.forum import checks
 from app.services.search import text_query, words
 
 router = router_for("library", needs_feature(Feature.library))
@@ -135,13 +136,24 @@ def get_item(
     status_code=status.HTTP_201_CREATED,
     dependencies=[needs_feature(Feature.library_uploads)],
 )
-def create_item(body: LibraryItemCreate, request: Request, user: Uploader, db: DB) -> LibraryItem:
-    """Turn a completed upload into a library item: pending for students, published for library managers.
+def create_item(
+    body: LibraryItemCreate,
+    request: Request,
+    user: Uploader,
+    db: DB,
+    background: BackgroundTasks,
+    run_checks: Annotated[checks.Runner, Depends(checks.runner)],
+) -> LibraryItem:
+    """Turn a completed upload into a library item: pending for students, published for library managers. With
+    library.auto-check on, Claude reads a pending one straight after this response, for the reviewers.
 
     Errors: not_uploaded (409), already_used (409), too_many_pending (409: the student already has 10 files waiting
     for review), invalid_input (422: an unknown module), feature_off (404: library uploads are switched off)."""
     item = svc.create_from_upload(db, user, body, client_ip(request))
+    queued = check_targets.queue_library_item(db, item)
     db.commit()
+    if queued:
+        background.add_task(run_checks)
     return svc.one_out(db, item, user)
 
 
@@ -155,11 +167,22 @@ def create_link(body: LibraryLinkCreate, request: Request, user: LibraryManager,
 
 
 @router.patch("/library/items/{item_id}", response_model=LibraryItem)
-def update_item(item_id: UUID, body: LibraryItemUpdate, request: Request, user: ActiveUser, db: DB) -> LibraryItem:
-    """The uploader while the item is pending; library managers always."""
+def update_item(
+    item_id: UUID,
+    body: LibraryItemUpdate,
+    request: Request,
+    user: ActiveUser,
+    db: DB,
+    background: BackgroundTasks,
+    run_checks: Annotated[checks.Runner, Depends(checks.runner)],
+) -> LibraryItem:
+    """The uploader while the item is pending; library managers always. A pending item that changed is checked
+    again (library.auto-check)."""
     item = svc.get_visible(db, item_id, user)
-    svc.apply_update(db, user, item, body, client_ip(request))
+    queued = svc.apply_update(db, user, item, body, client_ip(request)) and check_targets.queue_library_item(db, item)
     db.commit()
+    if queued:
+        background.add_task(run_checks)
     return svc.one_out(db, item, user)
 
 

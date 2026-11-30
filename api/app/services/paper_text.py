@@ -37,7 +37,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from types import FrameType
 from typing import Any
@@ -53,7 +53,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.core.text import snippet
 from app.core.time import utcnow
 from app.models import ItemSource, ItemStatus, LibraryItem, LibraryText, TextStatus
-from app.services import report_answers
+from app.services import report_answers, text_extract
 from app.services.storage import Storage
 
 log = logging.getLogger("dsba.texts")
@@ -61,7 +61,7 @@ log = logging.getLogger("dsba.texts")
 FORMATS = ("pdf", "docx")  # the files that have text to read (by extension)
 MAX_FILE_BYTES = 60 * 1024 * 1024
 TIME_LIMIT = 60  # seconds the reader may take over one file
-MEMORY_LIMIT = 1024 * 1024 * 1024  # bytes of address space for the reader (Linux; macOS ignores it)
+MEMORY_LIMIT = text_extract.MEMORY_LIMIT  # the reader caps its own address space (Linux; macOS ignores it)
 STALE = timedelta(minutes=15)
 PAGE_BREAK = "\f"
 COVER_TYPE = "image/webp"
@@ -78,15 +78,6 @@ def text_format(file_name: str | None) -> str | None:
     """'pdf' or 'docx' for a file with text to read, by its name's extension."""
     stem, dot, ext = (file_name or "").rpartition(".")
     return ext.lower() if dot and stem and ext.lower() in FORMATS else None
-
-
-def _limit_memory() -> None:  # pragma: no cover - runs in the child, before it starts
-    try:
-        import resource
-
-        resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
-    except (ImportError, ValueError, OSError):
-        pass
 
 
 def cover_key(item_id: uuid.UUID) -> str:
@@ -123,14 +114,22 @@ class Reading:
     pages: list[str]
     cover: bytes | None  # WebP; None when it wasn't asked for or the file gives none
     cover_error: str | None = None
+    pictures: list[bytes] = field(default_factory=list)  # JPEG, for the automatic check (text_extract.pictures_of)
+    pictures_total: int | None = None  # how many pages or pictures the file has; None when unknown or not asked
+    pages_total: int | None = None  # a PowerPoint file's slides, all of them (only pages_total of them may be read)
 
 
-def read_file(fmt: str, data: bytes, *, cover: bool = True, time_limit: float = TIME_LIMIT) -> Reading:
-    """The pages of a file and its cover, read in a child process with a time and memory limit and no secrets.
-    Raises ReadError when the reader fails or the text can't be read."""
+def read_file(
+    fmt: str, data: bytes, *, cover: bool = True, pictures: int = 0, time_limit: float = TIME_LIMIT
+) -> Reading:
+    """The pages of a file, its cover and up to `pictures` of its pictures, read in a child process with a time and
+    memory limit and no secrets. `fmt` is one of text_extract.READERS. Raises ReadError when the reader fails or the
+    text can't be read."""
     cmd = [sys.executable, "-m", "app.services.text_extract", fmt]
     if cover:
         cmd.append("--cover")
+    if pictures:
+        cmd.append(f"--pictures={pictures}")
     keep_secrets_from_readers()
     try:
         done = subprocess.run(  # noqa: S603 - fixed argv: this interpreter, our module, a format from FORMATS
@@ -141,7 +140,6 @@ def read_file(fmt: str, data: bytes, *, cover: bool = True, time_limit: float = 
             check=False,
             cwd=_API_ROOT,
             env=_child_env(),
-            preexec_fn=_limit_memory if sys.platform == "linux" else None,
         )
     except subprocess.TimeoutExpired as e:
         raise ReadError(f"took longer than {time_limit:.0f} s") from e
@@ -166,7 +164,24 @@ def read_file(fmt: str, data: bytes, *, cover: bool = True, time_limit: float = 
         except ValueError as e:
             raise ReadError("the reader's cover was unreadable") from e
     reason = out.get("cover_error")
-    return Reading(pages=pages, cover=picture, cover_error=str(reason)[:200] if isinstance(reason, str) else None)
+    found: list[bytes] = []
+    raw_pictures = out.get("pictures") if pictures else None
+    if isinstance(raw_pictures, list):
+        try:
+            found = [base64.b64decode(p, validate=True) for p in raw_pictures if isinstance(p, str)][:pictures]
+        except ValueError as e:
+            raise ReadError("the reader's pictures were unreadable") from e
+    total = out.get("pictures_total") if pictures else None
+    return Reading(
+        pages=pages,
+        cover=picture,
+        cover_error=str(reason)[:200] if isinstance(reason, str) else None,
+        pictures=found,
+        pictures_total=total if isinstance(total, int) and not isinstance(total, bool) else None,
+        pages_total=slides
+        if isinstance(slides := out.get("pages_total"), int) and not isinstance(slides, bool)
+        else None,
+    )
 
 
 def read_pages(fmt: str, data: bytes, *, time_limit: float = TIME_LIMIT) -> list[str]:

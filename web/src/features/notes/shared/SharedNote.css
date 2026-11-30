@@ -91,14 +91,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--sp-4);
+  gap: var(--sp-4) var(--sp-4);
   margin: 0;
   color: var(--ink);
   font-size: var(--fs-14);
 }
-.shn-head__meta .ui-badge {
-  margin-left: var(--sp-8);
-}
+/* a pill that wraps starts its line flush: the row's gap spaces it, not a margin */
 .shn-head__actions {
   display: flex;
   flex-wrap: wrap;
@@ -114,6 +112,17 @@
   background: var(--error-soft);
   color: var(--ink);
   font-size: var(--fs-14);
+}
+.shn-hidden__text {
+  display: grid;
+  gap: var(--sp-4);
+}
+.shn-hidden__text p {
+  max-width: 70ch;
+  margin: 0;
+}
+.shn-hidden--waiting {
+  background: var(--surface-2);
 }
 .shn-foot {
   max-width: 70ch;

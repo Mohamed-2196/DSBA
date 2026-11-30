@@ -17,6 +17,9 @@
 - Moderation as for other students' content: anyone may report it (reports.py), and people with library.manage hide
   it (the writer is told) or show it again, both audited. A hidden copy, or one of a hidden module, is 404 to everyone
   but its writer (hidden copies only) and moderators.
+- With notes.auto-check on, Claude checks each copy as it is shared or updated (services/check_targets.py): its
+  pictures, and the files it reads as pages (PDF, Word, PowerPoint), are held from readers until then
+  (`check_state`), and what it flags is hidden and reported.
 Services leave the commit to the handler."""
 
 from __future__ import annotations
@@ -43,7 +46,7 @@ from app.schemas.notes import (
     ShareRequest,
 )
 from app.schemas.notes import SharedNote as SharedNoteOut
-from app.services import access, notes
+from app.services import access, check_targets, notes
 from app.services.accounts import public_user
 from app.services.audit import record
 from app.services.notify import notify
@@ -100,6 +103,7 @@ def _authors(db: Session, shares: list[SharedNote]) -> dict[uuid.UUID, User]:
 
 
 def _summary(share: SharedNote, viewer: User | None, authors: dict[uuid.UUID, User]) -> dict[str, Any]:
+    mine = viewer is not None and share.user_id == viewer.id
     return {
         "id": share.id,
         "module_id": share.module_id,
@@ -107,8 +111,9 @@ def _summary(share: SharedNote, viewer: User | None, authors: dict[uuid.UUID, Us
         "excerpt": _excerpt(share.text),
         "author": public_user(authors.get(share.user_id)) if share.credited else None,
         "credited": share.credited,
-        "mine": viewer is not None and share.user_id == viewer.id,
+        "mine": mine,
         "hidden": share.hidden,
+        "pictures_held": share.check_state is not None and not mine and not can_moderate(viewer),
         "shared_at": share.shared_at,
         "updated_at": share.updated_at,
     }
@@ -116,16 +121,20 @@ def _summary(share: SharedNote, viewer: User | None, authors: dict[uuid.UUID, Us
 
 def to_out(db: Session, share: SharedNote, viewer: User | None) -> SharedNoteOut:
     module = db.get(Module, share.module_id)
+    mine = viewer is not None and share.user_id == viewer.id
     return SharedNoteOut.model_validate(
         {
             **_summary(share, viewer, _authors(db, [share])),
             "module_title": module.name if module else "",
-            "note_id": share.note_id if viewer is not None and share.user_id == viewer.id else None,
+            "note_id": share.note_id if mine else None,
             "doc": share.doc,
             "paper": share.paper,
             "sheets": share.sheets,
             "ink": [InkPage.model_validate(page) for page in share.ink],
             "can_moderate": can_moderate(viewer),
+            "check": share.check_state if mine or can_moderate(viewer) else None,
+            "held_uploads": check_targets.held_uploads(db, share) if not mine and not can_moderate(viewer) else [],
+            "check_note": check_targets.hub_note(db, share) if can_moderate(viewer) else None,
         }
     )
 
@@ -165,6 +174,9 @@ def file_url(
     up = db.get(Upload, upload_id) if upload_id in (share.uploads or []) else None
     if up is None or up.user_id != share.user_id or up.purpose != UploadPurpose.note_file:
         raise not_found("This file doesn't exist.")
+    waits = share.check_state is not None and check_targets.held_file(up)
+    if waits and share.user_id != (user.id if user else None) and not can_moderate(user):
+        raise not_found("This is being checked. It shows once the check is done.")
     st = storage or get_storage()
     return st.presigned_get(
         up.storage_key, file_name=up.file_name, content_type=serve_type(up.file_name), inline=not download
@@ -202,10 +214,10 @@ def _count_event(db: Session, user: User) -> None:
     db.add(NoteShareEvent(user_id=user.id, at=utcnow()))
 
 
-def share(db: Session, user: User, note_id: uuid.UUID, body: ShareRequest) -> SharedNote:
+def share(db: Session, user: User, note_id: uuid.UUID, body: ShareRequest) -> tuple[SharedNote, bool]:
     """Shares a copy of the note with its module's students, or copies it again over the copy shared (which keeps
     its place in the list) or the one its writer stopped sharing (back at the top). Either way a copy a moderator hid
-    stays hidden."""
+    stays hidden. -> the copy, and whether the automatic check was queued for it (run it after the response)."""
     note = notes.get_note(db, user, note_id, lock=True)
     if note.module_id is None:
         raise invalid("noteId", "Pick the note's module first: a note is shared with its module's students.")
@@ -250,7 +262,7 @@ def share(db: Session, user: User, note_id: uuid.UUID, body: ShareRequest) -> Sh
             setattr(copy, key, value)
     db.flush()
     notes.release(db, user, before - set(copy.uploads))
-    return copy
+    return copy, check_targets.queue_shared_note(db, copy, user)
 
 
 def unshare(db: Session, user: User, share_id: uuid.UUID) -> None:
@@ -267,6 +279,7 @@ def unshare(db: Session, user: User, share_id: uuid.UUID) -> None:
     shown = set(copy.uploads or [])
     copy.withdrawn_at = utcnow()
     copy.doc, copy.text, copy.ink, copy.uploads = {}, "", [], []
+    copy.check_state = None
     db.flush()
     notes.release(db, user, shown)
 
@@ -287,6 +300,18 @@ def set_hidden(
     copy.hidden = hidden
     copy.hidden_by = user.id if hidden else None
     copy.hidden_at = utcnow() if hidden else None
+    if not hidden:
+        copy.check_state = None  # a rep looked at it: its pictures show too
+    from app.services.forum import checks  # checks -> check_targets -> this module
+
+    checks.close_hub_report(
+        db,
+        "shared_note",
+        copy.id,
+        user,
+        resolved=hidden,
+        note="Hidden from the note's page." if hidden else "Shown to the module from the note's page.",
+    )
     db.flush()
     reason = body.reason if body is not None else ""
     record(

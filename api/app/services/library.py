@@ -24,6 +24,9 @@ from app.core.links import GOOGLE_FILE_HOSTS
 from app.core.text import has_latin, insert_with_unique_slug, short_id, slugify
 from app.core.time import utcnow
 from app.models import (
+    CheckStatus,
+    CheckVerdict,
+    ContentCheck,
     DriveFolder,
     ItemSource,
     ItemStatus,
@@ -51,12 +54,13 @@ from app.schemas.library import (
     PaperSittings,
     Sitting,
     SittingZone,
+    UploadCheck,
     Zone,
 )
 from app.schemas.library import LibraryItem as LibraryItemOut
 from app.schemas.modules import ModuleShelf, ShelfKind
 from app.schemas.notifications import NotificationKind
-from app.services import access, paper_text, ratelimit, report_answers
+from app.services import access, check_targets, paper_text, ratelimit, report_answers
 from app.services.accounts import public_user
 from app.services.content import apply_patch, record
 from app.services.exam_names import SittingKey, newest_sitting_first, sitting_key, sitting_label, sitting_order
@@ -250,6 +254,7 @@ def to_out(
     moderator = manages(user)
     covers = covered(db, [i.id for i in items if i.source == ItemSource.file])
     worked = report_answers.worked(db, [i.id for i in items if i.kind == EXAMINERS_REPORT])
+    checked = check_targets.check_of(db, list(items)) if moderator else {}
     out = []
     for i in items:
         mine = user is not None and i.uploaded_by == user.id
@@ -285,10 +290,24 @@ def to_out(
                     "match": vars(found[i.id]) if found and i.id in found else None,
                     "cover_url": cover_path(i.id) if i.id in covers else None,
                     "worked_answers": i.id in worked,
+                    "check": upload_check(checked[i.id]) if i.id in checked else None,
                 }
             )
         )
     return out
+
+
+def upload_check(row: ContentCheck) -> UploadCheck | None:
+    """A pending upload's automatic check, for the review queue; None when it ended without a verdict."""
+    from app.services.forum.checks import LABELS, for_reps
+
+    if row.status != CheckStatus.done.value:
+        return UploadCheck(state="checking", label=None, reason=None)
+    if row.verdict is None:
+        return None
+    label = LABELS.get(row.category or "other", LABELS["other"]) if row.verdict == CheckVerdict.flagged.value else None
+    reason = for_reps(row.reason) if row.verdict == CheckVerdict.unchecked.value and row.reason else row.reason
+    return UploadCheck(state=row.verdict, label=label, reason=reason)
 
 
 def covered(db: Session, item_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
@@ -779,9 +798,9 @@ EDITABLE = ("title", "kind", "year", "description", "exam_year", "zone", "exam_s
 CLEARABLE = ("year", "description", "exam_year", "zone", "exam_session", "author_name")
 
 
-def apply_update(db: Session, user: User, item: LibraryItem, body: LibraryItemUpdate, ip: str | None) -> None:
+def apply_update(db: Session, user: User, item: LibraryItem, body: LibraryItemUpdate, ip: str | None) -> bool:
     """The uploader while the item waits for review, library managers always. Moving it to another module moves it to
-    that module's year too, unless `year` is sent."""
+    that module's year too, unless `year` is sent. -> whether anything changed."""
     if not can_edit(item, user):
         raise forbidden("You can edit your upload only while it waits for review.")
     sent = body.model_fields_set
@@ -799,6 +818,7 @@ def apply_update(db: Session, user: User, item: LibraryItem, body: LibraryItemUp
         _queue_tagging(db, item, user)  # a paper that becomes a past paper, or moves to another module's chapters
     if changed and item.uploaded_by != user.id:
         record(db, user, "library.edit", "library_item", item.id, item.title, ip, fields=sorted(changed))
+    return bool(changed)
 
 
 def remove(db: Session, user: User, item: LibraryItem, ip: str | None) -> None:

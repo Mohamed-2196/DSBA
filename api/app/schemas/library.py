@@ -48,6 +48,16 @@ class TextMatch(ApiModel):
     page: int | None
 
 
+class UploadCheck(ApiModel):
+    """What the Hub's automatic check found in an upload waiting for review (library.auto-check), for library
+    managers. `state`: checking (Claude is reading it), clear, flagged, or unchecked (it couldn't: `reason` says why).
+    `label`: what was flagged, in words; `reason`: Claude's short reason, or why it couldn't check."""
+
+    state: Literal["checking", "clear", "flagged", "unchecked"]
+    label: str | None
+    reason: str | None
+
+
 class LibraryItem(ApiModel):
     id: UUID
     slug: str
@@ -80,6 +90,7 @@ class LibraryItem(ApiModel):
     # An examiners' report that works through the questions ("Approaching the question"): the sittings table says
     # so where the sitting has no solutions. False for every other file.
     worked_answers: bool
+    check: UploadCheck | None  # library managers only, while it waits for review
 
 
 class LibraryPage(Page[LibraryItem]):

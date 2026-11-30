@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.models import AuditEntry, CheckVerdict, ContentCheck, ForumThread, NooraUsage, PostStatus, Report, Upload, User
+from app.services import check_targets
 from app.services.forum import checks
 from tests.community.helpers import API, new_reply, new_thread, notifications_for, reply_row, thread_row
 
@@ -334,7 +335,8 @@ def test_a_picture_that_couldnt_be_checked_stays_hidden(
     assert (job.verdict, job.reason) == ("unchecked", why)
     [report] = hub_reports(db)
     assert report.reason == "hub_unchecked"
-    assert report.note == f"Couldn't be checked: {why}"
+    assert report.note == checks.for_reps(why)
+    assert report.note.endswith("look at this one yourself.") or "picture" in report.note
     [told] = [n for n in notifications_for(db, student) if n.title == "Your picture is hidden for now"]
     assert "couldn't check a picture you posted" in (told.body or "")
 
@@ -400,7 +402,15 @@ def test_an_animated_picture_is_read_frame_by_frame() -> None:
     out = io.BytesIO()
     frames[0].save(out, "GIF", save_all=True, append_images=frames[1:])
     content = checks.image_content(out.getvalue())
-    assert [b["type"] for b in content] == ["image"] * checks.MAX_FRAMES + ["text"]
+    assert [b["type"] for b in content] == ["image"] * 6 + ["text"]  # every frame: readers see every one
+
+
+def test_an_animated_picture_with_more_frames_than_the_check_reads_waits_for_a_rep() -> None:
+    frames = [Image.new("RGB", (20, 20), (i * 9 % 256, 0, 0)) for i in range(checks.MAX_FRAMES + 1)]
+    out = io.BytesIO()
+    frames[0].save(out, "GIF", save_all=True, append_images=frames[1:])
+    with pytest.raises(checks.CheckError, match="more than"):
+        checks.image_content(out.getvalue())
 
 
 # ── switched off, and moderators ─────────────────────────────────────────────────────────────
@@ -470,6 +480,26 @@ def test_a_clean_thread_stays_up(harness: Harness, client_for: Clients, student:
     assert check_of(db, thread["id"]).verdict == "clear"
 
 
+def test_a_student_who_may_need_help_stays_up_and_a_rep_is_told(
+    harness: Harness, client_for: Clients, student: User, classmate: User, storage: Any, db: Session
+) -> None:
+    """Hiding a student in crisis would silence them: their words stay up, and a rep reads the Hub's report."""
+    harness.stub.answers += [
+        answer("flag", "wellbeing", "The writer says they want to hurt themselves."),
+        answer("flag", "wellbeing", "A picture of a note asking for help."),
+    ]
+    me = client_for(student)
+    thread = new_thread(me, title="Who can I talk to?", body="I keep thinking about hurting myself.")
+    assert thread_row(db, thread["id"]).status == PostStatus.visible
+    assert client_for(classmate).get(f"{API}/forum/threads/{thread['slug']}").status_code == 200
+    url = upload_picture(me, storage)
+    assert upload_of(db, url).check_state == "held"  # a picture still waits for the rep: only words stay up
+    reports = hub_reports(db)
+    assert [(r.target_type, r.reason) for r in reports] == [("thread", "hub_flagged"), ("image", "hub_flagged")]
+    assert reports[0].note == "A student who may need help: the writer says they want to hurt themselves."
+    assert not [n for n in notifications_for(db, student) if "hidden" in n.title]
+
+
 def test_a_flagged_thread_is_hidden_until_a_moderator_looks(
     harness: Harness, client_for: Clients, student: User, classmate: User, moderator: User, db: Session
 ) -> None:
@@ -537,7 +567,7 @@ def test_a_post_that_couldnt_be_checked_stays_up_and_goes_to_reports(
     assert client_for(classmate).get(f"{API}/forum/threads/{thread['slug']}").status_code == 200
     [report] = hub_reports(db)
     assert report.reason == "hub_unchecked"
-    assert report.note == "Couldn't be checked: Claude didn't answer in time."
+    assert report.note == "Claude didn't give an answer, so look at this one yourself."
     assert not any("hidden" in n.title for n in notifications_for(db, student))
     # a rep who finds it against the rules removes it from Reports: it is hidden then
     client_for(moderator).post(f"{API}/admin/reports/{report.id}/resolve", json={"status": "resolved"})
@@ -780,7 +810,10 @@ def test_a_check_cannot_outlast_its_stale_time() -> None:
 
     from pydantic import ValidationError
 
-    assert 3 * timedelta(seconds=checks.MAX_TIMEOUT_SECONDS) < checks.STALE  # three tries of the longest timeout
+    reading = timedelta(seconds=check_targets.NOTE_SECONDS + check_targets.READ_SECONDS)
+    assert reading <= timedelta(seconds=checks.READING_SECONDS)  # a note's files, and one more started at the end
+    # reading, then three tries of the longest timeout
+    assert timedelta(seconds=checks.READING_SECONDS) + 3 * timedelta(seconds=checks.MAX_TIMEOUT_SECONDS) < checks.STALE
     with pytest.raises(ValidationError):
         Settings(forum_check_timeout_seconds=checks.MAX_TIMEOUT_SECONDS + 1)
 
@@ -837,4 +870,4 @@ def test_flagged_note_reads_as_one_sentence(reason: str, note: str) -> None:
 
 def test_unchecked_note_keeps_our_wording() -> None:
     v = checks.Verdict(CheckVerdict.unchecked, None, "Claude didn't answer in time.")
-    assert checks._note(v) == "Couldn't be checked: Claude didn't answer in time."
+    assert checks._note(v) == "Claude didn't give an answer, so look at this one yourself."

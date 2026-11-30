@@ -40,6 +40,7 @@ FeatureKey = Literal[
     "library.questions",
     "library.daily-question",
     "library.practice",
+    "library.auto-check",
     "library.autotag",
     "newsletter",
     "newsletter.polls",
@@ -51,6 +52,7 @@ FeatureKey = Literal[
     "noora.ai",
     "notes",
     "notes.share",
+    "notes.auto-check",
     "notes.lesson",
     "board",
     "board.plan",
@@ -75,6 +77,8 @@ class PrivacyOut(ApiModel):
 
     noora_answers: bool  # Anthropic writes Mini Noora's answers
     forum_check: bool  # Anthropic reads new forum posts and pictures (the forum's automatic check)
+    notes_check: bool  # Anthropic reads notes shared with a module (notes.auto-check)
+    library_check: bool  # Anthropic reads students' library uploads waiting for review (library.auto-check)
     ai_apps: bool  # an AI app can be connected: by students while "mcp" is on, by active admins always
 
 

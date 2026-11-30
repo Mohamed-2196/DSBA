@@ -26,6 +26,15 @@ describe('reports from the Hub', () => {
   const report = (over: Partial<ReportOut>): ReportOut =>
     ({ fromHub: true, targetType: 'thread', targetStatus: 'hidden', reason: 'hub_flagged', ...over }) as ReportOut;
 
+  it('names what closing one about a shared note does', () => {
+    const note = (over: Partial<ReportOut>) => hubDecision(report({ targetType: 'shared_note', ...over }));
+    expect(note({})?.dismiss.label).toBe('Show to the module');
+    expect(note({ reason: 'hub_unchecked' })?.dismiss.label).toBe('Close report');
+    expect(note({ targetStatus: 'visible', reason: 'hub_unchecked' })?.dismiss.label).toBe('Show its pictures');
+    expect(note({ targetStatus: 'visible', reason: 'hub_unchecked' })?.resolve.label).toBe('Hide it');
+    expect(note({ targetStatus: 'visible', reason: 'hub_unchecked' })?.primary).toBe('dismiss');
+  });
+
   it('names what closing it does', () => {
     expect(hubDecision(report({ targetType: 'image' }))?.resolve.label).toBe('Remove picture');
     expect(hubDecision(report({ targetType: 'image' }))?.dismiss.label).toBe('Show to everyone');
@@ -39,7 +48,7 @@ describe('reports from the Hub', () => {
 
   it('labels its reasons', () => {
     expect(reasonLabel('hub_flagged')).toBe('Flagged by the Hub');
-    expect(reasonLabel('hub_unchecked')).toBe('Couldn’t be checked');
+    expect(reasonLabel('hub_unchecked')).toBe('Not checked');
     expect(reasonLabel('spam')).toBe('Spam');
   });
 });

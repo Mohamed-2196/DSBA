@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { fileExtension, formatSize } from '../../../api/uploads';
 import { TeX, cx, glyph, Icon, type Glyph } from '../../../ui';
 import { noteFileHref } from '../api';
-import { useFileHref } from '../files';
+import { useFileHref, useHeldUploads } from '../files';
 import { LINE } from '../surface/layout';
 import { BlockBar, BlockBarButton } from './BlockBar';
 import { BLOCK_MATH, INLINE_MATH } from './mathText';
@@ -363,6 +363,7 @@ function FileView({ node, deleteNode, editor, selected, getPos }: ReactNodeViewP
   const size = Number(node.attrs.size ?? 0);
   const editable = editor.isEditable;
   const fileHref = useFileHref();
+  const held = useHeldUploads().has(upload);
   const ext = fileExtension(name);
   const fileGlyph = (ext && FILE_ICONS[ext]) || glyph.page;
   const { move, onPointerDown } = useBlockMove({ editor, getPos, enabled: editable, selected });
@@ -384,20 +385,39 @@ function FileView({ node, deleteNode, editor, selected, getPos }: ReactNodeViewP
           <Icon glyph={fileGlyph} />
         </span>
         <span className="nb-file__text">
-          <a
-            className="nb-file__name"
-            href={fileHref(upload)}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={`Open ${name}`}
-          >
-            {name}
-          </a>
-          <span className="nb-file__size">{[ext?.toUpperCase(), formatSize(size)].filter(Boolean).join(' · ')}</span>
+          {held ? (
+            <span className="nb-file__name">{name}</span>
+          ) : (
+            <a
+              className="nb-file__name"
+              href={fileHref(upload)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`Open ${name}`}
+            >
+              {name}
+            </a>
+          )}
+          <span className="nb-file__size">
+            {held ? (
+              <>
+                <Icon glyph={glyph.clock} aria-hidden="true" /> Being checked
+              </>
+            ) : (
+              [ext?.toUpperCase(), formatSize(size)].filter(Boolean).join(' · ')
+            )}
+          </span>
         </span>
-        <a className="nb-file__download" href={fileHref(upload, true)} aria-label={`Download ${name}`} title="Download">
-          <Icon glyph={glyph.download} aria-hidden="true" />
-        </a>
+        {held ? null : (
+          <a
+            className="nb-file__download"
+            href={fileHref(upload, true)}
+            aria-label={`Download ${name}`}
+            title="Download"
+          >
+            <Icon glyph={glyph.download} aria-hidden="true" />
+          </a>
+        )}
         {editable && selected && !move ? (
           <BlockBar label="File">
             <BlockBarButton icon={glyph.trash} label="Delete file" danger onClick={deleteNode} />

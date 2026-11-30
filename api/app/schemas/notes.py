@@ -265,6 +265,8 @@ class SharedNoteSummary(ApiModel):
     credited: bool  # shared with the writer's name (`author` may still be None: an account without a profile)
     mine: bool
     hidden: bool
+    # its pictures wait for the automatic check (or a rep, when it couldn't check them): not shown to this reader yet
+    pictures_held: bool
     shared_at: datetime
     updated_at: datetime  # when it was last copied from the note
 
@@ -281,6 +283,13 @@ class SharedNote(SharedNoteSummary):
     sheets: int
     ink: list[InkPage]
     can_moderate: bool
+    # for its writer and moderators: the automatic check is reading it ('checking'; its pictures wait), or couldn't,
+    # so its pictures wait for a rep ('held'). None otherwise.
+    check: Literal["checking", "held"] | None
+    # for a reader while pictures wait: the uploads (pictures, PDF, Word and PowerPoint files) shown as a stand-in
+    held_uploads: list[UUID]
+    # for moderators: what the check found, as the Hub's open report about it says (None without one)
+    check_note: str | None
 
 
 class SharedNotePage(Page[SharedNoteSummary]):

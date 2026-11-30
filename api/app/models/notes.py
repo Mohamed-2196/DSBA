@@ -199,6 +199,8 @@ class SharedNote(Base):
     hidden_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     hidden_at: Mapped[datetime | None]
     withdrawn_at: Mapped[datetime | None]  # its writer stopped sharing it: emptied, and shown to nobody
+    # the automatic check (services/check_targets.py) holds its pictures from readers: 'checking' or 'held'
+    check_state: Mapped[str | None] = mapped_column(String(10))
     shared_at: Mapped[datetime] = created_ts()
     updated_at: Mapped[datetime] = created_ts()  # when it was last copied from the note
 
