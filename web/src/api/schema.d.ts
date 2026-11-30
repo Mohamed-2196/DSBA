@@ -2457,7 +2457,8 @@ export interface paths {
         /**
          * List Notes
          * @description Your notes, last edited first, each with the start of its text. `q` searches titles and text; `notebook_id`
-         *     keeps one notebook's notes, `module_id` the module's notebook's, and `lesson_id` one lesson's.
+         *     keeps one notebook's notes, `module_id` the module's notebook's, `lesson_id` one lesson's, and `library_item_id`
+         *     the one written over that library PDF (the library's preview shows its ink; looking makes no note).
          */
         get: operations["list_notes_api_v1_notes_get"];
         put?: never;
@@ -25984,6 +25985,7 @@ export interface operations {
                 notebook_id?: string | null;
                 module_id?: string | null;
                 lesson_id?: string | null;
+                library_item_id?: string | null;
                 /** @description Page size */
                 limit?: number;
                 /** @description Items to skip */

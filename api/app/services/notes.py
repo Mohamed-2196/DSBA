@@ -456,11 +456,13 @@ def list_notes(
     notebook_id: uuid.UUID | None = None,
     module_id: str | None = None,
     lesson_id: str | None = None,
+    library_item_id: uuid.UUID | None = None,
     limit: int = 20,
     offset: int = 0,
 ) -> NotePage:
     """The student's notes with something in them, last edited first. `q` matches the title or the typed text (any
-    part, any case); `notebook_id` keeps one notebook's notes, `module_id` one module's, `lesson_id` one lesson's."""
+    part, any case); `notebook_id` keeps one notebook's notes, `module_id` one module's, `lesson_id` one lesson's, and
+    `library_item_id` the one over that library PDF (annotate keeps one per student)."""
     where: list[ColumnElement[bool]] = [Note.user_id == user.id, ~_empty()]
     text = (q or "").strip()[:SEARCH_MAX]
     if text:
@@ -472,6 +474,8 @@ def list_notes(
         where.append(Note.module_id == module_id)
     if lesson_id is not None:
         where.append(Note.lesson_id == lesson_id)
+    if library_item_id is not None:
+        where.append(Note.library_item_id == library_item_id)
     base = select(Note).where(*where)
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows = db.execute(
