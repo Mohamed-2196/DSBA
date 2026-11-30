@@ -42,7 +42,7 @@ test('Sara opens the day’s past question from Home and keeps its paper on her 
 
   try {
     const mod = await api<{ chapters: { id: string }[] }>(rep, 'GET', '/api/v1/modules/econometrics');
-    // Two chapters, so the picker has a choice even on a stack with no other tagged questions in the module.
+    // Two chapters, so the picker has a choice even when the stack has none of the seed's tagged Econometrics papers.
     const [first, second] = [mod.body.chapters[0]?.id ?? '', mod.body.chapters[1]?.id ?? ''];
     for (let q = 1; q <= 10; q++) {
       const tagged = await api(rep, 'POST', `/api/v1/library/items/${paper.id}/questions`, {
@@ -73,7 +73,7 @@ test('Sara opens the day’s past question from Home and keeps its paper on her 
     await card.locator('[data-hub="board-add"]').click();
     await expect(card.locator('[data-hub="board-on"]')).toBeVisible();
     await card.locator('[data-hub="daily-open"]').click();
-    await expect(sara).toHaveURL(/\/library\/[^/?#]+(\?page=\d+)?(#q\d+)?$/); // opens at the day's question
+    await expect(sara).toHaveURL(/\/library\/[^/?#]+\?page=\d+#q\d+$/); // opens at the day's question, on its page
     await expect(sara.locator('[data-hub="question-tags"]')).toBeVisible();
 
     // The module's own: from the one chapter she ticks, and on Home too.
