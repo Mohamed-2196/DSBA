@@ -285,6 +285,20 @@ The password and cover release passed both GitHub CI jobs. Railway's
 - The deployment check now fails when storage is unhealthy, so broken file access cannot pass the health check
   as a warning. Recovery instructions are in DEPLOYMENT section 12.
 
+### The checked 2026-27 dates in the seed, 2026-11-30 (COM-406)
+
+The seed's calendar has 58 dates: COM-374's 46 and 12 checked for 2026-27 (research COM-375, checked 29 Nov 2026), each
+with its `source` link and `checkedOn`. BIBF's calendar: mid-year mocks 6-10 Dec 2026 and final mocks 4-8 Apr 2027
+(`event`), the break 11 Dec-2 Jan (`break`), classes resume 3 Jan (`term`). UoL: results 2 Feb 2027 (`event`, its
+results page) and the MCQ last day for EC1002, MN1178, MT1186, ST1215, EC2020, EC2066 and FN2203 (`deadline` on 14 Feb
+2027, regulations 5.20 "before 15 February"). The mocks are not `exam`, so Home's next exam stays empty until UoL
+publishes the May 2027 timetable. "Classes resume (BIBF)" reuses the made-up date's id `2027-01-03-term`, which stays
+in RETIRED_EVENTS: the retired-events step now runs before the calendar step, so an install seeded before COM-374
+(production) loses all 19 made-up dates and loads the 12 in the same start, and a fresh install or dev just loads them.
+The step also takes each id it deletes out of students' hidden dates, so hiding the made-up date doesn't hide the
+checked one (review COM-408). A seed date from Dec 2026 on must carry an https `source` and `checkedOn`
+(test_the_seed_files_hold_together).
+
 ### The calendar's made-up dates gone, 2026-11-29 (COM-374)
 
 The seed's calendar holds checked dates only: v1's (Dec 2024 to 6 Nov 2026) and BIBF's Speech Day, 46 in all. The

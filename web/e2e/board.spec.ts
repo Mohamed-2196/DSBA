@@ -63,10 +63,13 @@ test('a student adds a card, moves it, and adds an exam from the calendar', asyn
   const title = `E2E card ${Date.now()}`;
   await sara.goto('/board');
   await expect(sara.getByRole('heading', { name: 'Boards', level: 1 })).toBeVisible();
-  // A first board comes from a template, in one click.
+  // A first board comes from a template, in one click. The heading shows before her boards have loaded, so wait for
+  // the start screen or a board before choosing (isVisible doesn't wait).
   const start = sara.locator('[data-hub="board-template-study"]');
+  const toolbar = sara.locator('[data-hub="board-toolbar"]');
+  await expect(start.or(toolbar)).toBeVisible();
   if (await start.isVisible()) await start.click();
-  await expect(sara.locator('[data-hub="board-toolbar"]')).toBeVisible();
+  await expect(toolbar).toBeVisible();
 
   await sara.locator('[data-hub="board-column"]').first().locator('[data-hub="board-quick-add"]').click();
   await sara.locator('[data-hub="board-quick-form"]').getByRole('textbox').fill(title);

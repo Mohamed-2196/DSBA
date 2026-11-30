@@ -32,6 +32,7 @@ from app.models import (
     AuditEntry,
     BoardCard,
     CalendarEvent,
+    CalendarPrefs,
     Chapter,
     ContentDoc,
     DailyGuessWord,
@@ -412,7 +413,9 @@ def load_calendar(db: Session) -> int:
 
 # Dates the seed once had that were made up, by id: the prototype's 2026-27 placeholders and the Hub's launch day
 # (COM-374). A batch leaves each install once (SEED_RETIRED_EVENTS), so a real date that later takes one of these
-# ids stays.
+# ids stays. A checked date may take one of the ids ("Classes resume (BIBF)", 2027-01-03-term, COM-406): the step
+# runs before the calendar step, so an install that still has the made-up row loses it and loads the checked one in
+# the same start, and load_calendar ignores the batch's deletions.
 RETIRED_EVENTS_BATCH = "2026-11-placeholders"
 RETIRED_EVENTS: frozenset[str] = frozenset(
     {
@@ -445,7 +448,8 @@ def remove_retired_events(db: Session) -> int:
     """RETIRED_EVENTS, removed from an install that still has them, once: each is deleted the way a moderator deletes
     a date (services/calendar.py delete_event, by the Hub), so the audit log keeps it; a date request on it stays,
     without its date. load_calendar ignores these deletions (the ids are no longer in calendar.json), so a checked
-    date that takes one of the ids later still loads. How many dates it removed."""
+    date that takes one of the ids later still loads. A student who hid one of them no longer does, so hiding the
+    made-up date doesn't hide a checked one under the same id. How many dates it removed."""
     done = {
         (data or {}).get("batch")
         for data in db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETIRED_EVENTS))
@@ -460,6 +464,11 @@ def remove_retired_events(db: Session) -> int:
         data = {"title": event.title, "date": event.date.isoformat(), "batch": RETIRED_EVENTS_BATCH}
         audit.record(db, None, "calendar.delete", "calendar_event", event.id, data)
         db.delete(event)
+        db.execute(
+            update(CalendarPrefs)
+            .where(CalendarPrefs.hidden_events.contains([event_id]))
+            .values(hidden_events=func.array_remove(CalendarPrefs.hidden_events, event_id))
+        )
         n += 1
     audit.record(db, None, SEED_RETIRED_EVENTS, None, None, {"batch": RETIRED_EVENTS_BATCH, "events": n})
     db.flush()
@@ -737,8 +746,8 @@ SECTIONS: dict[str, Callable[[Session], int]] = {
     "lesson-order": load_lesson_order,
     "chapter-words": load_chapter_words,
     "chapter-outlines": load_chapter_outlines,
+    "retired-events": remove_retired_events,  # before the calendar: a checked date may take a made-up one's id
     "calendar": load_calendar,
-    "retired-events": remove_retired_events,
     "newsletter": load_newsletter,
     "career": load_career,
     "drive-folders": load_drive_folders,

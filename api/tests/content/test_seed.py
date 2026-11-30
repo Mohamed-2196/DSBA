@@ -9,7 +9,6 @@ import uuid
 from collections.abc import Callable
 from typing import Any, get_args
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
@@ -18,6 +17,7 @@ from app.models import (
     AuditEntry,
     BoardCard,
     CalendarEvent,
+    CalendarPrefs,
     Chapter,
     ContentDoc,
     DailyGuessWord,
@@ -38,7 +38,6 @@ from app.models import (
 from app.schemas.calendar import EventType
 from app.schemas.career import CareerDoc
 from app.schemas.newsletter import IssueCover, IssueSection
-from app.seed import loader
 from app.seed.loader import (
     BROKEN_CHAPTERS,
     REFILED,
@@ -47,6 +46,7 @@ from app.seed.loader import (
     RETIRED_FILES,
     RETIRED_FOLDERS,
     RETIRED_LESSONS,
+    SECTIONS,
     SEED_LESSON_ORDER,
     SEED_LESSONS,
     SEED_ORDER,
@@ -104,7 +104,13 @@ def test_the_seed_files_hold_together() -> None:
         start = dt.date.fromisoformat(e["date"])
         assert e.get("endDate") is None or dt.date.fromisoformat(e["endDate"]) >= start, e["id"]
         assert not e.get("sample"), e["id"]  # every seeded date is a checked one: placeholders are a rep's call
-    assert not RETIRED_EVENTS & set(event_ids)
+        if start >= dt.date(2026, 12, 1):  # v1's dates end in Nov 2026; every later one names where it comes from
+            assert e.get("source", "").startswith("https://"), e["id"]
+            assert e.get("checkedOn"), e["id"]
+    # a checked date may take a made-up date's id ("Classes resume (BIBF)", 2027-01-03-term): the batch runs before
+    # the calendar step, so an install that still has the made-up row loses it first and then loads the checked one
+    assert list(SECTIONS).index("retired-events") < list(SECTIONS).index("calendar")
+    assert all(e.get("source") for e in events if e["id"] in RETIRED_EVENTS)
 
     issues = read("newsletter")
     assert len({i["slug"] for i in issues}) == len(issues)
@@ -606,6 +612,7 @@ def test_the_seed_removes_its_made_up_dates_from_an_install_that_has_them_once(
     # an install seeded before the batch: the made-up dates are there, a student asked about one of them, and a rep's
     # real "not confirmed" date sits beside them
     db.execute(delete(AuditEntry).where(AuditEntry.action == SEED_RETIRED_EVENTS))
+    db.execute(delete(CalendarEvent).where(CalendarEvent.id.in_(RETIRED_EVENTS)))  # a checked date has one's id now
     made_up = sorted(RETIRED_EVENTS)
     db.add_all(_placeholder(event_id) for event_id in made_up)
     db.add(CalendarEvent(id="2026-12-20-rep-mock", date=dt.date(2026, 12, 20), title="Mock", type="mock", sample=True))
@@ -638,7 +645,7 @@ def test_the_seed_removes_its_made_up_dates_from_an_install_that_has_them_once(
     assert real.status_code == 201, real.text
     assert real.json()["id"] == "2027-01-14-results"
     assert load_all(db, only="retired-events") == {"retired-events": 0}
-    assert load_all(db, only="calendar") == {"calendar": 0}
+    assert load_all(db, only="calendar") == {"calendar": 1}  # only the checked date that took a made-up id
     db.commit()
     assert db.get(CalendarEvent, "2027-01-14-results") is not None
 
@@ -647,7 +654,8 @@ def test_a_new_install_never_gets_the_made_up_dates_and_keeps_a_later_date_with_
     db: Session, client_for: Clients, make_user: Callable[..., User]
 ) -> None:
     first_load(db)
-    assert not set(db.scalars(select(CalendarEvent.id))) & RETIRED_EVENTS
+    reused = set(db.scalars(select(CalendarEvent.id).where(CalendarEvent.id.in_(RETIRED_EVENTS))))
+    assert reused == {"2027-01-03-term"}  # the checked "Classes resume (BIBF)", not the made-up one
     assert not db.scalar(select(func.count()).select_from(CalendarEvent).where(CalendarEvent.sample))
     marks = db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETIRED_EVENTS)).all()
     assert marks == [{"batch": RETIRED_EVENTS_BATCH, "events": 0}]
@@ -661,29 +669,100 @@ def test_a_new_install_never_gets_the_made_up_dates_and_keeps_a_later_date_with_
     assert db.get(CalendarEvent, real.json()["id"]) is not None
 
 
-def test_a_checked_date_that_reuses_a_made_up_dates_id_reaches_an_install_the_batch_cleaned(
-    db: Session, client_for: Clients, make_user: Callable[..., User], monkeypatch: pytest.MonkeyPatch
+# The checked 2026-27 dates (COM-375's research, COM-406): BIBF's calendar and UoL's results page and regulations.
+CHECKED_2026_27 = {
+    "2026-12-06-event": ("2026-12-06", "2026-12-10", "event", None),
+    "2026-12-11-break": ("2026-12-11", "2027-01-02", "break", None),
+    "2027-01-03-term": ("2027-01-03", None, "term", None),
+    "2027-02-02-event": ("2027-02-02", None, "event", None),
+    "2027-02-14-economics-deadline": ("2027-02-14", None, "deadline", "EC1002"),
+    "2027-02-14-business-deadline": ("2027-02-14", None, "deadline", "MN1178"),
+    "2027-02-14-mathematics-deadline": ("2027-02-14", None, "deadline", "MT1186"),
+    "2027-02-14-statistics-deadline": ("2027-02-14", None, "deadline", "ST1215"),
+    "2027-02-14-econometrics-deadline": ("2027-02-14", None, "deadline", "EC2020"),
+    "2027-02-14-microeconomics-deadline": ("2027-02-14", None, "deadline", "EC2066"),
+    "2027-02-14-asset-pricing-deadline": ("2027-02-14", None, "deadline", "FN2203"),
+    "2027-04-04-event": ("2027-04-04", "2027-04-08", "event", None),
+}
+
+
+def test_the_checked_2026_27_dates_load_with_their_source_and_reach_signed_out_students(
+    db: Session, client: TestClient
 ) -> None:
-    # dev: seeded with the made-up dates, then the batch took them out (writing calendar.delete for each)
+    first_load(db)
+    for event_id, (date, end, kind, unit) in CHECKED_2026_27.items():
+        event = db.get(CalendarEvent, event_id)
+        assert event is not None, event_id
+        assert (event.date.isoformat(), event.end_date and event.end_date.isoformat()) == (date, end), event_id
+        assert (event.type, event.unit_code, event.sample) == (kind, unit, False), event_id
+        assert (event.source or "").startswith("https://"), event_id
+        assert event.checked_on == dt.date(2026, 11, 29), event_id
+        if unit:  # each MCQ deadline sits on its module, so a student who studies it sees it
+            assert event.module_id is not None, event_id
+    # the mocks are BIBF's practice, not an exam: Home's next exam waits for UoL's May 2027 timetable
+    assert not db.scalar(
+        select(func.count())
+        .select_from(CalendarEvent)
+        .where(CalendarEvent.type == "exam", CalendarEvent.date > dt.date(2026, 11, 30))
+    )
+
+    seen = {e["id"]: e for e in client.get(f"{API}/calendar/events").json()}
+    assert set(CHECKED_2026_27) <= set(seen)
+    assert all(seen[i]["source"].startswith("https://") for i in CHECKED_2026_27)
+
+
+def test_an_install_seeded_before_any_batch_ends_with_the_checked_dates_in_one_start(
+    db: Session, make_user: Callable[..., User]
+) -> None:
+    # production: seeded before COM-374, so it has all 19 made-up dates (made-up "Classes resume" included), none of
+    # the checked ones and no batch marker; a student hid the made-up "Classes resume" and a real past mock
     first_load(db)
     db.execute(delete(AuditEntry).where(AuditEntry.action == SEED_RETIRED_EVENTS))
-    db.add(_placeholder("2027-01-03-term"))
+    db.execute(delete(CalendarEvent).where(CalendarEvent.id.in_(CHECKED_2026_27)))
+    db.add_all(_placeholder(event_id) for event_id in sorted(RETIRED_EVENTS))
+    student = make_user()
+    db.add(CalendarPrefs(user_id=student.id, hidden_events=["2027-01-03-term", "2024-12-05-business-mock"]))
     db.commit()
-    assert load_all(db, only="retired-events") == {"retired-events": 1}
+    assert len(RETIRED_EVENTS) == 19
+
+    report = load_all(db)
+    db.commit()
+    assert (report["retired-events"], report["calendar"]) == (19, len(CHECKED_2026_27))
+    db.expire_all()
+    assert db.scalar(select(func.count()).select_from(CalendarEvent)) == len(read("calendar"))
+    assert not db.scalar(select(func.count()).select_from(CalendarEvent).where(CalendarEvent.sample))
+    event = db.get(CalendarEvent, "2027-01-03-term")
+    assert event is not None
+    assert (event.title, event.type, event.sample) == ("Classes resume (BIBF)", "term", False)
+    assert "bibf.com" in (event.source or "")
+    # hiding the made-up date doesn't hide the checked one that took its id; the student's other choice stays
+    prefs = db.get(CalendarPrefs, student.id)
+    assert prefs is not None
+    assert prefs.hidden_events == ["2024-12-05-business-mock"]
+
+    # the next start changes nothing
+    again = load_all(db)
+    assert (again["retired-events"], again["calendar"]) == (0, 0)
+
+
+def test_the_checked_classes_resume_reaches_an_install_the_batch_already_cleaned(
+    db: Session, client_for: Clients, make_user: Callable[..., User]
+) -> None:
+    # dev: COM-374's batch already took the made-up "Classes resume" out (its calendar.delete row and the marker)
+    first_load(db)
+    db.execute(delete(CalendarEvent).where(CalendarEvent.id == "2027-01-03-term"))
+    data = {"title": "Classes resume", "date": "2027-01-03", "batch": RETIRED_EVENTS_BATCH}
+    db.add(AuditEntry(action="calendar.delete", target_type="calendar_event", target_id="2027-01-03-term", data=data))
     db.commit()
 
-    # a later seed file carries a checked date under the same id (once it has left RETIRED_EVENTS)
-    checked = {"id": "2027-01-03-term", "date": "2027-01-03", "title": "Classes resume (BIBF)", "type": "term"}
-    real_read = loader.read
-    monkeypatch.setattr(
-        loader, "read", lambda name: [*real_read(name), checked] if name == "calendar" else real_read(name)
-    )
+    assert load_all(db, only="retired-events") == {"retired-events": 0}  # done once already
     assert load_all(db, only="calendar") == {"calendar": 1}
     db.commit()
     event = db.get(CalendarEvent, "2027-01-03-term")
     assert event is not None
-    assert event.title == "Classes resume (BIBF)"
-    assert not event.sample
+    assert "bibf.com" in (event.source or "")
+    again = load_all(db)  # and stays
+    assert (again["retired-events"], again["calendar"]) == (0, 0)
 
     # a moderator deleting it still keeps it out
     admin = client_for(make_user(name="Admin", roles=("student", "admin")))
