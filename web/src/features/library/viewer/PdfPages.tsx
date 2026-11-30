@@ -9,6 +9,10 @@ import { Button, Spinner, cx, glyph, Icon } from '../../../ui';
 import { usePdfAt } from '../../notes/public';
 import { bandOf, findAnchor, type Box } from './anchor';
 
+/** The widest a page is drawn, in device pixels: on a tablet or laptop a sharper page costs memory (a drawn page is
+ *  kept), and Chrome on Android blanks canvases or closes the tab when it runs short (COM-382 review). */
+const MAX_CANVAS_WIDTH = 2000;
+
 /** The share of a page's height the name above a band needs; a band nearer the top has its name inside. */
 const LABEL_ROOM = 0.04;
 
@@ -81,7 +85,8 @@ function Page({
     void doc.getPage(n).then((page) => {
       const c = canvas.current;
       if (cancelled || !c) return;
-      const scale = (width / page.getViewport({ scale: 1 }).width) * Math.min(window.devicePixelRatio || 1, 2.5);
+      const density = Math.min(window.devicePixelRatio || 1, 2.5, MAX_CANVAS_WIDTH / width);
+      const scale = (width / page.getViewport({ scale: 1 }).width) * density;
       const viewport = page.getViewport({ scale });
       c.width = Math.round(viewport.width);
       c.height = Math.round(viewport.height);

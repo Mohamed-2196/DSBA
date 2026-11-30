@@ -26,9 +26,14 @@ const item = {
   status: 'published',
 } as unknown as LibraryItem;
 
-function render(nav: Record<string, unknown>, props: { compact?: boolean; page?: number } = {}) {
+function render(
+  nav: Record<string, unknown> | undefined,
+  props: { compact?: boolean; page?: number; mark?: { page: number; anchor: string | null; name: string } } = {},
+) {
   vi.stubGlobal('navigator', nav);
-  return renderToStaticMarkup(createElement(Preview, { item, compact: props.compact ?? false, page: props.page }));
+  return renderToStaticMarkup(
+    createElement(Preview, { item, compact: props.compact ?? false, page: props.page, mark: props.mark }),
+  );
 }
 
 afterEach(() => {
@@ -54,6 +59,18 @@ describe('Preview on a wide screen', () => {
     const html = render({});
     expect(html).toContain('<iframe');
     expect(html).not.toContain('pdf-pages');
+  });
+
+  it('keeps the frame when there is no navigator at all', () => {
+    const html = render(undefined);
+    expect(html).toContain('<iframe');
+    expect(html).not.toContain('pdf-pages');
+  });
+
+  it('draws the pages for a question to mark, even with a PDF viewer', () => {
+    const html = render({ pdfViewerEnabled: true }, { mark: { page: 3, anchor: null, name: 'Q2' } });
+    expect(html).toContain('data-test="pdf-pages"');
+    expect(html).not.toContain('<iframe');
   });
 });
 
