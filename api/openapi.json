@@ -14964,7 +14964,7 @@
           "notes"
         ],
         "summary": "List Notes",
-        "description": "Your notes, last edited first, each with the start of its text. `q` searches titles and text; `notebook_id`\nkeeps one notebook's notes, `module_id` the module's notebook's, and `lesson_id` one lesson's.",
+        "description": "Your notes, last edited first, each with the start of its text. `q` searches titles and text; `notebook_id`\nkeeps one notebook's notes, `module_id` the module's notebook's, `lesson_id` one lesson's, and `library_item_id`\nthe one written over that library PDF (the library's preview shows its ink; looking makes no note).",
         "operationId": "list_notes_api_v1_notes_get",
         "parameters": [
           {
@@ -15033,6 +15033,23 @@
                 }
               ],
               "title": "Lesson Id"
+            }
+          },
+          {
+            "name": "library_item_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library Item Id"
             }
           },
           {

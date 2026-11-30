@@ -85,13 +85,23 @@ def list_notes(
     notebook_id: UUID | None = None,
     module_id: str | None = Query(default=None, max_length=64),
     lesson_id: str | None = Query(default=None, pattern=r"^[a-z0-9]{1,16}$"),
+    library_item_id: UUID | None = None,
     limit: Limit = 20,
     offset: Offset = 0,
 ) -> NotePage:
     """Your notes, last edited first, each with the start of its text. `q` searches titles and text; `notebook_id`
-    keeps one notebook's notes, `module_id` the module's notebook's, and `lesson_id` one lesson's."""
+    keeps one notebook's notes, `module_id` the module's notebook's, `lesson_id` one lesson's, and `library_item_id`
+    the one written over that library PDF (the library's preview shows its ink; looking makes no note)."""
     return notes.list_notes(
-        db, user, q=q, notebook_id=notebook_id, module_id=module_id, lesson_id=lesson_id, limit=limit, offset=offset
+        db,
+        user,
+        q=q,
+        notebook_id=notebook_id,
+        module_id=module_id,
+        lesson_id=lesson_id,
+        library_item_id=library_item_id,
+        limit=limit,
+        offset=offset,
     )
 
 

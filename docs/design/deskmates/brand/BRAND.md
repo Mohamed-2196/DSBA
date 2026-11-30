@@ -184,6 +184,9 @@ Running text stops at about 75 characters (`tokens.json` says 68ch; re-measure i
   - Every icon was checked at 16 px on `icon-sheet.png`. One fix came from that check: Grades now has a 2 × 2
     keypad (it had 3 × 3), because the nine keys merged into a grey block at 16 and 20 px. Upload and download
     got a thinner tray and longer arrows.
+  - Icons that sit in one toolbar are also checked side by side in that row. The highlighter was redrawn (COM-390)
+    because at 20 px it had the eraser's silhouette: a 45° block over a line. It is now a chisel-tip marker standing
+    nearly upright in the wide tinted band it has laid down.
 - **New icons:** draw the object a student touches for the task. It has to read at 16 px. Use one tinted body,
   plus paper parts if needed. No symbols, flags of countries or logos.
 

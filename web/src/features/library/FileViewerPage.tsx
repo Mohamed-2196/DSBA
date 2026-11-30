@@ -294,12 +294,14 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
       : null,
   );
   const reporting = useReport('library_item', item.id);
+  // What "Annotate in my notebook" writes over; a tablet, iPad or phone also gets a pen on the preview (COM-386).
+  const writable = featureOn('notes') && fmt?.tag === 'PDF' && published;
   const keepsScores = isPaper && authStatus === 'signed-in' && featureOn('board');
   const layout = toolbarLayout({
     room: toolbarRoom(isMobile, wide),
     published,
     score: keepsScores,
-    annotate: featureOn('notes') && fmt?.tag === 'PDF' && published,
+    annotate: writable,
     report: published && !item.isMine && reporting !== null,
     edit: canManage && item.canEdit,
     delete: canManage && (item.isMine || managesLibrary) && item.status !== 'removed',
@@ -503,6 +505,7 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
             page={page}
             mark={mark}
             waitForMark={pointsAtQuestion && questions.isPending}
+            pen={writable && !suspended}
           />
         </div>
         {metaOpen ? (

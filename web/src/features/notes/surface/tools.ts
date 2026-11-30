@@ -48,6 +48,8 @@ export const DEFAULT_PENS: PenSettings = {
 };
 
 export const PENS_KEY = 'hub.mine.notes.pens';
+/** Whether this device has seen a stylus: then fingers scroll and zoom, and only the stylus writes. */
+export const STYLUS_KEY = 'hub.mine.notes.stylus';
 
 const oneOf = <T extends string | number>(options: readonly { value: T }[], v: unknown, fallback: T): T =>
   options.some((o) => o.value === v) ? (v as T) : fallback;

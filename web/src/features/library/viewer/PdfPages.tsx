@@ -44,6 +44,69 @@ async function locate(doc: PDFDocumentProxy, mark: QuestionMark): Promise<Box | 
   return bandOf(lines) ?? 'page';
 }
 
+/**
+ * Where `mark`'s question starts on page `n`, marked: a band across the page (or the whole page, when its words aren't
+ * found there), brought into view with focus on it once found. `ready` says the page is laid out where it will stay
+ * (the drawn pages wait for their canvas). The pen preview puts it on its pages too (notes' PreviewPen).
+ */
+export function QuestionMarkBand({
+  doc,
+  n,
+  mark,
+  ready,
+}: {
+  doc: PDFDocumentProxy;
+  n: number;
+  mark: QuestionMark;
+  ready: boolean;
+}) {
+  const marker = useRef<HTMLDivElement>(null);
+  // Where `mark` starts, kept with the mark it is for: another question on this page starts over.
+  const [located, setLocated] = useState<{ mark: QuestionMark; at: Box | 'page' } | null>(null);
+  const found = located?.mark === mark ? located.at : null;
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    let cancelled = false;
+    locate(doc, mark).then(
+      (at) => !cancelled && setLocated({ mark, at }),
+      () => !cancelled && setLocated({ mark, at: 'page' }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, doc, mark]);
+
+  useEffect(() => {
+    if (!found) return;
+    marker.current?.scrollIntoView({ block: found === 'page' ? 'start' : 'center' });
+    marker.current?.focus({ preventScroll: true });
+  }, [found]);
+
+  if (!found) return null;
+  const label = `${mark.name} starts here`;
+  return (
+    <div
+      ref={marker}
+      className={cx(
+        'lib-pdf__mark',
+        found === 'page' ? 'lib-pdf__mark--page' : found.top < LABEL_ROOM && 'lib-pdf__mark--top',
+      )}
+      style={
+        found === 'page' ? undefined : { top: `${found.top * 100}%`, height: `${(found.bottom - found.top) * 100}%` }
+      }
+      tabIndex={-1}
+      role="note"
+      aria-label={found === 'page' ? `${mark.name} is on page ${n}` : `${label}, page ${n}`}
+      data-hub="question-mark"
+    >
+      <span className="lib-pdf__marklabel" aria-hidden="true">
+        {found === 'page' ? `${mark.name} is on this page` : label}
+      </span>
+    </div>
+  );
+}
+
 /** One page: a box of the page's shape at once, drawn when it comes within a screen or two. */
 function Page({
   doc,
@@ -61,12 +124,8 @@ function Page({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const marker = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const [drawn, setDrawn] = useState(false);
-  // Where `mark` starts, kept with the mark it is for: another question on this page starts over.
-  const [located, setLocated] = useState<{ mark: QuestionMark; at: Box | 'page' } | null>(null);
-  const found = mark && located?.mark === mark ? located.at : null;
 
   useEffect(() => {
     const el = box.current;
@@ -103,57 +162,11 @@ function Page({
     };
   }, [near, width, doc, n]);
 
-  // Once the page is drawn, find the question's words on it; then bring the mark into view and move focus to it.
-  useEffect(() => {
-    if (!drawn || !mark) return undefined;
-    let cancelled = false;
-    locate(doc, mark).then(
-      (at) => !cancelled && setLocated({ mark, at }),
-      () => !cancelled && setLocated({ mark, at: 'page' }),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [drawn, doc, mark]);
-
-  useEffect(() => {
-    if (!found) return;
-    marker.current?.scrollIntoView({ block: found === 'page' ? 'start' : 'center' });
-    marker.current?.focus({ preventScroll: true });
-  }, [found]);
-
-  const label = mark ? `${mark.name} starts here` : '';
   return (
-    <div
-      ref={box}
-      className={cx('lib-pdf__page', found === 'page' && 'is-marked')}
-      style={{ aspectRatio: `1 / ${ratio}` }}
-      data-page={n}
-    >
+    <div ref={box} className="lib-pdf__page" style={{ aspectRatio: `1 / ${ratio}` }} data-page={n}>
       <canvas ref={canvas} className="lib-pdf__canvas" role="img" aria-label={`Page ${n}`} />
       {!drawn ? <span className="lib-pdf__pageno">{n}</span> : null}
-      {mark && found ? (
-        <div
-          ref={marker}
-          className={cx(
-            'lib-pdf__mark',
-            found === 'page' ? 'lib-pdf__mark--page' : found.top < LABEL_ROOM && 'lib-pdf__mark--top',
-          )}
-          style={
-            found === 'page'
-              ? undefined
-              : { top: `${found.top * 100}%`, height: `${(found.bottom - found.top) * 100}%` }
-          }
-          tabIndex={-1}
-          role="note"
-          aria-label={found === 'page' ? `${mark.name} is on page ${n}` : `${label}, page ${n}`}
-          data-hub="question-mark"
-        >
-          <span className="lib-pdf__marklabel" aria-hidden="true">
-            {found === 'page' ? `${mark.name} is on this page` : label}
-          </span>
-        </div>
-      ) : null}
+      {mark ? <QuestionMarkBand doc={doc} n={n} mark={mark} ready={drawn} /> : null}
     </div>
   );
 }

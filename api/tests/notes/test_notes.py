@@ -1049,6 +1049,23 @@ def test_annotate_a_library_pdf_makes_or_reopens_one_note(
     assert other.json()["id"] != note["id"]  # everyone writes on their own copy
 
 
+def test_the_note_over_a_library_pdf_is_found_without_making_one(
+    client_for: ClientFor, make_user: MakeUser, storage: Any
+) -> None:
+    """The library's preview finds the student's note over its PDF (to show the ink on it) and makes none by looking."""
+    rep = client_for(make_user(name="Maryam Rep", roles=("student", "rep")))
+    item = share_pdf(rep, storage, title="Paper May 2024")
+    c = client_for(make_user())
+    mine = c.get(f"{API}/notes", params={"library_item_id": item["id"], "limit": 1})
+    assert (mine.status_code, mine.json()["total"]) == (200, 0), mine.text
+    note = c.post(f"{API}/notes/annotate", json={"libraryItemId": item["id"]}).json()
+    new_note(c, title="Edited since")
+    mine = c.get(f"{API}/notes", params={"library_item_id": item["id"], "limit": 1}).json()
+    assert [n["id"] for n in mine["items"]] == [note["id"]]
+    theirs = client_for(make_user(name="Omar Classmate")).get(f"{API}/notes", params={"library_item_id": item["id"]})
+    assert theirs.json()["total"] == 0  # each student finds only their own
+
+
 def test_only_published_pdfs_can_be_written_over(client_for: ClientFor, make_user: MakeUser, storage: Any) -> None:
     student = client_for(make_user())
     upload_id = upload(student, storage, purpose="library", name="mine.pdf", content_type="application/pdf", body=PDF)

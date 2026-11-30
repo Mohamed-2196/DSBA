@@ -17,6 +17,12 @@ player, "Your notes" under the video and the notes panel beside it follow `notes
 (it revises 0067: PR #6's 0068 must revise 0071 when it merges). The notebook, the module page's notes, sharing and the
 pen stay; notes keep their lesson, and a time in a note (`?t=`) still opens the video there. Manage, Access brings it
 back ("Notes on a lesson's page", which needs Notes).
+A library PDF's preview has a pen on devices whose main input is touch (`(pointer: coarse)`: Android tablets and
+phones, iPads; COM-386): the notebook's writing surface (`notes/preview/PreviewPen.tsx`), with the ink in the
+student's note over that PDF, the one "Annotate in my notebook" opens (found with `GET /notes?library_item_id=`, made by
+the first line written). A mouse or trackpad keeps the frame or the drawn pages as before (`library/viewer/pdfViewer.ts`).
+Not there yet: pen colours on the preview, a "Draw with finger" switch, and lines written in the second before the note
+exists are only in memory.
 A signed-in student who tracks their progress can tick a chapter as studied ("I've studied this chapter", at the end
 of an open chapter in the Lessons tab), however they studied it: the chapter counts as done and its lessons count
 towards the module's progress (their board cards go to Done, and plans skip them), while the lessons' watched marks,

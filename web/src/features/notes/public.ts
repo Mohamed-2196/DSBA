@@ -21,6 +21,11 @@
 //                                            total }): a module page's "Your notes" (enable it for signed-in students
 //                                            while notes are on; each links to /notes/:id, "All" to
 //                                            /notes?module=<id>)
+//   <PreviewPen libraryItemId src href title page layer? />
+//                                            a library PDF's pages with a pen, for devices whose main input is
+//                                            touch (the library's preview, COM-386): the ink goes into the student's
+//                                            note over that PDF, the one useAnnotate opens. Loaded when first shown
+//                                            (wrap it in Suspense); `layer(n, doc)` lies on page n under the ink
 //   usePdfAt(src)                            { state, retry }: the PDF at `src` opened with pdf.js as the notebook
 //                                            opens its own (the decoders, fonts and options live in pdf.ts); the
 //                                            library's phone viewer draws its pages
@@ -35,6 +40,8 @@
 //
 // Pages: /notes (the list; ?notebook=, ?module= for a module's notes, ?module=&lesson= for one lesson's),
 // /notes/:id (the editor) and /notes/shared/:id (a note shared with a module, read only).
+import { lazy } from 'react';
+
 export { LessonNotes } from './LessonNotes';
 export { LessonNotePanel } from './LessonNotePanel';
 export { lessonVideoStart } from './text/videoTimes';
@@ -46,5 +53,7 @@ export { useStartNote } from './useStartNote';
 export { NoteName } from './NoteName';
 export type { OpenNote } from './current';
 export { usePdfAt } from './pdf';
+export const PreviewPen = lazy(() => import('./preview/PreviewPen'));
+export type { PreviewPenProps } from './preview/PreviewPen';
 export { useModuleSharedNotes } from './shared/api';
 export { sharedByLine, sharedNotePath } from './shared/words';
