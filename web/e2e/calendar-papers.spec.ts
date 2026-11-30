@@ -1,8 +1,8 @@
-// Your papers and dates: Sara (Year 2) picks Econometrics as her option on Home and the
+// Your papers and dates: Sara (Year 2) picks Econometrics as her option on Your account and the
 // calendar leaves out Information Systems' dates; an exam shows its length, rules and source; a careers date shows
 // on its employer's card in Career Navigator.
 import { expect, test } from './fixtures';
-import { api, remember } from './support';
+import { api, gotoAccount, remember } from './support';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -20,6 +20,7 @@ test('a Year 2 student picks her option and the calendar follows it', async ({ r
   const em = await api<{ id: string }>(rep, 'POST', '/api/v1/calendar/events', {
     title: `Econometrics exam ${tag}`,
     type: 'exam',
+    resit: false, // a main sitting: from September to December an exam is a resit by default
     date: inDays(4),
     moduleId: 'econometrics',
     duration: '3 hours',
@@ -33,8 +34,8 @@ test('a Year 2 student picks her option and the calendar follows it', async ({ r
 
   await sara.goto('/calendar?view=list');
   await expect(sara.getByText(`IS mock ${tag}`).first()).toBeVisible();
-  // She picks her option from Home's "My modules".
-  await sara.goto('/');
+  // She picks her option under "Your modules" on Your account.
+  await gotoAccount(sara);
   await sara.locator('[data-hub="papers-open"]').first().click();
   const dialog = sara.locator('[data-hub="papers-dialog"]');
   await dialog
@@ -46,7 +47,15 @@ test('a Year 2 student picks her option and the calendar follows it', async ({ r
     .poll(async () => (await api<{ papers: string[] }>(sara, 'GET', '/api/v1/me')).body.papers)
     .toEqual(['econometrics']);
   await sara.goto('/calendar?view=list');
-  await expect(sara.getByText(`Econometrics exam ${tag}`).first()).toBeVisible();
+  // As her next exam it has its own card (the module's name on it, the event's title in its Details button);
+  // otherwise it is a row of the list.
+  await expect(
+    sara
+      .locator('[data-hub="next-exam"]')
+      .getByRole('button', { name: `Econometrics exam ${tag}` })
+      .or(sara.getByText(`Econometrics exam ${tag}`))
+      .first(),
+  ).toBeVisible();
   await expect(sara.getByText(`IS mock ${tag}`)).toHaveCount(0);
 
   await sara.goto(`/calendar?event=${encodeURIComponent(em.body.id)}`);

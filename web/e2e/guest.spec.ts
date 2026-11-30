@@ -7,7 +7,7 @@ const PAGES: [string, RegExp][] = [
   ['/', /Good (morning|afternoon|evening)/],
   ['/modules', /^Modules$/],
   ['/modules/advanced-stats-distribution', /Distribution Theory/i], // phones show the short name
-  ['/library', /^Library$/],
+  ['/library', /^Modules$/], // no Library page: old links open Modules
   ['/forum', /^Forum$/],
   ['/forum/new', /^Start a thread$/],
   ['/newsletter', /The DSBA Newsletter/],

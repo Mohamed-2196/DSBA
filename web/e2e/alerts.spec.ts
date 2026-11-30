@@ -1,6 +1,6 @@
 // Alerts: a rep moves a Year 2 mock with "Tell Year 2" ticked and Sara (Year 2) gets a notification; the Sunday
-// summary (switched on for it, and back as it was after) shows reps this week's text on Manage, and Sara turns its
-// email on.
+// summary (switched on for it, and back as it was after) shows reps this week's text on Manage, and Ali turns its
+// email on: an email switch stays off until the address is confirmed, and only Ali's is (auth.setup.ts).
 import { expect, test } from './fixtures';
 import { api, gotoAccount, remember, switchBack, switchOn } from './support';
 
@@ -47,7 +47,7 @@ test('a rep moves a Year 2 mock and Year 2 is told', async ({ rep, sara, run }) 
   expect(told?.url).toContain(`event=${id}`);
 });
 
-test('reps see the Sunday summary to paste, and a student turns its email on', async ({ browser, rep, sara }) => {
+test('reps see the Sunday summary to paste, and a student turns its email on', async ({ browser, rep, ali }) => {
   await switchOn(browser, 'alerts', ['summary']);
   await rep.goto('/manage?tab=summary');
   const panel = rep.locator('[data-hub="sunday-summary"]');
@@ -55,14 +55,14 @@ test('reps see the Sunday summary to paste, and a student turns its email on', a
   await panel.getByRole('radio', { name: 'Year 2' }).click();
   await expect(panel.getByLabel('The summary for Year 2')).toContainText('Your week in DSBA Hub, Year 2');
 
-  await gotoAccount(sara);
-  const toggle = sara.getByRole('switch', { name: /Sunday summary/ });
+  await gotoAccount(ali);
+  const toggle = ali.getByRole('switch', { name: /Sunday summary/ });
   await expect(toggle).not.toBeChecked();
   await toggle.click();
   await expect
     .poll(
       async () =>
-        (await api<{ preferences: { emailWeeklySummary: boolean } }>(sara, 'GET', '/api/v1/me')).body.preferences
+        (await api<{ preferences: { emailWeeklySummary: boolean } }>(ali, 'GET', '/api/v1/me')).body.preferences
           .emailWeeklySummary,
     )
     .toBe(true);

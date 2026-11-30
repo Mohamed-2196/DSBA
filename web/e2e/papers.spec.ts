@@ -133,7 +133,7 @@ test('a paper sits with its report, Sara times herself, tags a question and find
       .filter({ hasText: 'Q3 (p. 2)' })
       .and(sara.getByTitle(`EC1002 ZA May 2024 [e2e ${run.tag}]`))
       .click();
-    await expect(sara).toHaveURL(new RegExp(`/library/${paper.slug}\\?page=2$`));
+    await expect(sara).toHaveURL(new RegExp(`/library/${paper.slug}\\?page=2#q3$`)); // opened at the question
   } finally {
     for (const item of made) await api(rep, 'DELETE', `/api/v1/library/items/${item.id}`);
   }

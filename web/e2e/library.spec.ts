@@ -315,9 +315,11 @@ test('Quick Look: Space on a file shows its first pages, the arrows move on, Spa
   await guest.keyboard.press('Space');
   await expect(look).toHaveCount(0);
   await expect(links.nth(1)).toBeFocused(); // back on the file it moved to
-  // Space in a text field types a space
-  await guest.getByPlaceholder('Search files').click();
+  // Space in a text field types a space: the search palette's (a module's Files tab has no search field)
+  await guest.locator('[data-hub="search"]').click();
+  const search = guest.getByRole('dialog').getByRole('combobox');
+  await expect(search).toBeFocused();
   await guest.keyboard.type('May 2024');
-  await expect(guest.getByPlaceholder('Search files')).toHaveValue('May 2024');
+  await expect(search).toHaveValue('May 2024');
   await expect(look).toHaveCount(0);
 });

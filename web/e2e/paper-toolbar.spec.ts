@@ -1,8 +1,11 @@
 // A past paper's toolbar on a phone (390×844, touch): tapping Time me opens its dialog and nothing else (no note is
 // made), a quick double tap on its Start stays on the paper, and Copy link, Annotate in my notebook and Report sit
-// in the More menu.
+// in the More menu. Annotate needs notes switched on; the spec puts the switch back as it found it.
 import { expect, test } from './fixtures';
-import { api, makeFiles, personaContext, remember } from './support';
+import { api, makeFiles, personaContext, remember, switchBack, switchOn } from './support';
+
+test.beforeAll(async ({ browser }) => switchOn(browser, 'paper-toolbar', ['notes']));
+test.afterAll(async ({ browser }) => switchBack(browser, 'paper-toolbar'));
 
 interface Item {
   id: string;

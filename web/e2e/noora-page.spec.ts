@@ -106,7 +106,8 @@ test('/noora on a phone without a Claude key still says, after a question, that 
   await page.goto('/noora');
   await expect(page.getByText('My AI answers aren’t available right now')).toBeVisible();
   const box = page.getByRole('textbox', { name: 'Message Noora' });
-  await box.fill('Explain the Neyman-Pearson lemma for ST2134 with an example');
+  // A topic no lesson's title names (the Neyman-Pearson lemma now has one, and she points to it instead).
+  await box.fill('Can you explain Glivenko-Cantelli for ST2134?');
   await box.press('Enter');
   await expect(page.locator('[data-hub="noora-message"][data-from="noora"]').last()).toBeVisible();
   // She says she can't explain it without her AI, not what the module is (ST-69).

@@ -9,37 +9,38 @@ test.describe.configure({ mode: 'serial' });
 test.beforeAll(async ({ browser }) => switchOn(browser, 'access', ['calendar', 'grades']));
 test.afterAll(async ({ browser }) => switchBack(browser, 'access'));
 
-test('a newsletter manager can publish but not moderate', async ({ admin, sara, run }) => {
-  const me = await api<{ id: string }>(sara, 'GET', '/api/v1/me');
+// Ali: a role beyond Student needs a confirmed address (409 account_not_confirmed), and only his is confirmed.
+test('a newsletter manager can publish but not moderate', async ({ admin, ali, run }) => {
+  const me = await api<{ id: string }>(ali, 'GET', '/api/v1/me');
   const ids = [await roleIdBySlug(admin, 'student'), await roleIdBySlug(admin, 'newsletter-manager')];
   expect((await api(admin, 'PUT', `/api/v1/admin/users/${me.body.id}/roles`, { roleIds: ids })).status).toBe(200);
   try {
-    const issue = await api<{ id: string }>(sara, 'POST', '/api/v1/newsletter/issues', {
+    const issue = await api<{ id: string }>(ali, 'POST', '/api/v1/newsletter/issues', {
       slug: `e2e-nm-${run.tag}`,
       number: freshIssueNumber(),
       title: `Newsletter manager test [e2e ${run.tag}]`,
       date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bahrain' }).format(new Date()),
       dek: 'A draft from a newsletter manager.',
       summary: 'A test.',
-      editors: ['Sara E2E'],
+      editors: ['Ali E2E'],
       cover: { tone: 'paper', lines: [] },
       sections: [],
     });
     expect(issue.status).toBe(201);
     remember('issues', issue.body.id);
     const moderate = await api<{ error: { code: string } }>(
-      sara,
+      ali,
       'POST',
       '/api/v1/forum/threads/00000000-0000-4000-8000-000000000000/moderate',
       { status: 'hidden' },
     );
     expect(moderate.status).toBe(403);
-    await sara.goto('/manage');
+    await ali.goto('/manage');
     await expect(
-      sara.getByRole('navigation', { name: 'Your tools' }).getByRole('button', { name: /Newsletter/ }),
+      ali.getByRole('navigation', { name: 'Your tools' }).getByRole('button', { name: /Newsletter/ }),
     ).toBeVisible();
     await expect(
-      sara.getByRole('navigation', { name: 'Your tools' }).getByRole('button', { name: /Reports/ }),
+      ali.getByRole('navigation', { name: 'Your tools' }).getByRole('button', { name: /Reports/ }),
     ).toHaveCount(0);
   } finally {
     await api(admin, 'PUT', `/api/v1/admin/users/${me.body.id}/roles`, { roleIds: [ids[0]] });
