@@ -284,8 +284,11 @@ def _is_picture_part(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
         return True
     if info.is_dir() or info.file_size < 8:
         return False
-    with z.open(info) as f:
-        head = f.read(48)
+    try:
+        with z.open(info) as f:
+            head = f.read(48)
+    except Exception:  # encrypted, an unknown compression, damaged: counted, so a whole read fails closed
+        return True
     return head.startswith(_PICTURE_MAGIC) or head[40:44] == b" EMF"
 
 
