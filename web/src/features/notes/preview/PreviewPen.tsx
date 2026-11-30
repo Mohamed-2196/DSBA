@@ -202,8 +202,11 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
   }, [readOnly]);
   const retryLoad = () => {
     if (over.isError) void over.refetch();
-    else if (note.isError) void note.refetch();
-    else ink.retryLoad();
+    else if (note.isError) {
+      // the note may be gone (deleted on another device): look for it again too, and the next line makes a new one
+      void over.refetch();
+      void note.refetch();
+    } else ink.retryLoad();
   };
 
   // ── the pages: fitted to the width; opened at `page`, until the student moves them ──
