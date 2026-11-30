@@ -115,6 +115,7 @@ class Reading:
     cover: bytes | None  # WebP; None when it wasn't asked for or the file gives none
     cover_error: str | None = None
     pictures: list[bytes] = field(default_factory=list)  # JPEG, for the automatic check (text_extract.pictures_of)
+    pictures_total: int | None = None  # how many pages or pictures the file has; None when unknown or not asked
 
 
 def read_file(
@@ -169,11 +170,13 @@ def read_file(
             found = [base64.b64decode(p, validate=True) for p in raw_pictures if isinstance(p, str)][:pictures]
         except ValueError as e:
             raise ReadError("the reader's pictures were unreadable") from e
+    total = out.get("pictures_total") if pictures else None
     return Reading(
         pages=pages,
         cover=picture,
         cover_error=str(reason)[:200] if isinstance(reason, str) else None,
         pictures=found,
+        pictures_total=total if isinstance(total, int) and not isinstance(total, bool) else None,
     )
 
 

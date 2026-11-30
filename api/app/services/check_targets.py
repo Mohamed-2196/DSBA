@@ -5,7 +5,8 @@ A note shared with a module ('shared_note', the notes.auto-check switch), checke
 - Read: its title, typed text (the first MAX_TEXT_CHARS) and the names of its files; its pictures, each in full (more
   than NOTE_PICTURES, or more frames than MAX_IMAGES, and it can't be checked); its handwriting, drawn as pictures
   (the first INK_SHEETS sheets); and its PDF, Word, PowerPoint and plain-text files (read_file: MAX_TEXT_CHARS of
-  their text in all, and up to FILE_PICTURES pages or pictures each), MAX_IMAGES pictures in all. Other files (Excel,
+  their text in all; a PDF, Word or PowerPoint file is held, so every page or picture of it is read, up to
+  HELD_FILE_PAGES, or it can't be checked), MAX_IMAGES pictures in all. Other files (Excel,
   old Office formats) aren't read: they stay up, as files do.
 - While it is checked, its pictures and the files it reads as pages (HELD_FILES: PDF, Word, PowerPoint) are held from
   its readers (`check_state` 'checking'): they show once Claude finds it clear, as forum pictures do (fail closed).
@@ -69,10 +70,12 @@ NOTE_PICTURES: Final = 10
 INK_SHEETS: Final = 4
 FILE_PICTURES: Final = 4  # pages or pictures of one file
 NOTE_HELD_FILES: Final = 6  # PDF, Word and PowerPoint files in one note
+HELD_FILE_PAGES: Final = 20  # of one such file: each page or picture is read, so one with more waits for a rep
 NOTE_SECONDS: Final = 120  # reading one note's files: well inside checks.STALE
-MAX_IMAGES: Final = 40  # pictures in one check, of every kind (NOTE_PICTURES' frames must fit)
+MAX_IMAGES: Final = 60  # pictures in one check, of every kind (below the API's 100); what is held must fit
 MAX_FILE_BYTES: Final = 60 * 1024 * 1024
 READ_SECONDS: Final = 30  # the reader's time for one file
+NOTEBOOK_BYTES: Final = 5 * 1024 * 1024  # a notebook parsed in the API: bigger ones are read as raw text
 TEXT_FILES: Final = ("txt", "csv", "r", "ipynb")  # read as text, here (a notebook's cell sources only)
 INK_SCALE: Final = 0.75  # a sheet drawn at 600 x 840 pixels
 
@@ -237,12 +240,14 @@ def _read(key: str) -> bytes:
 
 
 def notebook_text(data: bytes) -> str:
-    """A Jupyter notebook's cells, their sources only (its outputs are mostly base64 pictures and logs); the raw file
-    when it isn't a notebook."""
-    raw = data[:MAX_FILE_BYTES].decode("utf-8", errors="replace")
+    """A Jupyter notebook's cells, their sources only (its outputs are mostly base64 pictures and logs); the start of
+    the raw file when it isn't a notebook or is too big to parse here (NOTEBOOK_BYTES)."""
+    raw = data[:NOTEBOOK_BYTES].decode("utf-8", errors="replace")
+    if len(data) > NOTEBOOK_BYTES:
+        return raw[: MAX_TEXT_CHARS * 4]
     try:
         cells = json.loads(raw).get("cells")
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, TypeError, RecursionError):
         return raw[: MAX_TEXT_CHARS * 4]
     if not isinstance(cells, list):
         return raw[: MAX_TEXT_CHARS * 4]
@@ -253,7 +258,9 @@ def notebook_text(data: bytes) -> str:
     return "\n\n".join(out)
 
 
-def file_content(file_name: str | None, data: bytes, pictures: int = FILE_PICTURES) -> tuple[str, list[bytes]] | None:
+def file_content(
+    file_name: str | None, data: bytes, pictures: int = FILE_PICTURES, *, whole: bool = False
+) -> tuple[str, list[bytes]] | None:
     """A file's text (the first MAX_TEXT_CHARS) and up to `pictures` of its pages or pictures, read in the sandboxed
     reader; None for a kind of file Claude isn't given. Raises CheckError when it can't be read."""
     from app.services import paper_text
@@ -271,6 +278,8 @@ def file_content(file_name: str | None, data: bytes, pictures: int = FILE_PICTUR
         reading = paper_text.read_file(ext, data, cover=False, pictures=pictures, time_limit=READ_SECONDS)
     except paper_text.ReadError as e:
         raise CheckError(f"The file couldn't be read ({e}).") from None
+    if whole and (reading.pictures_total is None or reading.pictures_total > len(reading.pictures)):
+        raise CheckError(f"It has a file with more pages or pictures than the check reads ({pictures}).")
     text = "\n\n".join(f"[page {i}]\n{page}" for i, page in enumerate(reading.pages, 1) if page.strip())
     return _clip(text), reading.pictures
 
@@ -307,7 +316,8 @@ def _note_content(db: Session, share: SharedNote) -> Blocks:
     for up in held:
         if len(blocks) >= MAX_IMAGES or time.monotonic() > deadline:
             raise checks.CheckError("Its files have more pages than the check reads in one go.")
-        read = file_content(up.file_name, _read(up.storage_key), min(FILE_PICTURES, MAX_IMAGES - len(blocks)))
+        room = min(HELD_FILE_PAGES, MAX_IMAGES - len(blocks))
+        read = file_content(up.file_name, _read(up.storage_key), room, whole=True)  # every page, or held for a rep
         assert read is not None  # HELD_FILES are all readers' formats
         text, pages = read
         if text.strip():

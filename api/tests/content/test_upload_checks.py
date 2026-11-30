@@ -181,13 +181,29 @@ def test_powerpoint_slides_are_read_in_order_with_their_pictures() -> None:
     reading = paper_text.read_file("pptx", make_pptx(slides, pictures=3), cover=False, pictures=2)
     assert reading.pages == slides  # slide10 after slide9, not after slide1
     assert len(reading.pictures) == 2
+    assert reading.pictures_total == 3  # how many it holds, so a held file can be read whole or not at all
     assert all(p.startswith(b"\xff\xd8") for p in reading.pictures)  # JPEG
 
 
 def test_a_pdfs_first_pages_are_rendered_for_the_check() -> None:
     reading = paper_text.read_file("pdf", make_pdf(["One", "Two", "Three"]), cover=False, pictures=2)
     assert reading.pages == ["One", "Two", "Three"]
-    assert len(reading.pictures) == 2
+    assert (len(reading.pictures), reading.pictures_total) == (2, 3)
+
+
+def test_a_file_that_must_be_read_whole_but_has_more_pages_fails_closed() -> None:
+    pdf = make_pdf([f"Page {i}" for i in range(5)])
+    with pytest.raises(checks.CheckError, match="more pages"):
+        check_targets.file_content("long.pdf", pdf, 4, whole=True)
+    text, pages = check_targets.file_content("long.pdf", pdf, 5, whole=True) or ("", [])
+    assert len(pages) == 5
+    assert "Page 4" in text
+
+
+def test_a_notebook_is_read_as_its_cells(tmp_path: Any) -> None:
+    nb = b'{"cells": [{"source": ["import pandas\\n", "df.head()"], "outputs": [{"data": {"image/png": "AAAA"}}]}]}'
+    assert check_targets.notebook_text(nb) == "import pandas\ndf.head()"
+    assert check_targets.notebook_text(b"not json") == "not json"
 
 
 def test_file_content_reads_text_files_here_and_skips_what_it_cant_read() -> None:

@@ -228,13 +228,13 @@ def to_jpeg(picture: Any) -> bytes:
     return out.getvalue()
 
 
-def pdf_pictures(data: bytes, n: int) -> list[bytes]:
-    """The first n pages, rendered to fit PICTURE_EDGE."""
+def pdf_pictures(data: bytes, n: int) -> tuple[list[bytes], int]:
+    """The first n pages, rendered to fit PICTURE_EDGE, and how many pages it has."""
     import pypdfium2 as pdfium
 
     doc = pdfium.PdfDocument(data)
     try:
-        out = []
+        out: list[bytes] = []
         for i in range(min(n, len(doc))):
             page = doc[i]
             width, height = page.get_size()
@@ -242,13 +242,14 @@ def pdf_pictures(data: bytes, n: int) -> list[bytes]:
                 continue
             scale = min(PICTURE_EDGE / max(width, height), 4.0)
             out.append(to_jpeg(page.render(scale=scale, may_draw_forms=False).to_pil()))
-        return out
+        return out, len(doc)
     finally:
         doc.close()
 
 
-def media_pictures(data: bytes, n: int, folder: str) -> list[bytes]:
-    """The first n pictures under `folder` (word/media/, ppt/media/) of an Office file, by name."""
+def media_pictures(data: bytes, n: int, folder: str) -> tuple[list[bytes], int]:
+    """The first n pictures under `folder` (word/media/, ppt/media/) of an Office file, by name, and how many pictures
+    it holds (one it couldn't read is left out of the first but counted in the second)."""
     from PIL import Image
 
     Image.MAX_IMAGE_PIXELS = MAX_PICTURE_PIXELS
@@ -268,19 +269,19 @@ def media_pictures(data: bytes, n: int, folder: str) -> list[bytes]:
                 out.append(to_jpeg(picture))
             except Exception:  # noqa: S112 - a damaged or unknown picture is left out; the rest still count
                 continue
-    return out
+    return out, len(media)
 
 
-def pictures_of(fmt: str, data: bytes, n: int) -> tuple[list[str], str | None]:
-    """(up to n pictures as base64 JPEG, None) or ([], why there are none)."""
+def pictures_of(fmt: str, data: bytes, n: int) -> tuple[list[str], int | None, str | None]:
+    """(up to n pictures as base64 JPEG, how many the file has, None) or ([], None, why there are none)."""
     try:
         if fmt == "pdf":
-            found = pdf_pictures(data, n)
+            found, total = pdf_pictures(data, n)
         else:
-            found = media_pictures(data, n, "word/media/" if fmt == "docx" else "ppt/media/")
+            found, total = media_pictures(data, n, "word/media/" if fmt == "docx" else "ppt/media/")
     except Exception as e:  # anything PDFium or Pillow trips on: the text still counts
-        return [], f"no pictures ({type(e).__name__})"
-    return [base64.b64encode(p).decode("ascii") for p in found], None
+        return [], None, f"no pictures ({type(e).__name__})"
+    return [base64.b64encode(p).decode("ascii") for p in found], total, None
 
 
 def limit_memory() -> None:
@@ -314,7 +315,7 @@ def main(argv: list[str]) -> int:
     if "--cover" in flags:
         out["cover"], out["cover_error"] = cover_of(fmt, data)
     if pictures:
-        out["pictures"], out["pictures_error"] = pictures_of(fmt, data, pictures)
+        out["pictures"], out["pictures_total"], out["pictures_error"] = pictures_of(fmt, data, pictures)
     try:
         out["pages"] = READERS[fmt](data)
     except ExtractError as e:
