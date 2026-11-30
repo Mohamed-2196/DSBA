@@ -52,12 +52,7 @@ _DOCX_TEXT = re.compile(r"<w:t(?:\s[^>]*)?>([^<]*)</w:t>")
 _PPTX_BREAK = re.compile(r"</a:p>|<a:br\b[^>]*/>")
 _PPTX_TEXT = re.compile(r"<a:t(?:\s[^>]*)?>([^<]*)</a:t>")
 _SLIDE = re.compile(r"^ppt/slides/slide(\d+)\.xml$", re.IGNORECASE)
-# a part [Content_Types].xml says is a slide, whatever it is named
-_SLIDE_TYPE = re.compile(
-    r'<Override\b[^>]*?PartName="/?([^"]+)"[^>]*?ContentType="application/vnd\.openxmlformats-officedocument'
-    r'\.presentationml\.slide\+xml"',
-    re.IGNORECASE,
-)
+_SLIDE_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml"
 MAX_SLIDES = 400
 PICTURE_EDGE = 1568  # pixels: Claude reads no more than this a side
 MAX_PICTURES = 20
@@ -162,17 +157,29 @@ def slide_count(data: bytes) -> int | None:
     """How many slides a PowerPoint file has (pptx_pages reads MAX_SLIDES at most): the parts named as slides, and
     the parts its [Content_Types].xml calls slides. None when they disagree (a slide under another name, which
     pptx_pages wouldn't read) or the file can't be read: a whole read then fails closed."""
+    from xml.etree import ElementTree
+
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            named = {i.filename.lower() for i in z.infolist() if _SLIDE.match(i.filename)}
-            try:
-                types = z.read("[Content_Types].xml")[:MAX_DOCX_XML].decode("utf-8", errors="replace")
-            except KeyError:
+            named = [i.filename for i in z.infolist() if _SLIDE.match(i.filename)]
+            info = z.getinfo("[Content_Types].xml")
+            if info.file_size > MAX_DOCX_XML:
                 return None
-    except zipfile.BadZipFile:
+            # in this sandboxed child (time and memory limits); expat 2.4+ also caps entity expansion
+            root = ElementTree.fromstring(z.read(info))  # noqa: S314
+    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError):
         return None
-    typed = {m.lower() for m in _SLIDE_TYPE.findall(types)}
-    return len(named) if typed <= named else None
+    if len({n.lower() for n in named}) != len(named):
+        return None  # the same slide name twice (or in two cases): which one shows is the reader's guess
+    typed = set()
+    for el in root:
+        tag, kind = el.tag.rsplit("}", 1)[-1], el.get("ContentType", "")
+        if kind.lower() != _SLIDE_TYPE:
+            continue
+        if tag != "Override":
+            return None  # slides by extension: any part could be one
+        typed.add(el.get("PartName", "").lstrip("/").lower())
+    return len(named) if typed <= {n.lower() for n in named} else None
 
 
 READERS = {"pdf": pdf_pages, "docx": docx_pages, "pptx": pptx_pages}
