@@ -1,7 +1,7 @@
 // Boards: off, a student is told so. With them on, a student starts a board from a template, adds a card, moves it
 // with the card's menu, adds an exam from the calendar and opens it on the board. The switch ends as it was.
 import { expect, test } from './fixtures';
-import { api, setSwitch, switchBack, switchOn } from './support';
+import { api, remember, setSwitch, switchBack, switchOn } from './support';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -46,7 +46,20 @@ test('a first board’s templates are named and described for screen readers, th
   await expect(start.locator('[data-hub^="board-template-"] > [aria-hidden="true"]')).toHaveCount(expected.length);
 });
 
-test('a student adds a card, moves it, and adds an exam from the calendar', async ({ sara }) => {
+const inDays = (n: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bahrain' }).format(new Date(Date.now() + n * 86_400_000));
+
+test('a student adds a card, moves it, and adds an exam from the calendar', async ({ rep, sara, run }) => {
+  // The exam is the test's own: the seed holds no date after today to count on.
+  const exam = await api<{ id: string }>(rep, 'POST', '/api/v1/calendar/events', {
+    title: `Board exam [e2e ${run.tag}]`,
+    type: 'exam',
+    date: inDays(5),
+    year: null,
+    resit: false,
+  });
+  expect(exam.status).toBe(201);
+  remember('events', exam.body.id);
   const title = `E2E card ${Date.now()}`;
   await sara.goto('/board');
   await expect(sara.getByRole('heading', { name: 'Boards', level: 1 })).toBeVisible();
@@ -75,10 +88,9 @@ test('a student adds a card, moves it, and adds an exam from the calendar', asyn
   };
   await expect.poll(columnOf).toBe('Done');
 
-  await sara.goto('/calendar?cohort=all&types=exam&view=list');
-  // The week at the top lists every type, so pick an exam's row.
-  await sara.locator('[data-hub="calendar-event"].cal-tone--exam').first().click();
+  await sara.goto(`/calendar?event=${encodeURIComponent(exam.body.id)}`);
   const drawer = sara.getByRole('dialog');
+  await expect(drawer).toContainText(`Board exam [e2e ${run.tag}]`);
   const add = drawer.locator('[data-hub="board-add"], [data-hub="board-on"]');
   await expect(add).toBeVisible();
   if ((await add.getAttribute('data-hub')) === 'board-add') await add.click();

@@ -27,7 +27,16 @@ function icsProblems(body: string): string[] {
 const inDays = (n: number) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bahrain' }).format(new Date(Date.now() + n * 86_400_000));
 
-test('a student browses the calendar and subscribes: the feed is a valid calendar', async ({ sara }) => {
+test('a student browses the calendar and subscribes: the feed is a valid calendar', async ({ rep, sara, run }) => {
+  // A date of the test's own this month, so there is one to open whatever the seed holds.
+  const made = await api<{ id: string }>(rep, 'POST', '/api/v1/calendar/events', {
+    title: `Browse date [e2e ${run.tag}]`,
+    type: 'event',
+    date: inDays(0),
+    year: null,
+  });
+  expect(made.status).toBe(201);
+  remember('events', made.body.id);
   await sara.goto('/calendar');
   await expect(sara.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
   const title = sara.locator('#cal-month-title');

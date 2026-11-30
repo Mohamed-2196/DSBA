@@ -4,7 +4,7 @@ past papers' questions Claude tagged (on the papers this install has: run the se
 
 Idempotent: running it again adds what is missing and never overwrites what moderators changed through the API.
 Something a moderator deleted stays deleted: calendar events and newsletter issues are looked up in the audit log
-(calendar.delete, newsletter.delete).
+(calendar.delete, newsletter.delete). The dates the seed once made up (RETIRED_EVENTS) leave an install once.
 The seed also tidies what the hub no longer has: RETIRED_FOLDERS and their files, RETIRED_FILES and REFILED, and
 Home blocks that are gone from the saved site settings.
 Modules are starting content only: they load into an empty catalogue, and after that content managers edit them in
@@ -368,8 +368,15 @@ def _deleted(db: Session, action: str) -> set[str]:
 # ── calendar ─────────────────────────────────────────────────────────────────────────────────
 
 
+def _deleted_events(db: Session) -> set[str]:
+    """Dates a moderator deleted. Not the seed's own retired batch: those ids left calendar.json, so they can't come
+    back, and a checked date that later takes one of them must reach installs the batch cleaned."""
+    rows = db.execute(select(AuditEntry.target_id, AuditEntry.data).where(AuditEntry.action == "calendar.delete")).all()
+    return {t for t, data in rows if t and (data or {}).get("batch") != RETIRED_EVENTS_BATCH}
+
+
 def load_calendar(db: Session) -> int:
-    skip = set(db.scalars(select(CalendarEvent.id))) | _deleted(db, "calendar.delete")
+    skip = set(db.scalars(select(CalendarEvent.id))) | _deleted_events(db)
     modules = set(db.scalars(select(Module.id)))
     n = 0
     for e in read("calendar"):
@@ -399,6 +406,62 @@ def load_calendar(db: Session) -> int:
         )
         skip.add(e["id"])
         n += 1
+    db.flush()
+    return n
+
+
+# Dates the seed once had that were made up, by id: the prototype's 2026-27 placeholders and the Hub's launch day
+# (COM-374). A batch leaves each install once (SEED_RETIRED_EVENTS), so a real date that later takes one of these
+# ids stays.
+RETIRED_EVENTS_BATCH = "2026-11-placeholders"
+RETIRED_EVENTS: frozenset[str] = frozenset(
+    {
+        "2026-10-06-hub-launch-event",
+        "2026-10-11-advanced-stats-inferential-revision",
+        "2026-10-12-mathematics-revision",
+        "2026-10-14-mathematics-mock",
+        "2026-10-15-advanced-stats-inferential-mock",
+        "2026-10-18-machine-learning-deadline",
+        "2026-10-20-business-analytics-deadline",
+        "2026-11-01-deadline",
+        "2026-12-01-machine-learning-mock",
+        "2026-12-02-statistics-deadline",
+        "2026-12-03-advanced-stats-distribution-mock",
+        "2026-12-03-business-mock",
+        "2026-12-05-statistics-mock",
+        "2026-12-08-asset-pricing-mock",
+        "2026-12-10-programming-data-science-mock",
+        "2026-12-16-break",
+        "2027-01-03-term",
+        "2027-01-14-results",
+        "2027-08-05-results",
+    }
+)
+# What the audit log calls the batch leaving an install (remove_retired_events).
+SEED_RETIRED_EVENTS = "calendar.seed_retire"
+
+
+def remove_retired_events(db: Session) -> int:
+    """RETIRED_EVENTS, removed from an install that still has them, once: each is deleted the way a moderator deletes
+    a date (services/calendar.py delete_event, by the Hub), so the audit log keeps it; a date request on it stays,
+    without its date. load_calendar ignores these deletions (the ids are no longer in calendar.json), so a checked
+    date that takes one of the ids later still loads. How many dates it removed."""
+    done = {
+        (data or {}).get("batch")
+        for data in db.scalars(select(AuditEntry.data).where(AuditEntry.action == SEED_RETIRED_EVENTS))
+    }
+    if RETIRED_EVENTS_BATCH in done:
+        return 0
+    n = 0
+    for event_id in sorted(RETIRED_EVENTS):
+        event = db.get(CalendarEvent, event_id)
+        if event is None:
+            continue
+        data = {"title": event.title, "date": event.date.isoformat(), "batch": RETIRED_EVENTS_BATCH}
+        audit.record(db, None, "calendar.delete", "calendar_event", event.id, data)
+        db.delete(event)
+        n += 1
+    audit.record(db, None, SEED_RETIRED_EVENTS, None, None, {"batch": RETIRED_EVENTS_BATCH, "events": n})
     db.flush()
     return n
 
@@ -675,6 +738,7 @@ SECTIONS: dict[str, Callable[[Session], int]] = {
     "chapter-words": load_chapter_words,
     "chapter-outlines": load_chapter_outlines,
     "calendar": load_calendar,
+    "retired-events": remove_retired_events,
     "newsletter": load_newsletter,
     "career": load_career,
     "drive-folders": load_drive_folders,

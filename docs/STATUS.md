@@ -285,6 +285,16 @@ The password and cover release passed both GitHub CI jobs. Railway's
 - The deployment check now fails when storage is unhealthy, so broken file access cannot pass the health check
   as a warning. Recovery instructions are in DEPLOYMENT section 12.
 
+### The calendar's made-up dates gone, 2026-11-29 (COM-374)
+
+The seed's calendar holds checked dates only: v1's (Dec 2024 to 6 Nov 2026) and BIBF's Speech Day, 46 in all. The
+18 placeholders the prototype made up for 2026-27 (`sample: true`) and the Hub's launch day are out of the file, and an
+install that still has them loses them once, through the seed's retired-events step (RETIRED_EVENTS, batch
+2026-11-placeholders, audit calendar.delete per date and calendar.seed_retire for the batch). A rep's real date that
+later takes one of those ids stays. "Not confirmed" stays a rep's choice on a real date. Until the checked 2026-27
+list arrives, the calendar has no date after 29 Nov 2026, so Home's next exam, the feed and the widgets are empty.
+The e2e specs that opened a seeded date (board, calendar) make their own.
+
 ### MT3095 analysis lessons in the guide's order, 2026-11-13 (COM-299)
 
 MT3095's "Mathematical analysis" (`mssrt47e`) had its four `2026-11b` lessons (guide 8.4 triangle inequality, 8.7.5
