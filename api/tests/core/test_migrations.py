@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
+import logging
 import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -459,7 +461,8 @@ def test_a_saved_career_document_gets_the_november_recheck_and_keeps_an_editors_
     version goes up. The result is a valid document."""
     cfg, engine = scratch
     command.upgrade(cfg, _before(cfg, "0062"))
-    old = read("career")
+    old = _seed_before_0072()
+    old["featured"].update(badge="BIBF is taking participants", open=True)
     old["checkedOn"] = "2 October 2026"
     old["employers"] = [e for e in old["employers"] if e["id"] not in {"gulf-air", "iga", "sgb", "bcfc"}]
     old["employers"].insert(
@@ -508,21 +511,40 @@ def test_a_saved_career_document_gets_the_november_recheck_and_keeps_an_editors_
         assert c.scalar(text("SELECT data->>'checkedOn' FROM content_docs WHERE key = 'career'")) == "8 November 2026"
 
 
-def _career_refresh() -> Callable[[dict[str, Any]], dict[str, Any]]:
-    """0062's refresh(), loaded from its file (migration files aren't a package)."""
-    path = Path(__file__).parents[2] / "migrations" / "versions" / "20261108_0062_career_refresh.py"
-    spec = importlib.util.spec_from_file_location("career_refresh_0062", path)
+def _migration(file: str) -> Any:
+    """A migration's module, loaded from its file (migration files aren't a package)."""
+    path = Path(__file__).parents[2] / "migrations" / "versions" / file
+    spec = importlib.util.spec_from_file_location(path.stem, path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    refresh: Callable[[dict[str, Any]], dict[str, Any]] = module.refresh
+    return module
+
+
+def _career_refresh() -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """0062's refresh()."""
+    refresh: Callable[[dict[str, Any]], dict[str, Any]] = _migration("20261108_0062_career_refresh.py").refresh
     return refresh
+
+
+CFA_OFF = "20261130_0072_career_cfa_off.py"
+
+
+def _seed_before_0072() -> dict[str, Any]:
+    """The seed as it was before the Research Challenge came off: the featured card and the analyst's step to it."""
+    doc: dict[str, Any] = read("career")
+    m = _migration(CFA_OFF)
+    doc["featured"] = copy.deepcopy(m.FEATURED)
+    analyst = next(r for r in doc["roles"] if r["id"] == "financial-analyst")
+    analyst["close"] = {**analyst.get("close", {}), "presenting": copy.deepcopy(m.STEP)}
+    return doc
 
 
 def _seed_before_0062() -> dict[str, Any]:
     """The seed as it was before the re-check: EDB in, the four new employers out, the old notes and further study."""
-    doc: dict[str, Any] = read("career")
+    doc = _seed_before_0072()
+    doc["featured"].update(badge="BIBF is taking participants", open=True)
     doc["employers"] = [e for e in doc["employers"] if e["id"] not in {"gulf-air", "iga", "sgb", "bcfc"}]
     doc["employers"].append(
         {
@@ -588,6 +610,55 @@ def test_the_november_recheck_keeps_an_edited_document_valid_and_an_editors_own_
     assert plain["furtherStudy"] == seed["furtherStudy"]
     assert plain["certNote"] == seed["certNote"]
     assert refresh(plain) == plain
+
+
+def test_a_saved_career_document_loses_the_research_challenge(scratch: tuple[Config, Engine]) -> None:
+    """0072 takes the featured CFA Research Challenge and the financial analyst's step to it off a saved document that
+    still has the seed's words; the rest stays, the version goes up. Going back leaves the document as it is."""
+    cfg, engine = scratch
+    command.upgrade(cfg, _before(cfg, "0072"))
+    saved = _seed_before_0072()
+    analyst = next(r for r in saved["roles"] if r["id"] == "financial-analyst")
+    analyst["close"]["sql"] = {"kind": "forum", "to": "/forum", "text": "An editor's own step."}
+    with engine.begin() as c:
+        c.execute(
+            text("INSERT INTO content_docs (key, data, version) VALUES ('career', CAST(:data AS jsonb), 3)"),
+            {"data": json.dumps(saved)},
+        )
+    command.upgrade(cfg, "0072")
+    with engine.connect() as c:
+        data, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
+    doc = CareerDoc.model_validate(data)
+    assert doc.featured is None
+    assert "Research Challenge" not in json.dumps(data)
+    roles = {r.id: r for r in doc.roles}
+    assert set(roles["financial-analyst"].close) == {"sql"}
+    assert version == 4
+    command.downgrade(cfg, _before(cfg, "0072"))
+    with engine.connect() as c:
+        assert c.scalar(text("SELECT data->'featured' FROM content_docs WHERE key = 'career'")) is None
+
+
+def test_the_research_challenge_stays_where_an_editor_changed_it(caplog: pytest.LogCaptureFixture) -> None:
+    """0072 leaves a featured card or a Presenting step an editor changed, and says so in the log; a document that
+    no longer has them, or has been through it once, comes out the same with nothing logged."""
+    retire = _migration(CFA_OFF).retire
+
+    edited = _seed_before_0072()
+    edited["featured"]["badge"] = "Entries open"
+    analyst = next(r for r in edited["roles"] if r["id"] == "financial-analyst")
+    analyst["close"]["presenting"]["text"] = "Present your project at the BIBF finance club."
+    with caplog.at_level(logging.INFO):
+        out = retire(copy.deepcopy(edited))
+    assert out == edited
+    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 2
+
+    caplog.clear()
+    plain = retire(_seed_before_0072())
+    assert CareerDoc.model_validate(plain) == CareerDoc.model_validate(read("career"))
+    with caplog.at_level(logging.INFO):
+        assert retire(copy.deepcopy(plain)) == plain
+    assert not [r for r in caplog.records if r.levelno == logging.WARNING]
 
 
 def test_push_is_stored_on_for_everyone_unless_an_admin_already_set_it(scratch: tuple[Config, Engine]) -> None:

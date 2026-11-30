@@ -26,6 +26,17 @@ Navigator document (`api/app/seed/data/career.json`, served by `GET /api/v1/care
   Technology) are an editorial guide to the kind of work each employer is known for, at most two per employer.
   They are not claims about vacancies, and the footnote on the page says so.
 
+## Removed on 29 November 2026
+
+| Entry | Change | Why |
+| ----- | ------ | --- |
+| CFA Research Challenge (`featured`) | Off the page: `featured` is null, so nothing shows beside the page title | The founder, 29 Nov 2026 (COM-369): out of date for students reading it now |
+| Financial analyst, Presenting step | The role's own step, which pointed at that card, is gone; the row shows the skill's usual step (present a project to a study group) | As above |
+
+A saved document loses both in migration `0072` (`api/migrations/versions/20261130_0072_career_cfa_off.py`), each
+only while it still has the seed's words; an editor's own version stays and is logged. Admins can still feature a
+competition in Manage, Career Navigator, Featured.
+
 ## Re-check of 8 November 2026
 
 Every link on the page was opened again on 8 November 2026 (in a browser where a site refuses automated visits).
@@ -91,7 +102,9 @@ anything the re-check couldn't confirm (Bapco's window year, BIBF's CFA team, Ma
 | 28 | Singapore Gulf Bank (`sgb`) | https://www.sgb.com/insights/2026-internship-programme | Loaded (8 Nov 2026) | "SGB welcomes Bahraini University graduates to its 2026 graduate internship programme" (3 Sept 2026): three months across banking and finance, digital finance, operations, business development and risk management. No apply route on the page, so the button says "See the programme". |
 | 29 | Bahrain Commercial Facilities Company (`bcfc`) | https://www.bcfc.bh/en/about-bcfc/careers/ | Loaded (8 Nov 2026: "Careers at BCFC", links to its vacancies portal) | "Bidaya", its summer training programme for 2026, "hosts university students and recent graduates from a number of local and international universities", two months from 1 July 2026, with rotation across departments: bcfc.bh news, 14 July 2026 (bcfc.bh/en/news/bedya-2026/, loaded 8 Nov 2026). |
 
-## The competition
+## The competition (off the page since 29 November 2026)
+
+Kept as the record of what the card said and where it was checked.
 
 | Item                                  | URL                                                             | How checked | What was confirmed                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------- | --------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -194,8 +207,8 @@ except SGB's as noted.
    screen) on the morning of the capture is cheap insurance.
 3. Mazad's careers page (mazad.app, 403 to automated visits) and the year of Bapco Energies' graduate trainee
    window: open each in a normal browser before adding them.
-4. If a logo is supplied for the CFA slot (`public/logos/certs/cfa.png`), it shows on both the CFA Program card and
-   the Research Challenge card beside the page title.
+4. If a logo is supplied for the CFA slot (`public/logos/certs/cfa.png`), it shows on the CFA Program card (and on a
+   featured card that uses the CFA logo, if an admin adds one).
 
 ## Checked by hand on 2 Oct 2026 (evening)
 
