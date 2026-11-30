@@ -62,6 +62,7 @@ class Feature(enum.StrEnum):
     library_questions = "library.questions"  # past papers' questions tagged with chapters
     library_daily_question = "library.daily-question"  # a past question a day, by module (GET /library/daily-question)
     library_practice = "library.practice"  # practising a chapter's past questions, with marks kept per student
+    library_auto_check = "library.auto-check"  # Claude checks students' uploads waiting for review
     library_autotag = "library.autotag"  # Claude tags each new past paper's questions (services/paper_tagging.py)
     newsletter = "newsletter"
     newsletter_polls = "newsletter.polls"  # polls in issues: the issue reads without them
@@ -73,6 +74,7 @@ class Feature(enum.StrEnum):
     noora_ai = "noora.ai"  # her answers from Claude (Mini Noora stays scripted without it)
     notes = "notes"  # each student's private notes
     notes_share = "notes.share"  # a note shared with its module's students
+    notes_auto_check = "notes.auto-check"  # Claude checks each note shared with a module
     notes_lesson = "notes.lesson"  # Take notes, Your notes and the notes panel on a lesson page: nothing in the API
     board = "board"  # each student's private boards
     board_plan = "board.plan"  # "Plan my revision": a module's lessons and past papers spread over the days to its exam
@@ -201,6 +203,11 @@ FEATURES: dict[Feature, FeatureInfo] = {
         "Working through a chapter's past questions one by one, marking each done, stuck or skipped, and the progress "
         "on chapters and modules. The marks are kept. Needs past questions by topic.",
     ),
+    Feature.library_auto_check: FeatureInfo(
+        "Check library uploads with Claude",
+        "Claude reads each file a student uploads while it waits for review, and the review queue shows what it found. "
+        "Nothing is published or rejected by it. Needs DSBA_ANTHROPIC_API_KEY. On for any role counts as on.",
+    ),
     Feature.library_autotag: FeatureInfo(
         "Tag new past papers with Claude",
         "Claude tags each past paper published from now on with its module's chapters, by the study guide. Off, new "
@@ -222,6 +229,12 @@ FEATURES: dict[Feature, FeatureInfo] = {
     Feature.notes_share: FeatureInfo(
         "Sharing notes with a module",
         "Notes students shared with their module, and sharing more. The shared copies are kept.",
+    ),
+    Feature.notes_auto_check: FeatureInfo(
+        "Check shared notes with Claude",
+        "Claude checks each note shared with a module: its pictures before others see them, its text, handwriting and "
+        "files just after. What it flags is hidden and goes to Reports. Needs DSBA_ANTHROPIC_API_KEY: without it, "
+        "shared notes' pictures wait in Reports. On for any role counts as on.",
     ),
     Feature.notes_lesson: FeatureInfo(
         "Notes on a lesson's page",

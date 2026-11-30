@@ -4315,6 +4315,7 @@
                 "library.questions",
                 "library.daily-question",
                 "library.practice",
+                "library.auto-check",
                 "library.autotag",
                 "newsletter",
                 "newsletter.polls",
@@ -4326,6 +4327,7 @@
                 "noora.ai",
                 "notes",
                 "notes.share",
+                "notes.auto-check",
                 "notes.lesson",
                 "board",
                 "board.plan",
@@ -5704,7 +5706,7 @@
           "library"
         ],
         "summary": "Create Item",
-        "description": "Turn a completed upload into a library item: pending for students, published for library managers.\n\nErrors: not_uploaded (409), already_used (409), too_many_pending (409: the student already has 10 files waiting\nfor review), invalid_input (422: an unknown module), feature_off (404: library uploads are switched off).",
+        "description": "Turn a completed upload into a library item: pending for students, published for library managers. With\nlibrary.auto-check on, Claude reads a pending one straight after this response, for the reviewers.\n\nErrors: not_uploaded (409), already_used (409), too_many_pending (409: the student already has 10 files waiting\nfor review), invalid_input (422: an unknown module), feature_off (404: library uploads are switched off).",
         "operationId": "create_item_api_v1_library_items_post",
         "requestBody": {
           "required": true,
@@ -6116,7 +6118,7 @@
           "library"
         ],
         "summary": "Update Item",
-        "description": "The uploader while the item is pending; library managers always.",
+        "description": "The uploader while the item is pending; library managers always. A pending item that changed is checked\nagain (library.auto-check).",
         "operationId": "update_item_api_v1_library_items__item_id__patch",
         "parameters": [
           {
@@ -16334,7 +16336,7 @@
           "shared-notes"
         ],
         "summary": "Share Note",
-        "description": "Share a copy of your note with its module's students, or copy it again over the one shared. The note stays\nprivate: they see the copy, as it is now, with your name and year unless `credited` is false.\n\nErrors: not_found (404: not your note), invalid_input (422: no module, a hidden module, written over a PDF,\nnothing in it, too big), rate_limited (429: twenty an hour).",
+        "description": "Share a copy of your note with its module's students, or copy it again over the one shared. The note stays\nprivate: they see the copy, as it is now, with your name and year unless `credited` is false. With\nnotes.auto-check on, Claude checks the copy straight after this response; its pictures show to others once it\nhas (`check`).\n\nErrors: not_found (404: not your note), invalid_input (422: no module, a hidden module, written over a PDF,\nnothing in it, too big), rate_limited (429: twenty an hour).",
         "operationId": "share_note_api_v1_notes__note_id__share_put",
         "parameters": [
           {
@@ -40310,6 +40312,7 @@
               "library.questions",
               "library.daily-question",
               "library.practice",
+              "library.auto-check",
               "library.autotag",
               "newsletter",
               "newsletter.polls",
@@ -40321,6 +40324,7 @@
               "noora.ai",
               "notes",
               "notes.share",
+              "notes.auto-check",
               "notes.lesson",
               "board",
               "board.plan",
@@ -40413,6 +40417,7 @@
                 "library.questions",
                 "library.daily-question",
                 "library.practice",
+                "library.auto-check",
                 "library.autotag",
                 "newsletter",
                 "newsletter.polls",
@@ -40424,6 +40429,7 @@
                 "noora.ai",
                 "notes",
                 "notes.share",
+                "notes.auto-check",
                 "notes.lesson",
                 "board",
                 "board.plan",
@@ -44224,6 +44230,16 @@
           "workedAnswers": {
             "type": "boolean",
             "title": "Workedanswers"
+          },
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UploadCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -44256,7 +44272,8 @@
           "canEdit",
           "match",
           "coverUrl",
-          "workedAnswers"
+          "workedAnswers",
+          "check"
         ],
         "title": "LibraryItem"
       },
@@ -44834,6 +44851,7 @@
                 "library.questions",
                 "library.daily-question",
                 "library.practice",
+                "library.auto-check",
                 "library.autotag",
                 "newsletter",
                 "newsletter.polls",
@@ -44845,6 +44863,7 @@
                 "noora.ai",
                 "notes",
                 "notes.share",
+                "notes.auto-check",
                 "notes.lesson",
                 "board",
                 "board.plan",
@@ -47955,6 +47974,7 @@
                   "library.questions",
                   "library.daily-question",
                   "library.practice",
+                  "library.auto-check",
                   "library.autotag",
                   "newsletter",
                   "newsletter.polls",
@@ -47966,6 +47986,7 @@
                   "noora.ai",
                   "notes",
                   "notes.share",
+                  "notes.auto-check",
                   "notes.lesson",
                   "board",
                   "board.plan",
@@ -50132,6 +50153,14 @@
             "type": "boolean",
             "title": "Forumcheck"
           },
+          "notesCheck": {
+            "type": "boolean",
+            "title": "Notescheck"
+          },
+          "libraryCheck": {
+            "type": "boolean",
+            "title": "Librarycheck"
+          },
           "aiApps": {
             "type": "boolean",
             "title": "Aiapps"
@@ -50141,6 +50170,8 @@
         "required": [
           "nooraAnswers",
           "forumCheck",
+          "notesCheck",
+          "libraryCheck",
           "aiApps"
         ],
         "title": "PrivacyOut",
@@ -52698,6 +52729,10 @@
             "type": "boolean",
             "title": "Hidden"
           },
+          "picturesHeld": {
+            "type": "boolean",
+            "title": "Picturesheld"
+          },
           "sharedAt": {
             "type": "string",
             "format": "date-time",
@@ -52753,6 +52788,21 @@
           "canModerate": {
             "type": "boolean",
             "title": "Canmoderate"
+          },
+          "check": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "checking",
+                  "held"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check"
           }
         },
         "type": "object",
@@ -52765,6 +52815,7 @@
           "credited",
           "mine",
           "hidden",
+          "picturesHeld",
           "sharedAt",
           "updatedAt",
           "moduleTitle",
@@ -52773,7 +52824,8 @@
           "paper",
           "sheets",
           "ink",
-          "canModerate"
+          "canModerate",
+          "check"
         ],
         "title": "SharedNote",
         "description": "A shared note to read: its typed text (a ProseMirror document, as a note's), paper, pages and handwriting.\nIts pictures and files are read with GET /shared-notes/{id}/files/{uploadId}. `canModerate`: the viewer may hide\nit."
@@ -52850,6 +52902,10 @@
             "type": "boolean",
             "title": "Hidden"
           },
+          "picturesHeld": {
+            "type": "boolean",
+            "title": "Picturesheld"
+          },
           "sharedAt": {
             "type": "string",
             "format": "date-time",
@@ -52871,6 +52927,7 @@
           "credited",
           "mine",
           "hidden",
+          "picturesHeld",
           "sharedAt",
           "updatedAt"
         ],
@@ -56186,6 +56243,50 @@
         ],
         "title": "TourStep",
         "description": "A step of the tour a new student may take (\"Take the tour\" in the year prompt). Text between `backticks` shows\nas a key to press, and {mod} as the platform's key: \u2318 on a Mac, Ctrl elsewhere."
+      },
+      "UploadCheck": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "clear",
+              "flagged",
+              "unchecked"
+            ],
+            "title": "State"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "label",
+          "reason"
+        ],
+        "title": "UploadCheck",
+        "description": "What the Hub's automatic check found in an upload waiting for review (library.auto-check), for library\nmanagers. `state`: checking (Claude is reading it), clear, flagged, or unchecked (it couldn't: `reason` says why).\n`label`: what was flagged, in words; `reason`: Claude's short reason, or why it couldn't check."
       },
       "UploadCreate": {
         "properties": {

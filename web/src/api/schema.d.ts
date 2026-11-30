@@ -1025,7 +1025,8 @@ export interface paths {
         put?: never;
         /**
          * Create Item
-         * @description Turn a completed upload into a library item: pending for students, published for library managers.
+         * @description Turn a completed upload into a library item: pending for students, published for library managers. With
+         *     library.auto-check on, Claude reads a pending one straight after this response, for the reviewers.
          *
          *     Errors: not_uploaded (409), already_used (409), too_many_pending (409: the student already has 10 files waiting
          *     for review), invalid_input (422: an unknown module), feature_off (404: library uploads are switched off).
@@ -1119,7 +1120,8 @@ export interface paths {
         head?: never;
         /**
          * Update Item
-         * @description The uploader while the item is pending; library managers always.
+         * @description The uploader while the item is pending; library managers always. A pending item that changed is checked
+         *     again (library.auto-check).
          */
         patch: operations["update_item_api_v1_library_items__item_id__patch"];
         trace?: never;
@@ -2632,7 +2634,9 @@ export interface paths {
         /**
          * Share Note
          * @description Share a copy of your note with its module's students, or copy it again over the one shared. The note stays
-         *     private: they see the copy, as it is now, with your name and year unless `credited` is false.
+         *     private: they see the copy, as it is now, with your name and year unless `credited` is false. With
+         *     notes.auto-check on, Claude checks the copy straight after this response; its pictures show to others once it
+         *     has (`check`).
          *
          *     Errors: not_found (404: not your note), invalid_input (422: no module, a hidden module, written over a PDF,
          *     nothing in it, too big), rate_limited (429: twenty an hour).
@@ -8023,7 +8027,7 @@ export interface components {
              * Feature
              * @enum {string}
              */
-            feature: "forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push";
+            feature: "forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.auto-check" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.auto-check" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push";
             /** Label */
             label: string;
             /** Hides */
@@ -8049,7 +8053,7 @@ export interface components {
         /** FeaturesOut */
         FeaturesOut: {
             /** Features */
-            features: ("forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push")[];
+            features: ("forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.auto-check" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.auto-check" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push")[];
         };
         /** FileLink */
         FileLink: {
@@ -9310,6 +9314,7 @@ export interface components {
             coverUrl: string | null;
             /** Workedanswers */
             workedAnswers: boolean;
+            check: components["schemas"]["UploadCheck"] | null;
         };
         /**
          * LibraryItemCreate
@@ -9447,7 +9452,7 @@ export interface components {
             /** Boxes */
             boxes: ("forum.post" | "library.upload" | "newsletter.react" | "reports.create" | "forum.moderate" | "library.manage" | "newsletter.manage" | "calendar.manage" | "career.edit" | "content.edit" | "guides.edit" | "requests.manage" | "summary.share" | "stats.view" | "people.suspend" | "audit.read")[];
             /** Features */
-            features: ("forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push")[];
+            features: ("forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.auto-check" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.auto-check" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push")[];
             /**
              * Status
              * @enum {string}
@@ -10580,7 +10585,7 @@ export interface components {
             /** Label */
             label: string;
             /** Feature */
-            feature?: ("forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push") | null;
+            feature?: ("forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.auto-check" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.auto-check" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push") | null;
         };
         /** Page[ItemOut] */
         Page_ItemOut_: {
@@ -11284,6 +11289,10 @@ export interface components {
             nooraAnswers: boolean;
             /** Forumcheck */
             forumCheck: boolean;
+            /** Notescheck */
+            notesCheck: boolean;
+            /** Librarycheck */
+            libraryCheck: boolean;
             /** Aiapps */
             aiApps: boolean;
         };
@@ -12197,6 +12206,8 @@ export interface components {
             mine: boolean;
             /** Hidden */
             hidden: boolean;
+            /** Picturesheld */
+            picturesHeld: boolean;
             /**
              * Sharedat
              * Format: date-time
@@ -12226,6 +12237,8 @@ export interface components {
             ink: components["schemas"]["InkPage"][];
             /** Canmoderate */
             canModerate: boolean;
+            /** Check */
+            check: ("checking" | "held") | null;
         };
         /** SharedNotePage */
         SharedNotePage: {
@@ -12263,6 +12276,8 @@ export interface components {
             mine: boolean;
             /** Hidden */
             hidden: boolean;
+            /** Picturesheld */
+            picturesHeld: boolean;
             /**
              * Sharedat
              * Format: date-time
@@ -13385,6 +13400,23 @@ export interface components {
             /** Body */
             body: string;
         };
+        /**
+         * UploadCheck
+         * @description What the Hub's automatic check found in an upload waiting for review (library.auto-check), for library
+         *     managers. `state`: checking (Claude is reading it), clear, flagged, or unchecked (it couldn't: `reason` says why).
+         *     `label`: what was flagged, in words; `reason`: Claude's short reason, or why it couldn't check.
+         */
+        UploadCheck: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "checking" | "clear" | "flagged" | "unchecked";
+            /** Label */
+            label: string | null;
+            /** Reason */
+            reason: string | null;
+        };
         /** UploadCreate */
         UploadCreate: {
             /**
@@ -14160,6 +14192,7 @@ export type TopicCreate = components['schemas']['TopicCreate'];
 export type TopicOut = components['schemas']['TopicOut'];
 export type TopicPage = components['schemas']['TopicPage'];
 export type TourStep = components['schemas']['TourStep'];
+export type UploadCheck = components['schemas']['UploadCheck'];
 export type UploadCreate = components['schemas']['UploadCreate'];
 export type UploadLimitsIn = components['schemas']['UploadLimitsIn'];
 export type UploadLimitsOut = components['schemas']['UploadLimitsOut'];
@@ -17786,7 +17819,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                feature: "forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push";
+                feature: "forum" | "forum.help-below" | "forum.anonymous" | "forum.follow" | "forum.auto-check" | "library" | "library.uploads" | "library.questions" | "library.daily-question" | "library.practice" | "library.auto-check" | "library.autotag" | "newsletter" | "newsletter.polls" | "calendar" | "career" | "career.seniors" | "grades" | "noora" | "noora.ai" | "notes" | "notes.share" | "notes.auto-check" | "notes.lesson" | "board" | "board.plan" | "requests" | "requests.autoclose" | "requests.done" | "summary" | "modules.video-suggestions" | "modules.time-stamps" | "daily" | "mcp" | "push";
             };
             cookie?: never;
         };

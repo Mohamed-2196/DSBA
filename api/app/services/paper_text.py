@@ -37,7 +37,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from types import FrameType
 from typing import Any
@@ -123,14 +123,20 @@ class Reading:
     pages: list[str]
     cover: bytes | None  # WebP; None when it wasn't asked for or the file gives none
     cover_error: str | None = None
+    pictures: list[bytes] = field(default_factory=list)  # JPEG, for the automatic check (text_extract.pictures_of)
 
 
-def read_file(fmt: str, data: bytes, *, cover: bool = True, time_limit: float = TIME_LIMIT) -> Reading:
-    """The pages of a file and its cover, read in a child process with a time and memory limit and no secrets.
-    Raises ReadError when the reader fails or the text can't be read."""
+def read_file(
+    fmt: str, data: bytes, *, cover: bool = True, pictures: int = 0, time_limit: float = TIME_LIMIT
+) -> Reading:
+    """The pages of a file, its cover and up to `pictures` of its pictures, read in a child process with a time and
+    memory limit and no secrets. `fmt` is one of text_extract.READERS. Raises ReadError when the reader fails or the
+    text can't be read."""
     cmd = [sys.executable, "-m", "app.services.text_extract", fmt]
     if cover:
         cmd.append("--cover")
+    if pictures:
+        cmd.append(f"--pictures={pictures}")
     keep_secrets_from_readers()
     try:
         done = subprocess.run(  # noqa: S603 - fixed argv: this interpreter, our module, a format from FORMATS
@@ -166,7 +172,19 @@ def read_file(fmt: str, data: bytes, *, cover: bool = True, time_limit: float = 
         except ValueError as e:
             raise ReadError("the reader's cover was unreadable") from e
     reason = out.get("cover_error")
-    return Reading(pages=pages, cover=picture, cover_error=str(reason)[:200] if isinstance(reason, str) else None)
+    found: list[bytes] = []
+    raw_pictures = out.get("pictures") if pictures else None
+    if isinstance(raw_pictures, list):
+        try:
+            found = [base64.b64decode(p, validate=True) for p in raw_pictures if isinstance(p, str)][:pictures]
+        except ValueError as e:
+            raise ReadError("the reader's pictures were unreadable") from e
+    return Reading(
+        pages=pages,
+        cover=picture,
+        cover_error=str(reason)[:200] if isinstance(reason, str) else None,
+        pictures=found,
+    )
 
 
 def read_pages(fmt: str, data: bytes, *, time_limit: float = TIME_LIMIT) -> list[str]:

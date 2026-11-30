@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Query, Request, Response, status
+from fastapi import BackgroundTasks, Depends, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from app.core.access import Box, Feature
@@ -17,6 +17,7 @@ from app.models import User
 from app.routers._base import router_for
 from app.schemas.notes import HideRequest, SharedNote, SharedNotePage, ShareRequest
 from app.services import shared_notes as svc
+from app.services.forum import checks
 
 router = router_for("shared-notes", needs_feature(Feature.notes_share))
 Moderator = Annotated[User, requires(Box.library_manage)]
@@ -31,14 +32,25 @@ FILE_CACHE = "private, max-age=240"
     response_model=SharedNote,
     dependencies=[needs_feature(Feature.notes)],
 )
-def share_note(note_id: UUID, body: ShareRequest, user: Poster, db: DB) -> SharedNote:
+def share_note(
+    note_id: UUID,
+    body: ShareRequest,
+    user: Poster,
+    db: DB,
+    background: BackgroundTasks,
+    run_checks: Annotated[checks.Runner, Depends(checks.runner)],
+) -> SharedNote:
     """Share a copy of your note with its module's students, or copy it again over the one shared. The note stays
-    private: they see the copy, as it is now, with your name and year unless `credited` is false.
+    private: they see the copy, as it is now, with your name and year unless `credited` is false. With
+    notes.auto-check on, Claude checks the copy straight after this response; its pictures show to others once it
+    has (`check`).
 
     Errors: not_found (404: not your note), invalid_input (422: no module, a hidden module, written over a PDF,
     nothing in it, too big), rate_limited (429: twenty an hour)."""
-    copy = svc.share(db, user, note_id, body)
+    copy, queued = svc.share(db, user, note_id, body)
     db.commit()
+    if queued:
+        background.add_task(run_checks)
     return svc.to_out(db, copy, user)
 
 

@@ -1,7 +1,9 @@
-"""Reads the text of one PDF or Word file, page by page, and makes its cover. It runs in a child process of its own
-(`python -m app.services.text_extract pdf|docx [--cover]`, the file on stdin, JSON on stdout), so a file
-built to hang the reader or eat memory takes down only that process: the text worker (app/services/paper_text.py)
-kills it after a time limit, caps its memory and gives it no secrets in its environment.
+"""Reads the text of one PDF, Word or PowerPoint file, page by page (a slide is a page), makes its cover, and gives the
+pictures the automatic check looks at. It runs in a child process of its own
+(`python -m app.services.text_extract pdf|docx|pptx [--cover] [--pictures=N]`, the file on stdin, JSON on stdout), so
+a file built to hang the reader or eat memory takes down only that process: the text worker
+(app/services/paper_text.py) and the automatic check kill it after a time limit, cap its memory and give it no
+secrets in its environment.
 
 Nothing here touches the database, the network or the disk. The text is plain: control characters (and the NUL
 bytes PostgreSQL refuses) become spaces, runs of spaces become one, and the whole is capped at MAX_CHARS. Scanned
@@ -9,7 +11,11 @@ papers have no text: they come back as empty pages.
 
 The cover is the first page as a small WebP picture, COVER_WIDTH pixels wide, base64 in the JSON: a PDF's first page
 rendered by PDFium, or the preview picture Word saves inside a .docx (docProps/thumbnail), when it has one. A file
-that gives no cover still gives its text."""
+that gives no cover still gives its text.
+
+The pictures (`--pictures=N`, for services/check_targets.py) are up to N JPEGs, base64 in the JSON, at most
+PICTURE_EDGE pixels a side: a PDF's first N pages rendered, or the first N pictures a Word or PowerPoint file holds
+(word/media, ppt/media). One that can't be read is left out."""
 
 from __future__ import annotations
 
@@ -40,6 +46,15 @@ _BLANK_LINES = re.compile(r"\n\s*\n+")
 # word/document.xml: a paragraph or line break ends a line; w:t holds the text.
 _DOCX_BREAK = re.compile(r"</w:p>|<w:br\b[^>]*/>|<w:tab\b[^>]*/>")
 _DOCX_TEXT = re.compile(r"<w:t(?:\s[^>]*)?>([^<]*)</w:t>")
+# ppt/slides/slideN.xml: a paragraph ends a line; a:t holds the text.
+_PPTX_BREAK = re.compile(r"</a:p>|<a:br\b[^>]*/>")
+_PPTX_TEXT = re.compile(r"<a:t(?:\s[^>]*)?>([^<]*)</a:t>")
+_SLIDE = re.compile(r"^ppt/slides/slide(\d+)\.xml$")
+MAX_SLIDES = 400
+PICTURE_EDGE = 1568  # pixels: Claude reads no more than this a side
+MAX_PICTURES = 20
+MAX_MEDIA_BYTES = 20 * 1024 * 1024  # one picture inside a Word or PowerPoint file, unpacked
+_MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
 
 
 class ExtractError(Exception):
@@ -99,7 +114,27 @@ def docx_pages(data: bytes) -> list[str]:
     return _capped([text])
 
 
-READERS = {"pdf": pdf_pages, "docx": docx_pages}
+def pptx_pages(data: bytes) -> list[str]:
+    """A PowerPoint file, a page per slide, in the slides' order."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            slides = sorted(
+                ((int(m.group(1)), info) for info in z.infolist() if (m := _SLIDE.match(info.filename))),
+                key=lambda pair: pair[0],
+            )[:MAX_SLIDES]
+            if sum(info.file_size for _, info in slides) > MAX_DOCX_XML:
+                raise ExtractError("the slides are too big to read")
+            xmls = [z.read(info).decode("utf-8", errors="replace") for _, info in slides]
+    except zipfile.BadZipFile as e:
+        raise ExtractError("not a PowerPoint file") from e
+    pages = []
+    for xml in xmls:
+        lines = (" ".join(_PPTX_TEXT.findall(part)) for part in _PPTX_BREAK.split(xml))
+        pages.append(clean("\n".join(unescape(line) for line in lines)))
+    return _capped(pages)
+
+
+READERS = {"pdf": pdf_pages, "docx": docx_pages, "pptx": pptx_pages}
 
 
 # ── covers ───────────────────────────────────────────────────────────────────────────────────
@@ -176,16 +211,95 @@ def cover_of(fmt: str, data: bytes) -> tuple[str | None, str | None]:
     return base64.b64encode(cover).decode("ascii"), None
 
 
+# ── pictures for the check ───────────────────────────────────────────────────────────────────
+
+
+def to_jpeg(picture: Any) -> bytes:
+    """A PIL image as the check sends it: on white, at most PICTURE_EDGE a side, JPEG."""
+    from PIL import Image
+
+    picture.thumbnail((PICTURE_EDGE, PICTURE_EDGE))
+    rgba = picture.convert("RGBA")
+    flat = Image.new("RGB", rgba.size, "white")
+    flat.paste(rgba, mask=rgba.getchannel("A"))
+    out = io.BytesIO()
+    flat.save(out, "JPEG", quality=80)
+    return out.getvalue()
+
+
+def pdf_pictures(data: bytes, n: int) -> list[bytes]:
+    """The first n pages, rendered to fit PICTURE_EDGE."""
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument(data)
+    try:
+        out = []
+        for i in range(min(n, len(doc))):
+            page = doc[i]
+            width, height = page.get_size()
+            if width <= 0 or height <= 0:
+                continue
+            scale = min(PICTURE_EDGE / max(width, height), 4.0)
+            out.append(to_jpeg(page.render(scale=scale, may_draw_forms=False).to_pil()))
+        return out
+    finally:
+        doc.close()
+
+
+def media_pictures(data: bytes, n: int, folder: str) -> list[bytes]:
+    """The first n pictures under `folder` (word/media/, ppt/media/) of an Office file, by name."""
+    from PIL import Image
+
+    Image.MAX_IMAGE_PIXELS = MAX_PICTURE_PIXELS
+    out: list[bytes] = []
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        media = [i for i in z.infolist() if i.filename.startswith(folder) and i.filename.lower().endswith(_MEDIA)]
+        for info in sorted(media, key=lambda i: i.filename):
+            if len(out) >= n:
+                break
+            if info.file_size > MAX_MEDIA_BYTES:
+                continue
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error", Image.DecompressionBombWarning)
+                    picture = Image.open(io.BytesIO(z.read(info)))
+                    picture.load()
+                out.append(to_jpeg(picture))
+            except Exception:  # noqa: S112 - a damaged or unknown picture is left out; the rest still count
+                continue
+    return out
+
+
+def pictures_of(fmt: str, data: bytes, n: int) -> tuple[list[str], str | None]:
+    """(up to n pictures as base64 JPEG, None) or ([], why there are none)."""
+    try:
+        if fmt == "pdf":
+            found = pdf_pictures(data, n)
+        else:
+            found = media_pictures(data, n, "word/media/" if fmt == "docx" else "ppt/media/")
+    except Exception as e:  # anything PDFium or Pillow trips on: the text still counts
+        return [], f"no pictures ({type(e).__name__})"
+    return [base64.b64encode(p).decode("ascii") for p in found], None
+
+
 def main(argv: list[str]) -> int:
     flags = set(argv[1:])
-    if not argv or argv[0] not in READERS or not flags <= {"--cover"}:
-        print(f"usage: python -m app.services.text_extract {'|'.join(READERS)} [--cover] < file", file=sys.stderr)
+    pictures = 0
+    for flag in [f for f in flags if f.startswith("--pictures=")]:
+        flags.discard(flag)
+        count = flag.removeprefix("--pictures=")
+        pictures = min(int(count), MAX_PICTURES) if count.isdigit() else -1
+    if not argv or argv[0] not in READERS or not flags <= {"--cover"} or pictures < 0:
+        usage = f"{'|'.join(READERS)} [--cover] [--pictures=N]"
+        print(f"usage: python -m app.services.text_extract {usage} < file", file=sys.stderr)
         return 2
     fmt = argv[0]
     data = sys.stdin.buffer.read()
     out: dict[str, Any] = {}
     if "--cover" in flags:
         out["cover"], out["cover_error"] = cover_of(fmt, data)
+    if pictures:
+        out["pictures"], out["pictures_error"] = pictures_of(fmt, data, pictures)
     try:
         out["pages"] = READERS[fmt](data)
     except ExtractError as e:

@@ -1,0 +1,401 @@
+"""What the automatic check (app/services/forum/checks.py: its queue, runner, rules, daily cap, budget and Reports) does
+for notes shared with a module and for students' library uploads. Each has its own switch, stored off.
+
+A note shared with a module ('shared_note', the notes.auto-check switch), checked each time it is shared or updated:
+- Read: its title, typed text (the first MAX_TEXT_CHARS) and the names of its files; its handwriting, drawn as
+  pictures (the first INK_SHEETS sheets); its pictures (the first NOTE_PICTURES); and its PDF, Word, PowerPoint and
+  plain-text files (read_file: their text, and up to FILE_PICTURES pages or pictures each), MAX_IMAGES pictures in
+  all. Other files (Excel, old Office formats, notebooks' outputs as pictures) aren't read: they stay up, as files do.
+- While it is checked, its pictures are held from its readers (`check_state` 'checking'): they show once Claude
+  finds it clear, as forum pictures do (fail closed). Its text and files stay up (fail open).
+- Flagged: the copy is hidden from the module (as a rep would hide it, with no rep), its writer is told, and it goes
+  to Reports as a report from the Hub. Unchecked (no key, the cap, an error): it stays up, its pictures stay held
+  ('held') and it goes to Reports. A rep decides there (decide()): dismissed shows it all, resolved hides it.
+- Not checked: a copy its writer stopped sharing, one already hidden, or one shared by someone who may moderate
+  shared notes (library.manage).
+
+A student's library upload waiting for review ('library_item', the library.auto-check switch): its title,
+description, author, file name and file (a picture, or as a shared note's files) are read while it is pending. The
+verdict is only shown to library managers in the review queue (check_of()): a person still publishes or rejects every
+upload, so nothing is hidden or reported by it. An edit by its uploader while it waits queues it again. Library
+managers' own uploads are published at once and never checked."""
+
+from __future__ import annotations
+
+import io
+import math
+import uuid
+from typing import TYPE_CHECKING, Any, Final
+
+from PIL import Image, ImageDraw
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.access import Box, Feature
+from app.core.time import utcnow
+from app.models import CheckVerdict, ContentCheck, ItemSource, ItemStatus, LibraryItem, SharedNote, Upload, User
+from app.schemas.notes import SHEET_HEIGHT, SHEET_WIDTH
+from app.services import access, audit
+from app.services.notify import notify
+
+if TYPE_CHECKING:
+    from anthropic.types import ImageBlockParam, TextBlockParam
+
+    from app.models import Report
+    from app.services.forum.checks import Verdict
+
+    Blocks = list[ImageBlockParam | TextBlockParam]
+
+TARGETS: Final = ("shared_note", "library_item")
+MAX_TEXT_CHARS: Final = 40_000  # of a note's typed text, or of one file: about 10,000 to 20,000 tokens
+NOTE_PICTURES: Final = 10
+INK_SHEETS: Final = 4
+FILE_PICTURES: Final = 4  # pages or pictures of one file
+MAX_IMAGES: Final = 20  # pictures in one check, of every kind
+MAX_FILE_BYTES: Final = 60 * 1024 * 1024
+READ_SECONDS: Final = 30  # the reader's time for one file
+TEXT_FILES: Final = ("txt", "csv", "r", "ipynb")  # read as text, here (no parser runs on them)
+INK_SCALE: Final = 0.75  # a sheet drawn at 600 x 840 pixels
+
+
+def _ext(file_name: str | None) -> str:
+    stem, dot, ext = (file_name or "").rpartition(".")
+    return ext.lower() if dot and stem else ""
+
+
+def _is_picture(up: Upload) -> bool:
+    return (up.content_type or "").startswith("image/")
+
+
+def _moderates_notes(user: User) -> bool:
+    return access.can(user, Box.library_manage)
+
+
+# ── queueing ─────────────────────────────────────────────────────────────────────────────────
+
+
+def queue_shared_note(db: Session, share: SharedNote, user: User) -> bool:
+    """A copy just shared or updated: queued, its pictures held from readers until it is checked, while the switch is
+    on, the copy is shown and its writer doesn't moderate shared notes. Otherwise nothing is held. Whether it was
+    queued. The caller commits."""
+    from app.services.forum import checks
+
+    if (
+        share.hidden
+        or share.withdrawn_at is not None
+        or _moderates_notes(user)
+        or not checks.on(db, Feature.notes_auto_check)
+    ):
+        share.check_state = None
+        return False
+    share.check_state = "checking"
+    db.flush()
+    checks.queue(db, "shared_note", share.id)
+    return True
+
+
+def queue_library_item(db: Session, item: LibraryItem) -> bool:
+    """A student's upload waiting for review: queued, while the switch is on. Whether it was queued. The caller
+    commits."""
+    from app.services.forum import checks
+
+    if (
+        item.status != ItemStatus.pending
+        or item.source != ItemSource.file
+        or not checks.on(db, Feature.library_auto_check)
+    ):
+        return False
+    db.flush()
+    checks.queue(db, "library_item", item.id)
+    return True
+
+
+# ── running ──────────────────────────────────────────────────────────────────────────────────
+
+
+def subject(db: Session, target_type: str, target_id: uuid.UUID) -> SharedNote | LibraryItem | None:
+    """The copy or the upload, or None when there's nothing to check any more."""
+    if target_type == "shared_note":
+        share = db.get(SharedNote, target_id, populate_existing=True)
+        if share is None or share.withdrawn_at is not None or share.hidden:
+            return None
+        return share
+    item = db.get(LibraryItem, target_id, populate_existing=True)
+    if item is None or item.status != ItemStatus.pending or item.source != ItemSource.file:
+        return None
+    return item
+
+
+def switched_off(found: SharedNote | LibraryItem) -> None:
+    """The switch went off while it waited: a copy's pictures show."""
+    if isinstance(found, SharedNote):
+        found.check_state = None
+
+
+def content(db: Session, found: SharedNote | LibraryItem) -> Blocks:
+    """What Claude reads (module docstring). Raises CheckError."""
+    if isinstance(found, SharedNote):
+        return _note_content(db, found)
+    return _library_content(found)
+
+
+def _clip(text: str) -> str:
+    return text if len(text) <= MAX_TEXT_CHARS else text[:MAX_TEXT_CHARS] + "\n[… the rest isn't shown]"
+
+
+def _attachment_names(doc: Any) -> list[str]:
+    """The names of the files a note's text shows (its 'attachment' nodes)."""
+    names: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            if node.get("type") == "attachment" and isinstance(node.get("attrs"), dict):
+                name = node["attrs"].get("name")
+                if isinstance(name, str) and name:
+                    names.append(name)
+            for child in node.get("content") or []:
+                walk(child)
+
+    walk(doc)
+    return names
+
+
+def _image_block(jpeg: bytes) -> ImageBlockParam:
+    import base64
+
+    return {
+        "type": "image",
+        "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.standard_b64encode(jpeg).decode()},
+    }
+
+
+def ink_pictures(ink: list[dict[str, Any]], limit: int = INK_SHEETS) -> list[bytes]:
+    """The handwriting on the first `limit` sheets that have any, each drawn on white as a JPEG."""
+    out: list[bytes] = []
+    width, height = round(SHEET_WIDTH * INK_SCALE), round(SHEET_HEIGHT * INK_SCALE)
+    for page in ink[:limit]:
+        sheet = Image.new("RGB", (width, height), "white")
+        draw = ImageDraw.Draw(sheet, "RGBA")
+        for stroke in page.get("strokes") or []:
+            points = stroke.get("points") or []
+            xy = [(points[i] * INK_SCALE, points[i + 1] * INK_SCALE) for i in range(0, len(points) - 2, 3)]
+            color = str(stroke.get("color") or "#000000")
+            try:
+                rgb = Image.new("RGB", (1, 1), color).getpixel((0, 0))
+            except ValueError:
+                rgb = (0, 0, 0)
+            assert isinstance(rgb, tuple)
+            fill = (*rgb[:3], 90 if stroke.get("tool") == "highlighter" else 255)
+            line = max(1, math.ceil(float(stroke.get("width") or 2) * INK_SCALE))
+            if len(xy) == 1:
+                x, y = xy[0]
+                draw.ellipse((x - line, y - line, x + line, y + line), fill=fill)
+            elif xy:
+                draw.line(xy, fill=fill, width=line, joint="curve")
+        buf = io.BytesIO()
+        sheet.save(buf, "JPEG", quality=80)
+        out.append(buf.getvalue())
+    return out
+
+
+def _read(key: str) -> bytes:
+    from app.services.forum.checks import CheckError
+    from app.services.storage import get_storage
+
+    data = get_storage().read_head(key, MAX_FILE_BYTES + 1)
+    if not data:
+        raise CheckError("The file wasn't found in storage.")
+    if len(data) > MAX_FILE_BYTES:
+        raise CheckError("The file is too large to check.")
+    return data
+
+
+def file_content(file_name: str | None, data: bytes, pictures: int = FILE_PICTURES) -> tuple[str, list[bytes]] | None:
+    """A file's text (the first MAX_TEXT_CHARS) and up to `pictures` of its pages or pictures, read in the sandboxed
+    reader; None for a kind of file Claude isn't given. Raises CheckError when it can't be read."""
+    from app.services import paper_text
+    from app.services.forum.checks import CheckError
+    from app.services.text_extract import READERS
+
+    ext = _ext(file_name)
+    if ext in TEXT_FILES:
+        return _clip(data[: MAX_TEXT_CHARS * 4].decode("utf-8", errors="replace")), []
+    if ext not in READERS:
+        return None
+    try:
+        reading = paper_text.read_file(ext, data, cover=False, pictures=pictures, time_limit=READ_SECONDS)
+    except paper_text.ReadError as e:
+        raise CheckError(f"The file couldn't be read ({e}).") from None
+    text = "\n\n".join(f"[page {i}]\n{page}" for i, page in enumerate(reading.pages, 1) if page.strip())
+    return _clip(text), reading.pictures
+
+
+def _note_content(db: Session, share: SharedNote) -> Blocks:
+    from app.services.forum import checks
+
+    blocks: Blocks = []
+    parts: list[tuple[str, str]] = [("title", share.title or "(no title)"), ("text", _clip(share.text or ""))]
+    names = _attachment_names(share.doc)
+    if names:
+        parts.append(("file-names", "\n".join(names)))
+    room = MAX_IMAGES
+    ink = ink_pictures(share.ink or [], min(INK_SHEETS, room))
+    blocks += [_image_block(p) for p in ink]
+    room -= len(ink)
+    ups = list(db.scalars(select(Upload).where(Upload.id.in_(share.uploads or []))))
+    order = {u: i for i, u in enumerate(share.uploads or [])}
+    ups.sort(key=lambda u: order.get(u.id, 0))
+    pictures = [u for u in ups if _is_picture(u)]
+    if len(pictures) > NOTE_PICTURES:
+        raise checks.CheckError(f"It shows more than {NOTE_PICTURES} pictures, more than the check reads.")
+    for up in pictures:
+        frames = checks.image_content(_read(up.storage_key))[:-1]  # its blocks without the question
+        blocks += frames[: max(room, 0)]
+        room -= len(frames)
+    for up in (u for u in ups if not _is_picture(u)):
+        read = file_content(up.file_name, _read(up.storage_key), max(0, min(FILE_PICTURES, room)))
+        if read is None:
+            continue
+        text, pages = read
+        if text.strip():
+            parts.append(("file", text))
+        blocks += [_image_block(p) for p in pages]
+        room -= len(pages)
+    what = "A note a student shared with their module's students"
+    if ink:
+        what += f", with {len(ink)} sheet{'s' if len(ink) > 1 else ''} of its handwriting drawn first"
+    return [*blocks[:MAX_IMAGES], checks.tagged(what, parts)]
+
+
+def _library_content(item: LibraryItem) -> Blocks:
+    from app.services.forum import checks
+
+    parts: list[tuple[str, str]] = [
+        ("title", item.title),
+        ("description", item.description or ""),
+        ("author", item.author_name or ""),
+        ("file-name", item.file_name or ""),
+    ]
+    blocks: Blocks = []
+    if not item.storage_key:
+        raise checks.CheckError("The file wasn't found in storage.")
+    data = _read(item.storage_key)
+    if (item.content_type or "").startswith("image/"):
+        blocks = checks.image_content(data)[:-1]
+    else:
+        read = file_content(item.file_name, data)
+        if read is None:
+            raise checks.CheckError(f"Claude isn't given .{_ext(item.file_name) or 'unknown'} files: a person looks.")
+        text, pages = read
+        parts.append(("file", text))
+        blocks = [_image_block(p) for p in pages]
+    what = f"A file a student uploaded to the library ({item.kind}), waiting for a student rep's review"
+    return [*blocks, checks.tagged(what, parts)]
+
+
+# ── outcomes ─────────────────────────────────────────────────────────────────────────────────
+
+
+def _title(share: SharedNote) -> str:
+    return f"“{share.title}”" if share.title else "your shared note"
+
+
+def finish(db: Session, found: SharedNote | LibraryItem, v: Verdict) -> None:
+    """Acts on the verdict (module docstring). The caller commits."""
+    from app.services import shared_notes
+    from app.services.forum import checks
+
+    if not isinstance(found, SharedNote):
+        return  # a library upload: the verdict waits for the reviewer (check_of)
+    share = found
+    if v.verdict == CheckVerdict.clear:
+        share.check_state = None
+        checks.close_stale_report(db, "shared_note", share.id)
+        return
+    checks.report(db, "shared_note", share.id, v)
+    if v.verdict != CheckVerdict.flagged:  # fail open for the text and files; its pictures stay held
+        held = any(_is_picture(u) for u in db.scalars(select(Upload).where(Upload.id.in_(share.uploads or []))))
+        share.check_state = "held" if held else None
+        if held:
+            notify(
+                db,
+                share.user_id,
+                "system",
+                "Your shared pictures wait for a student rep",
+                body=f"The Hub couldn't check the pictures in {_title(share)}, so a student rep will look at them "
+                "first. Until then, only you and the reps can see them. Its text is up.",
+                url=shared_notes.path(share),
+                data={"sharedNoteId": str(share.id), "check": v.verdict.value},
+            )
+        return
+    share.hidden, share.hidden_by, share.hidden_at, share.check_state = True, None, utcnow(), None
+    audit.record(
+        db,
+        None,
+        "shared_note.auto_hide",
+        "shared_note",
+        share.id,
+        {"title": share.title, "moduleId": share.module_id, "category": v.category, "via": "check"},
+    )
+    notify(
+        db,
+        share.user_id,
+        "system",
+        "Your shared note is hidden for now",
+        body=f"The Hub's automatic check wants a student rep to look at {_title(share)} first. Until then, only you "
+        "and the reps can see it. Your note itself is unchanged.",
+        url=shared_notes.path(share),
+        data={"sharedNoteId": str(share.id), "check": "flagged"},
+    )
+
+
+def decide(db: Session, user: User, report: Report, show: bool, ip: str | None, reason: str | None) -> None:
+    """A rep closes a report from the Hub about a shared note. Dismissed: a copy the check hid is shown again and
+    held pictures show; its writer is told. Resolved: it is hidden (or stays hidden) as a rep hides it, and its writer
+    is told why. Library uploads have no report. The caller commits."""
+    from app.schemas.notes import HideRequest
+    from app.services import shared_notes
+    from app.services.forum import checks
+
+    if report.target_type != "shared_note":
+        return
+    share = db.get(SharedNote, report.target_id, with_for_update=True)
+    if share is None or share.withdrawn_at is not None:
+        return
+    by_check = share.hidden and share.hidden_by is None
+    if show:
+        if report.reason == "hub_flagged" and not by_check:
+            return  # a rep hid it since: it stays as the rep left it
+        was = (share.hidden, share.check_state)
+        if by_check:
+            share.hidden, share.hidden_at = False, None
+        share.check_state = None
+        if (share.hidden, share.check_state) == was:
+            return
+        audit.record(db, user, "shared_note.show", "shared_note", share.id, {"title": share.title, "via": "report"}, ip)
+        notify(
+            db,
+            share.user_id,
+            "system",
+            f"{_title(share)[0].upper()}{_title(share)[1:]} is up in full",
+            body=checks.BACK_UP,
+            url=shared_notes.path(share),
+            actor=user,
+            data={"sharedNoteId": str(share.id)},
+        )
+        return
+    share.check_state = None
+    if by_check:
+        share.hidden = False  # hidden again below, by the rep: their reason reaches the writer
+    shared_notes.set_hidden(db, user, share.id, True, HideRequest(reason=(reason or "")[:500]), ip)
+
+
+def check_of(db: Session, items: list[LibraryItem]) -> dict[uuid.UUID, ContentCheck]:
+    """The automatic check of each of these pending uploads that has one (for library managers)."""
+    ids = [i.id for i in items if i.status == ItemStatus.pending]
+    if not ids:
+        return {}
+    rows = db.scalars(
+        select(ContentCheck).where(ContentCheck.target_type == "library_item", ContentCheck.target_id.in_(ids))
+    )
+    return {r.target_id: r for r in rows}
