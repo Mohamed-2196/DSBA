@@ -28,11 +28,21 @@ import './SharedNote.css';
 
 const REASON_MAX = 500;
 
+const REPORTS = '/manage?tab=reports';
+
 function Moderation({ copy }: { copy: SharedNote }) {
   const [hiding, setHiding] = useState(false);
   const [reason, setReason] = useState('');
   const moderate = useModerateShared(copy.id);
   const { push } = useToast();
+  if (copy.hidden && copy.check === 'held') {
+    // the check hid it: the rep decides in Reports, where its finding and both choices are
+    return (
+      <Button size="sm" variant="primary" to={REPORTS} data-hub="shared-note-decide">
+        Decide in Reports
+      </Button>
+    );
+  }
   if (copy.hidden) {
     return (
       <Button
@@ -222,10 +232,17 @@ export default function SharedNotePage() {
         </p>
       ) : null}
       {notice ? (
-        <p className="shn-hidden shn-hidden--waiting" role="status" data-hub="shared-note-check">
+        <div className="shn-hidden shn-hidden--waiting" role="status" data-hub="shared-note-check">
           <Icon glyph={glyph.clock} />
-          {notice.text}
-        </p>
+          <div className="shn-hidden__text">
+            <p>{notice.text}</p>
+            {copy.canModerate && copy.checkNote ? (
+              <p>
+                The check found: <span dir="auto">{copy.checkNote}</span> <Link to={REPORTS}>Decide in Reports</Link>
+              </p>
+            ) : null}
+          </div>
+        </div>
       ) : null}
       <SharedNoteView copy={copy} />
       <p className="shn-foot">

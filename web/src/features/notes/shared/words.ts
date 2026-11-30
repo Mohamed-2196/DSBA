@@ -28,7 +28,7 @@ export function checkNotice(
       tone: 'waiting',
       text: copy.mine
         ? 'Waiting for a student rep. The Hub’s automatic check hid this note until a rep looks at it. Only you and the reps can see it. You’ll get a notification when they decide.'
-        : 'Waiting for a rep. The Hub’s automatic check hid this note until a rep decides in Manage, Reports.',
+        : 'Waiting for a rep. The Hub’s automatic check hid this note until a rep decides.',
     };
   }
   if (copy.check === 'checking') {
@@ -44,7 +44,7 @@ export function checkNotice(
       tone: 'waiting',
       text: copy.mine
         ? 'Its pictures and files wait for a student rep. Its text is up. You’ll get a notification when a rep decides.'
-        : 'Its pictures and files wait for a rep in Manage, Reports. Its text is up.',
+        : 'Its pictures and files wait for a rep. Its text is up.',
     };
   }
   if (copy.picturesHeld) return { tone: 'waiting', text: 'Its pictures and files show once they’ve been checked.' };

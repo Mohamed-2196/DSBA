@@ -28,3 +28,20 @@ export function shownSections(query: ServicesQuery, analytics: boolean): Shown {
   if (query.data) return { ...query.data, analytics };
   return { nooraAnswers: false, forumCheck: false, notesCheck: false, libraryCheck: false, aiApps: false, analytics };
 }
+
+/** What the automatic check sends to Anthropic right now, one phrase per surface whose switch is on: one line on the
+ *  page names them all. */
+export function checkedSurfaces(shown: Pick<Shown, 'forumCheck' | 'notesCheck' | 'libraryCheck'>): string[] {
+  return [
+    shown.forumCheck ? 'forum posts and pictures' : null,
+    shown.notesCheck ? 'notes shared with a module (their text, handwriting, pictures and files)' : null,
+    shown.libraryCheck
+      ? 'files uploaded to the library while they wait for a student rep (the file, and the title, description, file name and the author it names)'
+      : null,
+  ].filter((x): x is string => x !== null);
+}
+
+/** "a", "a and b", "a, b and c". */
+export function listed(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}

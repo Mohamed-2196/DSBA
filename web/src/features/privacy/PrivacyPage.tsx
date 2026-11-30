@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { Page, PageHeader, PageSection, SectionHeader } from '../../ui';
 import { usePrivacyServices } from './api';
 import { PRIVACY_DETAILS, type PrivacyDetails } from './details';
-import { shownSections } from './privacy';
+import { checkedSurfaces, listed, shownSections } from './privacy';
 import './Privacy.css';
 
 /** A detail only the founder can give, or its placeholder while it's missing. */
@@ -98,6 +98,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export default function PrivacyPage() {
   const services = usePrivacyServices();
   const shown = shownSections(services, Boolean(import.meta.env.VITE_POSTHOG_KEY));
+  const checked = checkedSurfaces(shown);
   const d = PRIVACY_DETAILS;
   const region = <Detail value={d.bucketRegion} gap="BUCKET REGION" />;
   return (
@@ -204,23 +205,11 @@ export default function PrivacyPage() {
               on the Hub.
             </li>
           ) : null}
-          {shown.forumCheck ? (
+          {checked.length ? (
             <li>
-              <strong>Anthropic</strong> (the maker of Claude) checks forum posts and pictures against the forum rules.
-              It sees only the text or picture, never your name or account.
-            </li>
-          ) : null}
-          {shown.notesCheck ? (
-            <li>
-              <strong>Anthropic</strong> checks notes shared with a module: their text, handwriting, pictures and files.
-              It sees what the module’s students would see, never your account details (name, email, account).
-            </li>
-          ) : null}
-          {shown.libraryCheck ? (
-            <li>
-              <strong>Anthropic</strong> checks files uploaded to the library while they wait for a student rep: the
-              file, and the title, description, file name and the author it names, as they would show. Never your
-              account details (name, email, account).
+              <strong>Anthropic</strong> (the maker of Claude) checks what students publish against the Hub’s rules:{' '}
+              {listed(checked)}. It sees only what other students would see, never your account details (name, email,
+              account).
             </li>
           ) : null}
           {shown.aiApps ? (

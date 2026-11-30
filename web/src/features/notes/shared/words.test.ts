@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { heldUploads } from './held';
 import { checkNotice } from './words';
 
 const copy = (over: Partial<Parameters<typeof checkNotice>[0]>) => ({
@@ -31,26 +30,7 @@ describe('checkNotice', () => {
     });
   });
 
-  it('points the reps to Reports', () => {
-    expect(checkNotice(copy({ canModerate: true, check: 'held' }))?.text).toContain('Manage, Reports');
-  });
-});
-
-describe('held pictures', () => {
-  it('finds the pictures in the text and on the pages, and the files shown as pages', () => {
-    const doc = {
-      type: 'doc',
-      attrs: { pictures: [{ id: 'f1', upload: 'free', sheet: 1000, x: 0, y: 0, w: 10, h: 10 }] },
-      content: [
-        { type: 'image', attrs: { upload: 'inline' } },
-        { type: 'attachment', attrs: { upload: 'file', name: 'data.csv' } },
-        { type: 'attachment', attrs: { upload: 'scan', name: 'Scan.PDF' } },
-      ],
-    };
-    const ids = heldUploads(doc as never);
-    expect(ids.has('inline')).toBe(true);
-    expect(ids.has('free')).toBe(true);
-    expect(ids.has('scan')).toBe(true);
-    expect(ids.has('file')).toBe(false);
+  it('tells the reps what waits for them', () => {
+    expect(checkNotice(copy({ canModerate: true, check: 'held' }))?.text).toContain('wait for a rep');
   });
 });

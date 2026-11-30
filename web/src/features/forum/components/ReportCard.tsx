@@ -116,13 +116,23 @@ export function ReportCard({
           </p>
         ) : null}
         <div className="forum-reports__meta">
-          <Badge
-            tone={report.reason === 'harassment' || report.reason === 'hub_flagged' ? 'alert' : 'neutral'}
-            size="sm"
-            icon={<Icon glyph={glyph.flag} />}
-          >
-            {reasonLabel(report.reason)}
-          </Badge>
+          {report.reason === 'hub_flagged' ? (
+            <Badge tone="alert" size="sm" icon={<Icon glyph={glyph.warning} />} className="forum-reports__flag">
+              {reasonLabel(report.reason)}
+            </Badge>
+          ) : report.reason === 'hub_unchecked' ? (
+            <Badge tone="outline" size="sm">
+              {reasonLabel(report.reason)}
+            </Badge>
+          ) : (
+            <Badge
+              tone={report.reason === 'harassment' ? 'alert' : 'neutral'}
+              size="sm"
+              icon={<Icon glyph={glyph.flag} />}
+            >
+              {reasonLabel(report.reason)}
+            </Badge>
+          )}
           {heldByCheck(report) ? (
             <HiddenBadge held size="sm" />
           ) : now ? (
@@ -163,7 +173,7 @@ export function ReportCard({
           <Button
             size="sm"
             variant={hub?.primary === 'dismiss' ? 'ghost' : 'primary'}
-            leadingIcon={<Icon glyph={glyph.success} />}
+            leadingIcon={<Icon glyph={hub ? glyph.eyeOff : glyph.success} />}
             onClick={() => onDecide(report, 'resolved')}
           >
             {hub ? hub.resolve.label : 'Resolve'}

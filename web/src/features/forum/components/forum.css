@@ -1200,3 +1200,8 @@
     min-height: 44px;
   }
 }
+/* the Hub's check flagged it: solid, as on the library's review queue (the check couldn't read it: outlined) */
+.forum-reports__flag {
+  background: var(--error);
+  color: var(--on-error);
+}

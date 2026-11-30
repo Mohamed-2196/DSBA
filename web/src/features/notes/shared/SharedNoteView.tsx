@@ -1,7 +1,7 @@
 // A shared note, read only: its pages as the writer laid them out (the typed text on the paper, the pictures free on
 // the pages and the handwriting over them, the column scaled to fit), or its text alone at reading size (phones open
 // there). The pictures and files are read from the shared copy, never from the writer's notebook. While its pictures
-// and files wait for the Hub's automatic check, a reader sees a stand-in for each (held.ts).
+// and files wait for the Hub's automatic check, a reader sees a stand-in for each (SharedNote.heldUploads).
 import { EditorContent } from '@tiptap/react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { SharedNote } from '../../../api/types';
@@ -15,7 +15,6 @@ import { FreePictureView } from '../pictures/FreePictureView';
 import { SHEET_WIDTH, TEXT_SIDE, TEXT_TOP, TEXT_WIDTH, layoutSheets, sheetsOf } from '../surface/layout';
 import { useNoteText } from '../text/useNoteText';
 import { sharedFileHref } from './api';
-import { heldUploads } from './held';
 import '../Notebook.css';
 
 /** Narrower than this, the pages fitted to the screen make typed text too small to read (as the editor). */
@@ -63,7 +62,8 @@ export function SharedNoteView({ copy }: { copy: SharedNote }) {
     onRedo: noop,
   });
   const files = useMemo(() => sharedFileHref(copy.id), [copy.id]);
-  const held = useMemo(() => (copy.picturesHeld ? heldUploads(doc) : NO_UPLOADS), [copy.picturesHeld, doc]);
+  // the API says which: it holds them by the uploads' own files (check_targets.held_file), not the note's text
+  const held = useMemo(() => (copy.heldUploads.length ? new Set(copy.heldUploads) : NO_UPLOADS), [copy.heldUploads]);
   const layout = useMemo(() => layoutSheets(sheetsOf([], Math.max(1, copy.sheets))), [copy.sheets]);
   const ink = useMemo(() => new Map(copy.ink.map((p) => [p.sheet, p.strokes as readonly InkStroke[]])), [copy.ink]);
   const [box, zoom] = useFit();
