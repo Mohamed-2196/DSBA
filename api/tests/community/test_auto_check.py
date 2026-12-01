@@ -580,6 +580,9 @@ def test_the_rules_flag_swearing_and_keep_banter_without_it() -> None:
     assert "even when they are mild, joking, between friends or aimed at nobody" in checks.SYSTEM
     assert "would daytime TV bleep it" in checks.SYSTEM
     assert "exclamations (wallah, ya rab, OMG)" in checks.SYSTEM
+    # COM-424: an emoji must not turn bullying into banter
+    assert "laughing emoji" not in checks.SYSTEM
+    assert "An emoji doesn't make an insult friendly" in checks.SYSTEM
 
 
 def test_a_post_that_couldnt_be_checked_stays_up_and_goes_to_reports(

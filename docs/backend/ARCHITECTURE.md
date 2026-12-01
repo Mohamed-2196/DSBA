@@ -601,4 +601,7 @@ re-chains them at merge.
     **Swearing (COM-423):** swear words and vulgar words in any language or spelling are flagged as `profanity`,
     even when mild or between friends (the line: would daytime TV bleep it), and hidden like any other flag. The
     founder asked for "profanity" to be caught (COM-370); the earlier "mild swearing between friends is fine" came
-    from a ticket. Banter without a swear word, figures of speech, exclamations and look-alike study words stay up.
+    from a ticket. Banter without a swear word, figures of speech, exclamations and look-alike study words stay up;
+    an emoji doesn't make an insult friendly (COM-424). **Accepted gap:** study work that quotes real swear words as
+    data (a tweet dataset for sentiment analysis, a filter word list) is flagged and waits for a rep in Reports; an
+    exception for "quoted as data" would be an easy way round the rule.
