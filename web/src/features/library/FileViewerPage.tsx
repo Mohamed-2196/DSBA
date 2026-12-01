@@ -31,6 +31,7 @@ import { AddToBoard, PaperDone, PaperScoreDialog } from '../board/public';
 import { useReport } from '../forum/public';
 import { useAnnotate } from '../notes/public';
 import { useRecordVisit } from '../carryon/public';
+import { useCoverApp } from '../../shell/coverApp';
 import { useLibraryAccess } from './access';
 import { downloadHref, itemPath, libraryKeys, openLinkHref, useLibraryItem } from './api';
 import { DeleteItemDialog, EditItemDialog } from './components/EditItemDialog';
@@ -201,6 +202,7 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
   const place = useRef<Place | null>(null);
   // the window's scroll when full screen began: the fixed viewer leaves the page's flow, so the window goes to the top
   const windowY = useRef(0);
+  const viewerRef = useRef<HTMLDivElement>(null);
   const sittings = usePaperSittings(item.moduleId, { enabled: isPaper && item.examYear !== null });
   const report = paperContext(sittings.data?.sittings, item.id)?.reports[0] ?? null;
   // Opened at a tagged question (#q3, from a chapter's list or a thread): the paper marks where it starts.
@@ -264,6 +266,8 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
   // is noted before and brought back after (the Preview stays mounted, with its zoom and ink). Out of it, the window
   // goes back where it was first, so the page around the paper is as the student left it.
   const full = fullFor === item.id;
+  // and the app under it is out of reach of the keyboard and screen readers (COM-443)
+  useCoverApp(viewerRef, full);
   const toggleFull = useCallback(
     (on: boolean) => {
       place.current = placeIn(document.querySelector('.lib-viewer__canvas'));
@@ -400,6 +404,7 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
 
   return (
     <div
+      ref={viewerRef}
       className={cx('lib-viewer', isDesktop ? 'is-app' : 'is-stacked', full && 'lib-viewer--full')}
       data-section="library"
       data-hub="file-viewer"

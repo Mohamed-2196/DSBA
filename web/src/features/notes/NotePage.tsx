@@ -72,6 +72,7 @@ import { useInkSync, type InkSync } from './useInkSync';
 import { useNoteEditor, type NoteEditor } from './useNoteEditor';
 import { isPicture, useNoteUploads, type Uploaded } from './useNoteUploads';
 import { useTimeline } from './useTimeline';
+import { useCoverApp } from '../../shell/coverApp';
 import './Notebook.css';
 
 /** Narrower than this, the pages fitted to the screen make typed text too small to read: notes open in the text. */
@@ -374,6 +375,8 @@ function NoteDesk({ noteId, readOnly, fresh, panel, editor, doc, ink, pdf }: Not
   }, []);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // in full screen, the app under the notebook is out of reach of the keyboard and screen readers
+  useCoverApp(rootRef, full);
   const inPanel = !!panel;
   const zoom = useZoom(scroller);
 
