@@ -11,8 +11,9 @@ export interface TreeNode {
   matches(selector: string): boolean;
 }
 
-/** The shell's own parts beside its main column. Its other children are overlays that float over a full screen. */
-const SHELL_PARTS = '.shell-skip, .shell-rail-col, .shell-tabbar';
+/** The shell's own parts beside its main column, marked where they are rendered (the skip link, the rail, the phone
+ *  tab bar). Its other children are overlays that float over a full screen. */
+const SHELL_PARTS = '[data-full-screen-covers]';
 
 /**
  * What a full screen at `layer` covers: the siblings of it and of each element above it, up to the shell's main

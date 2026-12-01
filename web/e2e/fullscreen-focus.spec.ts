@@ -14,7 +14,7 @@ test.afterAll(async ({ browser }) => switchBack(browser, 'fullscreen-focus'));
 
 const TABLET = { width: 1280, height: 800 };
 /** The app's parts a full screen covers. */
-const COVERED = ['.shell-skip', '.shell-rail', '.shell-topbar', '.shell-footer'];
+const COVERED = ['.shell-skip', '.shell-rail', '.shell-topbar', '.shell-footer', '.shell-tabbar'];
 
 let item: { id: string; slug: string } | null = null;
 

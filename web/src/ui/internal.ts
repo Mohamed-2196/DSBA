@@ -18,6 +18,7 @@ import {
 import { Icon } from './Icon';
 import type { Glyph } from './icons/glyph';
 import { shieldPageTaps } from './tapShield';
+import { inTabOrder } from './tabOrder';
 
 /** An icon: a brand glyph (`glyph.plus`) or an element (`<Icon glyph={glyph.plus} active />`, `<span className="dot" />`). */
 export type IconSource = Glyph | ReactElement;
@@ -66,7 +67,7 @@ const FOCUSABLE =
 export function getFocusable(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) => el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest('[inert]'),
+    (el) => inTabOrder(el.getAttribute('tabindex')) && el.getClientRects().length > 0 && !el.closest('[inert]'),
   );
 }
 

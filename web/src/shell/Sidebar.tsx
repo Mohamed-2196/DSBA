@@ -98,7 +98,7 @@ export function Sidebar() {
   const portals = usePortalLinks();
   return (
     // The column wrapper runs the full page height (surface + border); the rail inside is sticky.
-    <div className="shell-rail-col">
+    <div className="shell-rail-col" data-full-screen-covers>
       <aside className={cx('shell-rail', collapsed && 'is-collapsed')} data-hub="sidebar" aria-label="Sidebar">
         <div className="shell-rail__brand">
           <Link to="/" className="shell-brand" aria-label="DSBA Hub home" data-hub="brand">

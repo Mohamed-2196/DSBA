@@ -13,7 +13,8 @@ function el(name: string, classes: string[] = [], children: Fake[] = []): Fake {
     name,
     parentElement: null,
     children,
-    matches: (selector) => selector.split(',').some((s) => classes.includes(s.trim().replace(/^\./, ''))),
+    // a class (.shell) or an attribute ([data-full-screen-covers]), as given
+    matches: (selector) => selector.split(',').some((s) => classes.includes(s.trim())),
   };
   for (const c of children) c.parentElement = node;
   return node;
@@ -32,13 +33,13 @@ function shell() {
         [
           el(
             'shell',
-            ['shell'],
+            ['.shell'],
             [
-              el('skip', ['shell-skip']),
-              el('rail', ['shell-rail-col']),
+              el('skip', ['[data-full-screen-covers]']),
+              el('rail', ['[data-full-screen-covers]']),
               el(
                 'main-col',
-                ['shell-main'],
+                ['.shell-main'],
                 [
                   el('topbar'),
                   el('offline'),
@@ -47,8 +48,8 @@ function shell() {
                   el('footer'),
                 ],
               ),
-              el('tabbar', ['shell-tabbar']),
-              el('noora', ['noora']),
+              el('tabbar', ['[data-full-screen-covers]']),
+              el('noora', ['.noora']),
               el('update-prompt'),
             ],
           ),

@@ -29,7 +29,7 @@ export function MobileNav() {
   const close = () => setOpen(false);
   return (
     <>
-      <nav className="shell-tabbar" aria-label="Main">
+      <nav className="shell-tabbar" aria-label="Main" data-full-screen-covers>
         {tabs.map((item) => (
           <NavLink
             key={item.id}
