@@ -55,7 +55,10 @@ The same check reads notes shared with a module (`notes.auto-check`) and student
 (`library.auto-check`), both stored off (COM-384, `services/check_targets.py`, ARCHITECTURE D20): a shared note's
 pictures wait for it and what it flags is hidden and reported; an upload's verdict shows in the review queue only.
 Since COM-423 it also flags swearing and vulgar words as `profanity` ("Swearing or vulgar words"), even mild or
-between friends, in English, Arabic, Gulf Arabic and Arabizi; banter without a swear word stays up.
+between friends, in English, Arabic, Gulf Arabic and Arabizi; banter without a swear word stays up. COM-473 narrows
+`exam_leak` to sittings not yet finished, allows the author's own volunteered contact details, judges look-alike words
+by their meaning in the sentence, strengthens Gulf and Arabizi swearing and lecturer/classmate curses, and keeps
+`temperature` omitted (`claude-haiku-5-5` rejects sampling parameters with HTTP 400).
 The daily cap (50 US cents) is shared by all three. Not checked yet: requests, senior listings and display names (the
 surfaces table in the Company-HQ note `2026-12-03-automatic-check.md`).
 

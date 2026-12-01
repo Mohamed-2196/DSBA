@@ -585,6 +585,24 @@ def test_the_rules_flag_swearing_and_keep_banter_without_it() -> None:
     assert "An emoji doesn't make an insult friendly" in checks.SYSTEM
 
 
+def test_the_rules_protect_study_posts_and_omit_unsupported_sampling_params() -> None:
+    # COM-473: unfinished sittings only, volunteered own details allowed, context over letter similarity,
+    # stronger Gulf/Arabizi swearing and lecturer/classmate curses.
+    assert "sitting that has not ended yet" in checks.SYSTEM
+    assert "named by a past year or from a sitting that has already finished is a past paper" in checks.SYSTEM
+    assert "The author volunteering their own phone number, email or handle" in checks.SYSTEM
+    assert "Judge a word by its meaning in the sentence, not by how it looks" in checks.SYSTEM
+    assert "swapped" not in checks.SYSTEM  # avoids misreading Arabizi look-alikes as swapped swear words
+    assert "dialect terms for excrement, sexual organs or sexual acts" in checks.SYSTEM
+    assert "whether a classmate or a lecturer" in checks.SYSTEM
+    assert "cursing someone or wishing harm or damnation on them" in checks.SYSTEM
+    assert "2=ء, 3=ع, 5=خ, 6=ط, 7=ح, 8=ق, 9=ص" in checks.SYSTEM
+
+    req = checks.build_request(checks.text_content(None, "hello"), get_settings())
+    for unsupported in ("temperature", "top_p", "top_k"):
+        assert unsupported not in req
+
+
 def test_a_post_that_couldnt_be_checked_stays_up_and_goes_to_reports(
     harness: Harness, client_for: Clients, student: User, classmate: User, moderator: User, db: Session
 ) -> None:
