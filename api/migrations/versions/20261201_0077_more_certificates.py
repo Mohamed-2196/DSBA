@@ -577,7 +577,13 @@ def added(doc: dict[str, Any]) -> dict[str, Any] | None:
     ]
     ids = {c.get("id") for c in out if isinstance(c, dict)}
     urls = {c.get("url") for c in out if isinstance(c, dict)}
-    out += [c for c in NEW if c["id"] not in ids and c["url"] not in urls]
+    # A new certificate names only the roles the document still has: one an editor removed would make it invalid.
+    role_ids = {r.get("id") for r in doc.get("roles") or [] if isinstance(r, dict)}
+    out += [
+        {**c, "roles": [r for r in c["roles"] if r in role_ids]}
+        for c in NEW
+        if c["id"] not in ids and c["url"] not in urls
+    ]
     if out == certs:
         return None
     return {**doc, "certs": out}

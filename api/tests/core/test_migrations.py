@@ -801,3 +801,22 @@ def test_more_certificates_come_in_once_and_an_editors_own_stay() -> None:
     assert ids[9:] == new_ids[1:]  # the first new one's page was there already
     assert added(out) is None
     assert added(seed) is None
+
+
+def test_more_certificates_name_only_the_roles_the_document_has() -> None:
+    """0077 on a document an editor took a role out of: the new certificates leave that role out, and the document
+    stays valid (code review COM-440, I1)."""
+    added = _more_certificates()
+    seed = read("career")
+    before = copy.deepcopy(seed)
+    before["certs"] = seed["certs"][:8]
+    gone = "product-analyst"
+    assert any(gone in c["roles"] for c in seed["certs"][8:])
+    before["roles"] = [r for r in seed["roles"] if r["id"] != gone]
+    before["certs"] = [{**c, "roles": [r for r in c["roles"] if r != gone]} for c in before["certs"]]
+    CareerDoc.model_validate(before)
+    out = added(before)
+    assert out is not None
+    CareerDoc.model_validate(out)
+    assert all(gone not in c["roles"] for c in out["certs"])
+    assert len(out["certs"]) == len(seed["certs"])
