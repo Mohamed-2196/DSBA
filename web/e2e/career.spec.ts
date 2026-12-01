@@ -75,3 +75,39 @@ test('typing an employer’s name and moving on to its initials keeps them', asy
   await admin.keyboard.type('ET');
   await expect(added.getByRole('textbox', { name: 'Initials', exact: true })).toHaveValue('ET', { timeout: 3_000 });
 });
+
+test('Rate my CV is switched off, for admins too: no tab, and ?part=cv opens Vacancies (COM-429)', async ({
+  sara,
+  admin,
+}) => {
+  const listed = await api<{ features: string[] }>(sara, 'GET', '/api/v1/features');
+  expect(listed.body.features).toContain('career');
+  expect(listed.body.features).not.toContain('career.cv');
+  for (const page of [sara, admin]) {
+    await page.goto('/career?part=cv');
+    const parts = page.getByRole('tablist');
+    await expect(parts.getByRole('tab', { name: 'Vacancies' })).toHaveAttribute('aria-selected', 'true');
+    await expect(parts.getByRole('tab', { name: 'Rate my CV' })).toHaveCount(0);
+    await expect(page.locator('[data-hub="career-cv"]')).toHaveCount(0);
+    const cvs = await api(page, 'GET', '/api/v1/career/cvs');
+    expect(cvs.status).toBe(404);
+  }
+});
+
+test('on a phone the filters open in a sheet that shows how many employers they leave (COM-441)', async ({ guest }) => {
+  await guest.setViewportSize({ width: 390, height: 844 });
+  await guest.goto('/career');
+  await guest.getByRole('button', { name: /^Filters/ }).click();
+  const sheet = guest.getByRole('dialog', { name: 'Filters' });
+  await expect(sheet).toBeVisible();
+  const internships = sheet.locator('[data-hub="career-type"][data-option-id="internship"]');
+  await sheet.getByText('Internships', { exact: true }).click(); // the row is the label
+  await expect(internships).toBeChecked();
+  const done = sheet.locator('[data-hub="career-filters-done"]');
+  await expect(done).toHaveText(/^Show \d+ employers?$/);
+  const n = (await done.innerText()).match(/\d+/)?.[0];
+  await done.click();
+  await expect(sheet).toBeHidden();
+  await expect(guest.locator('[data-hub="career-count"]')).toContainText(`${n} employer`);
+  await expect(guest.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
+});

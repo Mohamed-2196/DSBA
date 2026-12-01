@@ -61,6 +61,11 @@ SWITCHED: list[tuple[str, str, str]] = [
     ("career", "GET", f"/career/logos/{NOTHING}"),
     ("career.seniors", "GET", "/career/seniors"),
     ("career.seniors", "PUT", "/career/seniors/me"),
+    ("career.cv", "GET", "/career/cvs"),
+    ("career.cv", "POST", "/career/cvs"),
+    ("career.cv", "POST", f"/career/cvs/{NOTHING}/rate"),
+    ("career.cv", "GET", f"/career/cvs/{NOTHING}/file"),
+    ("career.cv", "DELETE", f"/career/cvs/{NOTHING}"),
     ("notes", "GET", "/notes"),
     ("notes", "POST", "/notes"),
     ("notes", "GET", f"/notes/{NOTHING}"),
@@ -133,6 +138,7 @@ OFF_AT_FIRST = (
     "mcp",
     "forum.auto-check",
     "notes.lesson",
+    "career.cv",
     "notes.auto-check",
     "library.auto-check",
 )
@@ -143,6 +149,7 @@ INSIDE: dict[str, str] = {
     "board.plan": "board",
     "library.practice": "library.questions",
     "notes.share": "notes",
+    "career.cv": "career",
 }
 
 # Routes with no feature of their own: the hub itself (spec, "Features without a switch"). A path here covers the

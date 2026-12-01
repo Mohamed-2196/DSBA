@@ -84,7 +84,16 @@ def test_the_baseline_seeds_what_the_api_needs(scratch: tuple[Config, Engine]) -
             "student": "forum.post,library.upload,newsletter.react,reports.create",
         }
         switches = dict(c.execute(text("SELECT feature, mode FROM feature_switches")).tuples().all())
-        features = ("forum", "library", "library.uploads", "newsletter", "calendar", "career", "grades", "push")
+        features = (
+            "forum",
+            "library",
+            "library.uploads",
+            "newsletter",
+            "calendar",
+            "career",
+            "grades",
+            "push",
+        )
         assert switches == dict.fromkeys(features, "everyone") | {
             "notes": "off",
             "board": "off",
@@ -107,6 +116,7 @@ def test_the_baseline_seeds_what_the_api_needs(scratch: tuple[Config, Engine]) -
             "mcp": "off",
             "forum.auto-check": "off",
             "notes.lesson": "off",
+            "career.cv": "off",
             "notes.auto-check": "off",
             "library.auto-check": "off",
         }
@@ -337,6 +347,36 @@ def test_notes_on_lessons_are_stored_off_whatever_they_were(scratch: tuple[Confi
         assert _switch(c, "notes.lesson") is None
 
 
+def test_rate_my_cv_is_stored_off_whatever_it_was(scratch: tuple[Config, Engine]) -> None:
+    """0075 stores Rate my CV's switch off, roles dropped, also where an install already had it on for some roles; the
+    Career Navigator's own switch stays as it was. Going back removes the switch and the CVs' table."""
+    cfg, engine = scratch
+    command.upgrade(cfg, _before(cfg, "0075"))
+    with engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO feature_switches (feature, mode, updated_by, updated_at) "
+                "VALUES ('career.cv', 'roles', NULL, now())"
+            )
+        )
+        c.execute(
+            text(
+                "INSERT INTO feature_switch_roles (feature, role_id) "
+                "SELECT 'career.cv', id FROM roles WHERE slug = 'rep'"
+            )
+        )
+    command.upgrade(cfg, "0075")
+    with engine.connect() as c:
+        assert _switch(c, "career.cv") == ("off", None, [])
+        kept = _switch(c, "career")
+        assert kept is not None
+        assert kept[0] == "everyone"
+    command.downgrade(cfg, _before(cfg, "0075"))
+    with engine.connect() as c:
+        assert _switch(c, "career.cv") is None
+        assert c.scalar(text("SELECT to_regclass('cv_reviews')")) is None
+
+
 def test_plan_my_revision_is_stored_off_and_its_plans_and_unfinished_cards_go(scratch: tuple[Config, Engine]) -> None:
     """0060 stores the revision plans' switch off, roles dropped, also where a development install had switched every
     feature on, and removes every plan with its cards not done yet (cards done stay, without their plan; other cards
@@ -530,6 +570,18 @@ def _career_refresh() -> Callable[[dict[str, Any]], dict[str, Any]]:
     return refresh
 
 
+def _notes_shortened(doc: dict[str, Any]) -> dict[str, Any]:
+    """0078's shortened(): the notes under the lists in their one-line form."""
+    out: dict[str, Any] = _migration("20261201_0078_career_notes.py").shortened(doc)
+    return out
+
+
+def _postgrad_filled() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
+    """0076's filled(): a document with its postgraduate options' kind, region and closing day."""
+    fn: Callable[[dict[str, Any]], dict[str, Any] | None] = _migration("20261201_0076_postgrad_filters.py").filled
+    return fn
+
+
 CFA_OFF = "20261130_0072_career_cfa_off.py"
 
 
@@ -600,17 +652,18 @@ def test_the_november_recheck_keeps_an_edited_document_valid_and_an_editors_own_
     out = refresh(edited)
     CareerDoc.model_validate(out)
     assert out["certNote"] == "An editor's own note."
-    assert out["employersNote"] == seed["employersNote"]
+    assert _notes_shortened(out)["employersNote"] == seed["employersNote"]  # 0078 shortens it
     assert out["furtherStudy"]["body"] == "An editor's own text."
-    assert out["furtherStudy"]["options"] == seed["furtherStudy"]["options"]
+    after_0076 = _postgrad_filled()(out) or out
+    assert after_0076["furtherStudy"]["options"] == seed["furtherStudy"]["options"]
 
     off = _seed_before_0062()
     off["furtherStudy"] = None
     assert refresh(off)["furtherStudy"] is None
 
     plain = refresh(_seed_before_0062())
-    assert plain["furtherStudy"] == seed["furtherStudy"]
-    assert plain["certNote"] == seed["certNote"]
+    assert (_postgrad_filled()(plain) or plain)["furtherStudy"] == seed["furtherStudy"]
+    assert _notes_shortened(plain)["certNote"] == seed["certNote"]
     assert refresh(plain) == plain
 
 
@@ -662,8 +715,11 @@ def test_the_research_challenge_stays_where_an_editor_changed_it(caplog: pytest.
         assert retire(copy.deepcopy(plain)) == plain
     assert not [r for r in caplog.records if r.levelno == logging.WARNING]
 
-    # dev's real path: what 0062 wrote is what 0072 takes off, so the two migrations' constants agree
+    # dev's real path: what 0062 wrote is what 0072 takes off, so the two migrations' constants agree; 0076, 0077 and
+    # 0078 then bring the postgraduate options, the certificates and the notes up to the seed
     after_both = retire(_career_refresh()(_seed_before_0062()))
+    after_both = _postgrad_filled()(after_both) or after_both
+    after_both = _notes_shortened(_more_certificates()(after_both) or after_both)
     assert CareerDoc.model_validate(after_both) == CareerDoc.model_validate(read("career"))
 
 
@@ -689,3 +745,105 @@ def test_push_is_stored_on_for_everyone_unless_an_admin_already_set_it(scratch: 
     command.upgrade(cfg, "0067")
     with engine.connect() as c:
         assert _switch(c, "push") == ("off", None, [])
+
+
+def test_postgrad_options_get_their_kind_region_and_closing_day_and_an_editors_own_are_kept() -> None:
+    """0076 fills the six seeded options by their official page, keeps what an editor set, leaves an option an editor
+    added alone, and changes nothing the second time."""
+    filled = _postgrad_filled()
+    seed = read("career")
+    bare = copy.deepcopy(seed)
+    for o in bare["furtherStudy"]["options"]:
+        for key in ("kind", "region", "closes"):
+            o.pop(key)
+    bare["furtherStudy"]["options"][0]["region"] = "England"  # an editor's own word
+    bare["furtherStudy"]["options"].append(
+        {"name": "Own course", "note": "Added in Manage.", "url": "https://x.example"}
+    )
+    out = filled(bare)
+    assert out is not None
+    CareerDoc.model_validate(out)
+    options = out["furtherStudy"]["options"]
+    assert (options[0]["kind"], options[0]["region"], options[0]["closes"]) == ("scholarship", "England", "2027-01-06")
+    assert options[1:6] == seed["furtherStudy"]["options"][1:6]
+    assert options[6] == bare["furtherStudy"]["options"][6]
+    assert filled(out) is None
+    assert filled({**seed, "furtherStudy": None}) is None
+
+
+def _more_certificates() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
+    """0077's added(): a document with the certificates' fields and the 37 new certificates."""
+    spec = importlib.util.spec_from_file_location(
+        "more_certificates_0077",
+        Path(__file__).parents[2] / "migrations" / "versions" / "20261201_0077_more_certificates.py",
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    fn: Callable[[dict[str, Any]], dict[str, Any] | None] = module.added
+    return fn
+
+
+def test_more_certificates_come_in_once_and_an_editors_own_stay() -> None:
+    """0077 gives the eight seeded certificates their field (keeping one an editor set), adds the 37 new ones after
+    an editor's own, skips one already there by id or by page, and changes nothing the second time."""
+    added = _more_certificates()
+    seed = read("career")
+    before = copy.deepcopy(seed)
+    new_ids = [c["id"] for c in seed["certs"][8:]]
+    before["certs"] = [{k: v for k, v in c.items() if k != "field"} for c in seed["certs"][:8]]
+    before["certs"][0]["field"] = "An editor's own field"
+    before["certs"].append(
+        {**seed["certs"][8], "id": "own-ibm", "name": "Already added in Manage"}
+    )  # same page as one of the new ones
+    out = added(before)
+    assert out is not None
+    CareerDoc.model_validate(out)
+    ids = [c["id"] for c in out["certs"]]
+    assert out["certs"][0]["field"] == "An editor's own field"
+    assert out["certs"][1]["field"] == seed["certs"][1]["field"]
+    assert ids[:9] == [c["id"] for c in seed["certs"][:8]] + ["own-ibm"]
+    assert ids[9:] == new_ids[1:]  # the first new one's page was there already
+    assert added(out) is None
+    assert added(seed) is None
+
+
+def test_more_certificates_name_only_the_roles_the_document_has() -> None:
+    """0077 on a document an editor took a role out of: the new certificates leave that role out, and the document
+    stays valid (code review COM-440, I1)."""
+    added = _more_certificates()
+    seed = read("career")
+    before = copy.deepcopy(seed)
+    before["certs"] = seed["certs"][:8]
+    gone = "product-analyst"
+    assert any(gone in c["roles"] for c in seed["certs"][8:])
+    before["roles"] = [r for r in seed["roles"] if r["id"] != gone]
+    before["certs"] = [{**c, "roles": [r for r in c["roles"] if r != gone]} for c in before["certs"]]
+    CareerDoc.model_validate(before)
+    out = added(before)
+    assert out is not None
+    CareerDoc.model_validate(out)
+    assert all(gone not in c["roles"] for c in out["certs"])
+    assert len(out["certs"]) == len(seed["certs"])
+
+
+def test_the_career_notes_come_down_to_one_line_where_they_have_the_seeds_words(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """0078 gives each note under a list its short line where it still has the seed's old words, leaves a note an
+    editor changed (and logs it), changes nothing the second time, and going back puts the old words back."""
+    m = _migration("20261201_0078_career_notes.py")
+    seed = read("career")
+    old = {**seed, **{k: before for k, (before, _) in m.NOTES.items()}}
+    out = m.shortened(old)
+    assert CareerDoc.model_validate(out) == CareerDoc.model_validate(seed)
+    assert m.shortened(out) == out
+    assert m.shortened(out, back=True) == old
+
+    edited = {**old, "certNote": "An editor's own note."}
+    with caplog.at_level(logging.INFO):
+        out = m.shortened(edited)
+    assert out["certNote"] == "An editor's own note."
+    assert out["employersNote"] == seed["employersNote"]
+    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1

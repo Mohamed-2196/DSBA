@@ -4,7 +4,7 @@
 import { expect, test } from './fixtures';
 
 test('the electives guide lists the electives with the roles they lead to', async ({ guest }) => {
-  await guest.goto('/career');
+  await guest.goto('/career?part=certificates'); // the link sits under the certificates
   await guest.getByRole('link', { name: 'Compare electives' }).click();
   await expect(guest.getByRole('heading', { level: 1, name: 'Choosing your Year 3 electives' })).toBeVisible();
   const cards = guest.locator('[data-hub="elective"]');

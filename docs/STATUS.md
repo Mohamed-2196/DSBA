@@ -14,7 +14,7 @@ fill puzzles, edit Mini Noora or review time stamps before a launch, switch it o
 their cards not done yet.
 Note-taking on a lesson's page is off too, for admins as well (founder, 29 Nov, COM-366): "Take notes" under the
 player, "Your notes" under the video and the notes panel beside it follow `notes.lesson`, stored off by migration 0071
-(it revises 0067: PR #6's 0068 must revise 0071 when it merges). The notebook, the module page's notes, sharing and the
+(it revises 0067; PR #6's migrations came in later as 0075–0077). The notebook, the module page's notes, sharing and the
 pen stay; notes keep their lesson, and a time in a note (`?t=`) still opens the video there. Manage, Access brings it
 back ("Notes on a lesson's page", which needs Notes).
 A library PDF's preview has a pen on devices whose main input is touch (`(pointer: coarse)`: Android tablets and
@@ -31,6 +31,15 @@ Career Navigator was re-checked on 8 November 2026 (sources in `web/src/features
 brings a saved document up to the seed, and further study lists courses and scholarships with their dates
 (`furtherStudy.options`), which need re-checking every autumn. The CFA Research Challenge card came off on 29 November
 2026 (migration 0072 clears `featured` and the financial analyst's step to it where they still have the seed's words).
+Career Navigator is in tabs (`?part=`): Vacancies, Certificates, Build the skills, Before you apply, Rate my CV and
+Postgraduates, one shown at a time. Vacancies, Certificates and Postgraduates share one search layout (`BoardFilters`: a
+search, active filters and folding filter groups beside the results, with a count and a sort). Certificates have a field
+(45 since migration 0077: 37 of the 41 added on 12 November, in SOURCES.md; four retired or not for students were left
+out, COM-379) and postgraduate options a kind, a region and a closing day (0076). Rate my CV (`career.cv`; migration
+0075 stores it off, for admins too: founder, 29 Nov, COM-359) scores a student's PDF or Word CV out of 100 by rules on
+the server (`services/cv_rules.py`, no AI and no cost) and against a role's skills; the CV is kept for its owner only
+(upload purpose `cv`, deleted with the account), and the tab offers a message to copy into any AI chat to write or
+improve a CV.
 The forum's automatic check (`forum.auto-check`, ARCHITECTURE D20) is built and switched off: with it on, Claude
 checks each new forum picture before others see it ("Picture being checked") and each thread and reply just after it
 is posted; what it flags is hidden and goes to Reports as a report from the Hub, where closing it shows or removes it.
