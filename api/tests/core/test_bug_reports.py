@@ -489,3 +489,31 @@ def test_the_sweep_deletes_guests_reports_closed_90_days_ago_and_stops_quoting_t
     assert told
     assert all(n.body is None for n in told)
     assert cli.sweep().guest_bug_reports == 0
+
+
+def test_a_notification_quoting_a_kept_report_keeps_its_words(
+    client_for: ClientFor, make_user: MakeUser, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # the sweep blanks only notifications quoting a report it deletes (COM-457, minor 1)
+    @contextmanager
+    def same_session() -> Iterator[Session]:
+        yield db
+
+    monkeypatch.setattr(cli, "get_sessionmaker", lambda: same_session)
+    boss = client_for(make_user(name="Head Admin", roles=ADMIN))
+    guest = client_for()
+    old = guest.post(REPORTS, json=report(whatHappened="old one")).json()["id"]
+    assert boss.patch(f"{QUEUE}/{old}", json={"status": "fixed"}).status_code == 200
+    db.execute(update(Notification).values(read_at=Notification.created_at))  # read: the next report starts a new one
+    db.commit()
+    new = guest.post(REPORTS, json=report(whatHappened="new one")).json()["id"]
+    long_ago = BugReport.resolved_at - timedelta(days=91)
+    db.execute(update(BugReport).where(BugReport.id == uuid.UUID(old)).values(resolved_at=long_ago))
+    db.commit()
+
+    assert cli.sweep().guest_bug_reports == 1
+    db.expire_all()
+    told = db.scalars(select(Notification).where(Notification.kind == "bug_report")).all()
+    bodies = {n.data["bugReportId"]: n.body for n in told}
+    assert bodies[old] is None
+    assert bodies[new] == "new one"
