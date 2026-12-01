@@ -603,5 +603,5 @@ re-chains them at merge.
     founder asked for "profanity" to be caught (COM-370); the earlier "mild swearing between friends is fine" came
     from a ticket. Banter without a swear word, figures of speech, exclamations and look-alike study words stay up;
     an emoji doesn't make an insult friendly (COM-424). **Accepted gap:** study work that quotes real swear words as
-    data (a tweet dataset for sentiment analysis, a filter word list) is flagged and waits for a rep in Reports; an
+    data (a tweet dataset for sentiment analysis, a filter word list) is flagged and waits for a rep; an
     exception for "quoted as data" would be an easy way round the rule.
