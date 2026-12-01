@@ -183,6 +183,7 @@ test('on a 390 px phone the shelf opens each career on its own screen, and Back 
   // the system Back from a career also returns to the shelf
   await guest.goBack();
   await expect(guest.getByRole('radiogroup', { name: 'Careers' })).toBeVisible();
+  await expect(guest.getByRole('radio', { name: 'Consultant' })).toBeFocused();
   // a link straight to a career: "All careers" swaps in the shelf without leaving the page
   await guest.goto('/career?role=risk-analyst');
   await guest.getByRole('button', { name: 'All careers' }).click();

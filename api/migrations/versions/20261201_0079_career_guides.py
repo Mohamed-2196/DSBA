@@ -12,8 +12,9 @@ document (content_docs 'career') gets:
 - each role its `guide`: the role's entry in the Researcher's careers.json (COM-379, facts checked 30 Nov 2026),
   as it is, from 20261201_0079_career_guides.json beside this file. Only a role that has no guide yet gets one, and
   only a role the seed has (by id);
-- six employers' and five certificates' fixes (COM-379's audit, section 5): each field changes only while it still
-  has the seed's old words, so a field an editor changed stays, and the log says so;
+- six employers' and five certificates' fixes (COM-379's audit, section 5): each employer or certificate changes
+  only while every one of its fields still has the seed's old or new words; if an editor changed any of them, the
+  whole item stays as it is, and the log says which field;
 - the line under the title (intro) names the Gulf and the world, and the date the links were checked becomes
   1 December 2026, each only while it has the seed's old words.
 

@@ -570,19 +570,17 @@ export function Careers({
     el?.focus({ preventScroll: true });
     shelfRef.current?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
   };
-  // Back on the shelf from a career's own screen (phone), the keyboard lands on the career just left.
-  const returning = useRef(false);
-  const [leftId, setLeftId] = useState<string | null>(null);
-  const back = () => {
-    returning.current = true;
-    setLeftId(role.id);
-    onPick(null);
-  };
+  // Back on the shelf from a career's own screen (phone), by "All careers" or the system Back, the keyboard lands on
+  // the career just left.
+  const shown = useRef<string | null>(null);
+  if (picked) shown.current = role.id;
+  const wasPicked = useRef(picked);
+  const back = () => onPick(null);
   useEffect(() => {
-    if (picked || !returning.current) return;
-    returning.current = false;
-    shelfRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-  }, [picked]);
+    const left = wasPicked.current && !picked;
+    wasPicked.current = picked;
+    if (left && phone) shelfRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+  }, [picked, phone]);
 
   if (phone && picked) {
     return (
@@ -597,7 +595,7 @@ export function Careers({
       <CareerShelf
         roles={data.roles}
         current={phone ? null : role.id}
-        start={picked ? role.id : (leftId ?? role.id)}
+        start={picked ? role.id : (shown.current ?? role.id)}
         onPick={onPick}
         shelfRef={shelfRef}
       />
