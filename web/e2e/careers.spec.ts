@@ -109,9 +109,7 @@ test('pick a career, ask all seven in any order, then start over', async ({ gues
   await expect(chips(guest).first()).toBeFocused();
 });
 
-test('keyboard only: arrows move along the shelf and pick, and focus moves to the next question', async ({
-  guest,
-}) => {
+test('keyboard only: arrows move along the shelf and pick, and focus moves to the next question', async ({ guest }) => {
   await guest.goto('/career');
   const shelf = guest.getByRole('radiogroup', { name: 'Careers' });
   const picked = shelf.getByRole('radio', { name: 'Data analyst' });
