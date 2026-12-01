@@ -581,6 +581,12 @@ test('the Hub’s drawn pages (a laptop whose browser can’t show PDFs) have Fu
     await expect(page.locator('main iframe')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('pages-normal-1280x800.png') });
 
+    // a mouse's hover still shows the tooltip, and leaving takes it away (COM-445: taps show none)
+    await page.locator('[data-hub="pdf-full"]').hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Full screen');
+    await page.mouse.move(640, 600);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+
     await page.locator('[data-hub="pdf-full"]').click();
     await inFull(page, pages);
     await expect(page.getByRole('button', { name: 'Leave full screen' })).toHaveAttribute('aria-pressed', 'true');
