@@ -18,14 +18,17 @@ const COVERED = ['.shell-skip', '.shell-rail', '.shell-topbar', '.shell-footer']
 
 let item: { id: string; slug: string } | null = null;
 
-test('the rep shares a PDF for the full screen checks', async ({ rep, run }) => {
-  const files = makeFiles(run.tag);
-  const pdf = `${files.dir}/fullscreen-focus-${run.tag}.pdf`;
+test('the rep shares a PDF for the full screen checks', async ({ rep }) => {
+  // its own mark, not the run's tag, in its name and text: library.spec checks that a search for the tag finds no
+  // published file
+  const mark = `fs${Date.now().toString(36)}`;
+  const files = makeFiles(mark);
+  const pdf = `${files.dir}/fullscreen-focus-${mark}.pdf`;
   fs.copyFileSync(files.pdf, pdf);
   await rep.goto('/library?upload=1');
   const dialog = rep.getByRole('dialog');
   await dialog.locator('input[type="file"]').setInputFiles(pdf);
-  await dialog.getByLabel('Title').fill(`ST2133 full screen keys [e2e ${run.tag}]`);
+  await dialog.getByLabel('Title').fill(`ST2133 full screen keys [e2e ${mark}]`);
   await dialog.getByLabel('Module').selectOption('economics');
   await dialog.getByLabel('Type').selectOption('notes');
   const [resp] = await Promise.all([
