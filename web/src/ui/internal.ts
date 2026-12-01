@@ -18,6 +18,7 @@ import {
 import { Icon } from './Icon';
 import type { Glyph } from './icons/glyph';
 import { shieldPageTaps } from './tapShield';
+import { inTabOrder } from './tabOrder';
 
 /** An icon: a brand glyph (`glyph.plus`) or an element (`<Icon glyph={glyph.plus} active />`, `<span className="dot" />`). */
 export type IconSource = Glyph | ReactElement;
@@ -60,10 +61,13 @@ export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
 const FOCUSABLE =
   'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
+/** The Tab stops in `root`, in order: shown, not inert, and not taken out of the Tab order (a button with
+ *  tabindex="-1", like the search palette's Clear and Esc, would otherwise be counted as the last stop, and Tab
+ *  would leave the dialog from the one before it). */
 export function getFocusable(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) => el.getClientRects().length > 0 && !el.closest('[inert]'),
+    (el) => inTabOrder(el.getAttribute('tabindex')) && el.getClientRects().length > 0 && !el.closest('[inert]'),
   );
 }
 

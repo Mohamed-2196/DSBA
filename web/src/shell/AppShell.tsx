@@ -35,8 +35,16 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const recorded = RECORDED.some((p) => matchPath(p, pathname));
 
   return (
+    // A full screen (the library's PDF, the notebook) makes the parts marked data-full-screen-covers inert, with all
+    // of .shell-main but the full screen itself (coverApp.ts). The other children here are overlays, portalled or
+    // floating over it: a new part beside the columns that a full screen covers needs the mark too.
     <div className="shell">
-      <button type="button" className="shell-skip" onClick={() => document.getElementById('main')?.focus()}>
+      <button
+        type="button"
+        className="shell-skip"
+        onClick={() => document.getElementById('main')?.focus()}
+        data-full-screen-covers
+      >
         Skip to content
       </button>
       <Sidebar />
