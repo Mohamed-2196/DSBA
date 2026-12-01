@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FurtherStudyOption } from '../../../api/types';
 import type { DayKey } from '../../../lib/dates';
 import {
+  closingTone,
   daysToApply,
   filterStudy,
   parseStudySort,
@@ -66,5 +67,14 @@ describe('postgraduate options as a search', () => {
     expect(daysToApply('2026-11-12', TODAY)).toBe('Last day to apply');
     expect(daysToApply('2026-11-01', TODAY)).toBe('Closed');
     expect(daysToApply(null, TODAY)).toBeNull();
+  });
+
+  it('marks a closing day 14 days away or nearer as soon (COM-441)', () => {
+    expect(closingTone('2026-12-08', TODAY)).toBe('open');
+    expect(closingTone('2026-11-27', TODAY)).toBe('open');
+    expect(closingTone('2026-11-26', TODAY)).toBe('soon');
+    expect(closingTone('2026-11-12', TODAY)).toBe('soon');
+    expect(closingTone('2026-11-01', TODAY)).toBe('closed');
+    expect(closingTone(null, TODAY)).toBeNull();
   });
 });

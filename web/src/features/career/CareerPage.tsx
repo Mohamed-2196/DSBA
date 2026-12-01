@@ -66,7 +66,7 @@ export function CareerBody({ data }: { data: CareerDoc }) {
 
   return (
     <CareerContext.Provider value={data}>
-      <h1 className="visually-hidden">{TITLE}</h1>
+      <PageHeader section="tools" title={TITLE} description={data.intro} />
       <CareerSections parts={parts} current={part} onSelect={show} />
       <CareerPartPanel id="vacancies" current={part}>
         <Opportunities />

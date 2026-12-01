@@ -7,7 +7,7 @@ import { useAuth } from '../../auth';
 import { todayKey, type DayKey } from '../../lib/dates';
 import { hostOf } from '../../lib/share';
 import { useDebouncedValue, useQueryParam, useSetQueryParams } from '../../state';
-import { Button, EmptyState, glyph, Icon, PageSection, Panel, Select } from '../../ui';
+import { Button, cx, EmptyState, glyph, Icon, PageSection, Panel, Select } from '../../ui';
 import { ProjectedClass } from '../grades/public';
 import { BoardFilters, type FacetGroup } from './BoardFilters';
 import { useCareerData } from './context';
@@ -15,6 +15,7 @@ import { listParam, parseList, resultsLine } from './lib/board';
 import { appPath, webUrl } from './lib/links';
 import {
   STUDY_KINDS,
+  closingTone,
   daysToApply,
   filterStudy,
   isStudyFacet,
@@ -35,6 +36,7 @@ const KIND_PLURAL = { course: 'Master’s courses', scholarship: 'Scholarships' 
 function StudyRow({ option: o, today }: { option: FurtherStudyOption; today: DayKey }) {
   const url = webUrl(o.url);
   const left = daysToApply(o.closes, today);
+  const tone = closingTone(o.closes, today);
   return (
     <li className="career-emp career-study-row" data-hub="career-study-option">
       <span className="career-study-row__icon" aria-hidden="true">
@@ -48,9 +50,7 @@ function StudyRow({ option: o, today }: { option: FurtherStudyOption; today: Day
           <span>{o.when ?? 'Dates on its page'}</span>
         </p>
         <p className="career-emp__why">{o.note}</p>
-        {left ? (
-          <p className={left === 'Closed' ? 'career-study-row__left is-closed' : 'career-study-row__left'}>{left}</p>
-        ) : null}
+        {left ? <p className={cx('career-study-row__left', tone && `is-${tone}`)}>{left}</p> : null}
       </div>
       {url ? (
         <Button
@@ -161,6 +161,7 @@ export function Postgraduates() {
           groups={groups}
           onToggle={toggle}
           onReset={reset}
+          results={matches.length}
         />
 
         <div className="career-results">

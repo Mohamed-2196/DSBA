@@ -83,6 +83,13 @@ export function sortStudy(
   return [...options];
 }
 
+/** How near the closing day is, for its colour: 'soon' at 14 days or fewer, 'closed' after it, null without one. */
+export function closingTone(closes: string | null | undefined, today: DayKey): 'open' | 'soon' | 'closed' | null {
+  if (!closes) return null;
+  const n = daysBetween(today, closes as DayKey);
+  return n < 0 ? 'closed' : n <= 14 ? 'soon' : 'open';
+}
+
 /** '19 days to apply', 'Last day to apply', 'Closed', or null with no closing day. */
 export function daysToApply(closes: string | null | undefined, today: DayKey): string | null {
   if (!closes) return null;

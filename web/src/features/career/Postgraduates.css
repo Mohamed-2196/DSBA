@@ -21,13 +21,18 @@
   }
 }
 
+/* Days left to apply: ink, not the link colour (it isn't a link; COM-441 F2), warning text from 14 days out. */
 .career-study-row__left {
-  color: var(--accent-text);
+  color: var(--ink);
   font-size: var(--fs-14);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-bold);
+}
+.career-study-row__left.is-soon {
+  color: var(--warning);
 }
 .career-study-row__left.is-closed {
   color: var(--ink-3);
+  font-weight: var(--fw-semibold);
 }
 
 .career-postgrad__intro .career-opps__about-text {

@@ -30,6 +30,21 @@
 .career-filters__open {
   align-self: flex-start;
 }
+/* The note under a list (employersNote, certNote): one muted line, no panel (COM-441 F5). */
+.career-list-note {
+  max-width: var(--measure);
+  margin-top: var(--sp-16);
+  color: var(--ink-3);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+/* The phone's bottom sheet (BoardFilters on a phone): the same groups, one under the other. */
+.career-filters__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
 
 /* The filters that are on */
 .career-active {
@@ -135,6 +150,7 @@
   list-style: none;
 }
 .career-filter__option {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -149,11 +165,37 @@
 .career-filter__option:hover {
   background: var(--surface-hover);
 }
-.career-filter__option input {
-  width: 18px;
-  height: 18px;
+/* The box is drawn from tokens (COM-441 F4: the browser's own box reads as ticked-and-disabled in dark mode). The
+   real checkbox stays in the label, invisible, for the keyboard, screen readers and the tests. */
+.career-filter__input {
+  position: absolute;
+  top: 50%;
+  left: var(--sp-8);
+  width: 20px;
+  height: 20px;
   margin: 0;
-  accent-color: var(--accent);
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.career-filter__box {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: transparent;
+}
+.career-filter__input:checked + .career-filter__box {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.career-filter__input:focus-visible + .career-filter__box {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
 }
 .career-filter__option.is-empty {
   color: var(--ink-3);
@@ -291,7 +333,7 @@
 }
 .career-emp__name {
   overflow-wrap: anywhere;
-  color: var(--accent-text);
+  color: var(--ink); /* not the link colour: the name isn't a link (COM-441 F2, as COM-198 had it) */
   font-family: var(--font-display);
   font-size: var(--fs-20);
   font-weight: var(--fw-display);
