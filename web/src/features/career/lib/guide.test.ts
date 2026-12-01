@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CareerDoc, CareerGuide } from '../../../api/types';
-import careerSeed from '../../../../../api/app/seed/data/career.json';
-import moduleSeed from '../../../../../api/app/seed/data/modules.json';
+import { readSeed } from '../../../testing/seed';
 import {
   answerBlock,
   answerKind,
@@ -294,8 +293,9 @@ describe('answers', () => {
   });
 
   it('uses the sourced AI module coverage for all nine careers', () => {
-    const doc = careerSeed as unknown as CareerDoc;
-    const code = (id: string) => moduleSeed.find((m) => m.id === id) ?? null;
+    const doc = readSeed<CareerDoc>('career');
+    const modules = readSeed<{ id: string; unitCode: string | null; year: number }[]>('modules');
+    const code = (id: string) => modules.find((m) => m.id === id) ?? null;
     const rows = doc.roles.map((role) => {
       const ai = skillRows(role.guide!.skills, doc, code).find((row) => row.key === 'new:ai-assist');
       return [role.id, ai?.name ?? null, ai?.badge ?? null];
