@@ -78,7 +78,7 @@ test('a careers date shows on its employer’s card', async ({ rep, sara, run })
   });
   expect(made.status).toBe(201);
   remember('events', made.body.id);
-  await sara.goto('/career?all=1');
+  await sara.goto('/career?part=vacancies&all=1');
   const card = sara.locator('[data-employer-id="nbb"]');
   await expect(card.locator('[data-hub="career-application-date"]')).toContainText('Closes');
 });

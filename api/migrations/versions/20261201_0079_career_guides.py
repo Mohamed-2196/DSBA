@@ -54,7 +54,7 @@ def guides() -> dict[str, dict[str, Any]]:
 PAGE: dict[str, tuple[str, str]] = {
     "intro": (
         "Where to apply, which certificates help, and what to study next.",
-        "Nine careers DSBA leads to, with employers in Bahrain, the Gulf and worldwide, and where to apply.",
+        "Nine careers, with employers in Bahrain, the Gulf and worldwide.",
     ),
     "checkedOn": ("8 November 2026", "1 December 2026"),
 }

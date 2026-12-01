@@ -7,7 +7,7 @@ test.beforeAll(async ({ browser }) => switchOn(browser, 'extras', ['noora']));
 test.afterAll(async ({ browser }) => switchBack(browser, 'extras'));
 
 test('Career Navigator lists where to apply and filters by track', async ({ guest }) => {
-  await guest.goto('/career');
+  await guest.goto('/career?part=vacancies');
   await expect(guest.getByRole('heading', { name: 'Career Navigator', level: 1 })).toBeVisible();
   const roles = guest.locator('main').getByRole('link', { name: /See (open roles|the programme)/ });
   await expect(roles.first()).toBeVisible(); // the cards load after the heading
