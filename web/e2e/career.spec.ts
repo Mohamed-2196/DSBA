@@ -38,7 +38,8 @@ test('a career editor edits Career Navigator, previews it, and students see the 
     await admin.getByRole('button', { name: 'Preview' }).click();
     const preview = admin.getByRole('dialog', { name: 'Preview' });
     await expect(preview).toBeVisible();
-    // The page shows the first employers; the new one is last.
+    // The page opens on Careers; the employers are under Vacancies, the first ones shown and the new one last.
+    await preview.getByRole('tab', { name: 'Vacancies' }).click();
     await preview.getByRole('button', { name: /^Show all \d+ employers$/ }).click();
     await expect(preview.getByRole('heading', { name: employerName })).toBeVisible();
     await admin.getByRole('button', { name: 'Close' }).click();
@@ -48,7 +49,7 @@ test('a career editor edits Career Navigator, previews it, and students see the 
     await expect(admin.getByText('Saved. Students see the changes now.')).toBeVisible();
 
     // Students see the new employer on /career
-    await sara.goto('/career?all=1');
+    await sara.goto('/career?part=vacancies&all=1');
     await expect(sara.getByRole('heading', { name: employerName })).toBeVisible();
 
     // Manage Activity log records the update
@@ -76,7 +77,7 @@ test('typing an employer’s name and moving on to its initials keeps them', asy
   await expect(added.getByRole('textbox', { name: 'Initials', exact: true })).toHaveValue('ET', { timeout: 3_000 });
 });
 
-test('Rate my CV is switched off, for admins too: no tab, and ?part=cv opens Vacancies (COM-429)', async ({
+test('Rate my CV is switched off, for admins too: no tab, and ?part=cv opens Careers (COM-429)', async ({
   sara,
   admin,
 }) => {
@@ -86,7 +87,7 @@ test('Rate my CV is switched off, for admins too: no tab, and ?part=cv opens Vac
   for (const page of [sara, admin]) {
     await page.goto('/career?part=cv');
     const parts = page.getByRole('tablist');
-    await expect(parts.getByRole('tab', { name: 'Vacancies' })).toHaveAttribute('aria-selected', 'true');
+    await expect(parts.getByRole('tab', { name: 'Careers' })).toHaveAttribute('aria-selected', 'true');
     await expect(parts.getByRole('tab', { name: 'Rate my CV' })).toHaveCount(0);
     await expect(page.locator('[data-hub="career-cv"]')).toHaveCount(0);
     const cvs = await api(page, 'GET', '/api/v1/career/cvs');
@@ -96,7 +97,7 @@ test('Rate my CV is switched off, for admins too: no tab, and ?part=cv opens Vac
 
 test('on a phone the filters open in a sheet that shows how many employers they leave (COM-441)', async ({ guest }) => {
   await guest.setViewportSize({ width: 390, height: 844 });
-  await guest.goto('/career');
+  await guest.goto('/career?part=vacancies');
   await guest.getByRole('button', { name: /^Filters/ }).click();
   const sheet = guest.getByRole('dialog', { name: 'Filters' });
   await expect(sheet).toBeVisible();

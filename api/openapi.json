@@ -36948,6 +36948,89 @@
         "title": "CareerFeatured",
         "description": "The one competition beside the page title."
       },
+      "CareerGuide": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Label"
+          },
+          "checkedOn": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Checkedon"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Summary"
+          },
+          "employers": {
+            "items": {
+              "$ref": "#/components/schemas/GuideEmployer"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Employers"
+          },
+          "notes": {
+            "$ref": "#/components/schemas/GuideNotes"
+          },
+          "ai": {
+            "items": {
+              "$ref": "#/components/schemas/GuideAiPoint"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Ai"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/GuideSkill"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Skills"
+          },
+          "certs": {
+            "items": {
+              "$ref": "#/components/schemas/GuideCert"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Certs"
+          },
+          "script": {
+            "items": {
+              "$ref": "#/components/schemas/GuideAnswer"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Script"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "checkedOn",
+          "summary",
+          "employers",
+          "notes",
+          "ai",
+          "skills",
+          "certs",
+          "script"
+        ],
+        "title": "CareerGuide",
+        "description": "A career's character script and the facts behind it, checked on `checked_on` (YYYY-MM-DD)."
+      },
       "CareerLogo": {
         "properties": {
           "uploadId": {
@@ -37096,6 +37179,16 @@
             "type": "object",
             "title": "Close",
             "default": {}
+          },
+          "guide": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CareerGuide"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "hidden": {
             "type": "boolean",
@@ -42863,6 +42956,510 @@
         ],
         "title": "GuestPlayIn",
         "description": "A guest's play of a day's game, kept on the account they've just signed in to: the moves their browser made\nand the version of the day's puzzle it made them on (Play.revision)."
+      },
+      "GuideAiPoint": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Label"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Text"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/GuideSource"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Sources"
+          },
+          "checkedOn": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Checkedon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "text",
+          "source",
+          "sources",
+          "checkedOn"
+        ],
+        "title": "GuideAiPoint"
+      },
+      "GuideAnswer": {
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Q"
+          },
+          "bubbles": {
+            "items": {
+              "$ref": "#/components/schemas/GuideBubble"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Bubbles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "q",
+          "bubbles"
+        ],
+        "title": "GuideAnswer"
+      },
+      "GuideBubble": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Text"
+          },
+          "src": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Src"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "src"
+        ],
+        "title": "GuideBubble"
+      },
+      "GuideCert": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "existingId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existingid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Issuer"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Status"
+          },
+          "fee": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Fee"
+          },
+          "tamkeen": {
+            "type": "boolean",
+            "title": "Tamkeen"
+          },
+          "checkedOn": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Checkedon"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "tamkeenSource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamkeensource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "existingId",
+          "name",
+          "code",
+          "issuer",
+          "url",
+          "status",
+          "fee",
+          "tamkeen",
+          "checkedOn",
+          "source",
+          "tamkeenSource"
+        ],
+        "title": "GuideCert"
+      },
+      "GuideEmployer": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Name"
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "bahrain",
+              "gcc",
+              "global"
+            ],
+            "title": "Region"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "careersUrl": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Careersurl"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "checkedOn": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Checkedon"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/GuideEvidence"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "region",
+          "country",
+          "careersUrl",
+          "note",
+          "source",
+          "checkedOn",
+          "evidence"
+        ],
+        "title": "GuideEmployer"
+      },
+      "GuideEvidence": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Date"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Kind"
+          },
+          "how": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "How"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "date",
+          "kind",
+          "how"
+        ],
+        "title": "GuideEvidence",
+        "description": "A posting or page that shows the employer hires for this career, with its date as the source gave it."
+      },
+      "GuideNotes": {
+        "properties": {
+          "bahrainNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bahrainnote"
+          },
+          "gccNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gccnote"
+          },
+          "globalNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Globalnote"
+          },
+          "certsNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certsnote"
+          }
+        },
+        "type": "object",
+        "title": "GuideNotes"
+      },
+      "GuideSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Name"
+          },
+          "skillId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skillid"
+          },
+          "modules": {
+            "items": {
+              "type": "string",
+              "maxLength": 600
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Modules"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Kind"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap"
+          },
+          "proposedSkillId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposedskillid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "skillId",
+          "modules",
+          "kind"
+        ],
+        "title": "GuideSkill"
+      },
+      "GuideSource": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Date"
+          },
+          "checkedOn": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Checkedon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "date",
+          "checkedOn"
+        ],
+        "title": "GuideSource"
       },
       "GuideStep": {
         "properties": {

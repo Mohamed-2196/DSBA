@@ -172,8 +172,7 @@
   font-weight: var(--fw-bold);
 }
 /* A part scrolled to keeps its heading clear of the top bar and this row. */
-.career-page
-  :is(#career-opportunities, #career-certificates, #career-role-fit, #career-after, #career-cv, #career-postgrad) {
+.career-page :is(#career-opportunities, #career-certificates, #career-after, #career-cv, #career-postgrad) {
   scroll-margin-top: calc(var(--topbar-h) + 72px);
 }
 @media (pointer: coarse) {
@@ -190,8 +189,7 @@
     padding-inline: var(--content-pad);
     scroll-padding-inline: var(--content-pad);
   }
-  .career-page
-    :is(#career-opportunities, #career-certificates, #career-role-fit, #career-after, #career-cv, #career-postgrad) {
+  .career-page :is(#career-opportunities, #career-certificates, #career-after, #career-cv, #career-postgrad) {
     scroll-margin-top: calc(56px + 72px);
   }
 }

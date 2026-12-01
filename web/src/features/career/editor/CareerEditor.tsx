@@ -54,7 +54,8 @@ const ABOUT: Record<EditorSection, string> = {
   employers:
     'Real employers in Bahrain: what they offer, the tracks they suit, their own page, their logo and their application dates.',
   tracks: 'The filters above the employers, each with its closest modules.',
-  roles: 'The jobs in “Build the skills”: what each is, its tools and the skills it needs.',
+  roles:
+    'The careers on the Careers tab: what each is, its tools and the skills it needs. Each career’s character script comes with the page and isn’t edited here.',
   skills: 'Which modules teach each skill and how far, and the step to take when they don’t go far enough.',
   electives: 'Which modules a student chooses. The electives guide is built from this, the skills and the roles.',
   certs: 'Certificates worth taking, how heavy they are and the roles they help with.',
