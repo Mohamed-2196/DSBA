@@ -39,7 +39,8 @@ out, COM-379) and postgraduate options a kind, a region and a closing day (0076)
 0075 stores it off, for admins too: founder, 29 Nov, COM-359) scores a student's PDF or Word CV out of 100 by rules on
 the server (`services/cv_rules.py`, no AI and no cost) and against a role's skills; the CV is kept for its owner only
 (upload purpose `cv`, deleted with the account), and the tab offers a message to copy into any AI chat to write or
-improve a CV.
+improve a CV. It came from the friend's PR #6 (COM-429) and was merged into `feature/backend` on 1 Dec (COM-452,
+review COM-453); 0075 follows 0074 (no names in the footer), so the chain is 0073 → 0074 → 0075 … 0078, one head.
 The forum's automatic check (`forum.auto-check`, ARCHITECTURE D20) is built and switched off: with it on, Claude
 checks each new forum picture before others see it ("Picture being checked") and each thread and reply just after it
 is posted; what it flags is hidden and goes to Reports as a report from the Hub, where closing it shows or removes it.
