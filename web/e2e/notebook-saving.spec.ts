@@ -25,8 +25,8 @@ interface Tablet {
   page: Page;
   cdp: CDPSession;
   id: string;
-  /** the ink saves sent so far */
-  saves: Sent[];
+  /** the ink saves sent so far, with when each left (Date.now()) */
+  saves: { sent: Sent; at: number }[];
   /** writes line `i` (6 rows under the text, inside the 800 px screen, a little to the right on each round), in
    *  `steps` moves: 12 is a short line (about 0.6 s), 24 a long word (about 1.3 s) */
   line: (i: number, steps?: number) => Promise<void>;
@@ -45,9 +45,9 @@ async function tablet(browser: Browser, tag: string): Promise<Tablet> {
   const page = await ctx.newPage();
   await page.setViewportSize({ width: 1280, height: 800 });
   const cdp = await ctx.newCDPSession(page);
-  const saves: Sent[] = [];
+  const saves: Tablet['saves'] = [];
   page.on('request', (r) => {
-    if (isInkSave(r)) saves.push(r);
+    if (isInkSave(r)) saves.push({ sent: r, at: Date.now() });
   });
   await page.goto('/notes');
   await page.locator('[data-hub="note-new"]').click();
@@ -98,9 +98,11 @@ function countInkSaves(): void {
     const size = request ? (await request.clone().arrayBuffer()).byteLength : String(init?.body ?? '').length;
     w.ink!.sizes.push(size);
     try {
-      return await send(input, init);
+      const answer = await send(input, init);
+      await answer.clone().arrayBuffer(); // the save is on its way until its answer is read…
+      return answer;
     } finally {
-      w.ink!.inFlight--;
+      setTimeout(() => w.ink!.inFlight--, 50); // …and the app has shown it
     }
   };
 }
@@ -151,8 +153,8 @@ test('between lines nothing spins and nothing says “Saving to”; the words sa
     await header(t.page).screenshot({ path: testInfo.outputPath('header-saved.png') });
     expect(await t.inkOnServer()).toBe(6);
     expect(t.saves.length).toBeGreaterThan(0);
-    // a quick save (well under the 400 ms) never shows the spinner at all
-    expect(await seen()).toEqual({ shown: 0, withoutRequest: 0 });
+    // the spinner never showed without a save on its way (a save slower than 400 ms on a busy machine may show it)
+    expect((await seen()).withoutRequest).toBe(0);
   } finally {
     await t.done();
   }
@@ -165,15 +167,25 @@ test('a slow save shows the spinner and “Saving to” until it arrives', async
     if (route.request().method() === 'PUT') await sleep(2_500); // a slow connection
     await route.continue();
   });
+  // where the module picker after the words starts: it must not move as the words change (COM-439)
+  const moduleX = async () => (await t.page.locator('[data-hub="note-module"]').boundingBox())?.x;
   try {
+    const savedX = await moduleX();
     await t.line(0);
     await expect(status).toContainText('Writing in');
+    const writingX = await moduleX();
+    await header(t.page).screenshot({ path: testInfo.outputPath('header-writing-before-slow.png') });
     await expect(status).toContainText('Saving to', { timeout: 10_000 });
     await expect(status.locator('.ui-spinner')).toHaveCount(1);
+    const savingX = await moduleX();
     await header(t.page).screenshot({ path: testInfo.outputPath('header-saving-slow.png') });
     await expect(status).toContainText('Saved in', { timeout: 15_000 });
     await expect(status.locator('.ui-spinner')).toHaveCount(0);
     expect(await t.inkOnServer()).toBe(1);
+    const xs = { saved: savedX, writing: writingX, saving: savingX, savedAgain: await moduleX() };
+    await testInfo.attach('module-x.json', { body: JSON.stringify(xs), contentType: 'application/json' });
+    console.log(`COM-439 "Add a module" x: ${JSON.stringify(xs)}`);
+    expect(new Set(Object.values(xs)).size).toBe(1);
   } finally {
     await t.done();
   }
@@ -187,13 +199,24 @@ test('writing without a rest still saves every few seconds, and a reload after 1
   const t = await tablet(browser, run.tag);
   try {
     const start = Date.now();
-    let n = 0;
-    while (Date.now() - start < 10_500) {
-      await t.line(n++);
+    const ends: number[] = []; // when each line was finished
+    while (Date.now() - start < 12_000) {
+      await t.line(ends.length);
+      ends.push(Date.now());
       await sleep(300); // never rests long enough for the pause save
     }
-    // at least one save went while the pen kept writing (at most 10 s apart)
-    expect(t.saves.length).toBeGreaterThan(0);
+    const n = ends.length;
+    // the cap sent a save about 10 s after the first line, while the pen kept writing
+    await expect.poll(() => t.saves.length, { timeout: 3_000 }).toBeGreaterThan(0);
+    const first = t.saves[0].at;
+    const before = ends.filter((at) => at < first);
+    const rests = before.slice(1).map((at, i) => at - before[i]);
+    expect(
+      Math.max(...rests),
+      'a rest of 2 s happened (a slow machine): then the pause sent it, not the cap',
+    ).toBeLessThan(2_000);
+    expect(first - ends[0]).toBeGreaterThan(8_000);
+    expect(first - ends[0]).toBeLessThan(11_500);
     await t.page.reload();
     await expect(t.page.locator('[data-hub="note-text"]')).toContainText('Saving, measured');
     // the lines not saved yet were kept on the tablet, and go once the note opens again

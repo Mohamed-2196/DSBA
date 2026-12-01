@@ -50,6 +50,22 @@ interface NoteHeaderProps {
   panel: ReactNode | null;
 }
 
+const CALM_VERBS = ['Writing in', 'Saving to', 'Saved in'] as const;
+
+/** A calm state's verb, in a slot as wide as the widest of them (bold "Saved in" included), so the notebook after it
+ *  doesn't move at every pause (COM-439). The other verbs are drawn from `data-verb` by CSS, so they are neither read
+ *  out nor in the text. */
+function Verb({ word }: { word: (typeof CALM_VERBS)[number] }) {
+  return (
+    <span className="nb-saved__verb">
+      <span>{word}</span>
+      {CALM_VERBS.map((v) => (
+        <span key={v} className="nb-saved__ghost" data-verb={v} aria-hidden="true" />
+      ))}
+    </span>
+  );
+}
+
 function SavedWhere({
   state,
   opening,
@@ -73,13 +89,25 @@ function SavedWhere({
     words = <>Opening your handwriting, in {notebook}</>;
   } else if (shown === 'saved') {
     icon = <Icon glyph={glyph.check} />;
-    words = <>Saved in {notebook}</>;
+    words = (
+      <>
+        <Verb word="Saved in" /> {notebook}
+      </>
+    );
   } else if (shown === 'saving') {
     icon = <Spinner size={14} />;
-    words = <>Saving to {notebook}</>;
+    words = (
+      <>
+        <Verb word="Saving to" /> {notebook}
+      </>
+    );
   } else if (shown === 'unsaved') {
     icon = <Icon glyph={glyph.pen} />;
-    words = <>Writing in {notebook}</>;
+    words = (
+      <>
+        <Verb word="Writing in" /> {notebook}
+      </>
+    );
   } else if (shown === 'offline') {
     icon = <Icon glyph={glyph.offline} />;
     words = <>Offline: kept on this device until it can be saved to {notebook}</>;
@@ -92,7 +120,9 @@ function SavedWhere({
   }
   return (
     <span className={cx('nb-saved', `is-${readOnly ? 'saved' : opening ? 'saving' : shown}`)} data-hub="note-status">
-      {icon}
+      <span className="nb-saved__icon" aria-hidden="true">
+        {icon}
+      </span>
       <span className="nb-saved__words" role="status" aria-live="polite">
         {words}
       </span>

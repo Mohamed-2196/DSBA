@@ -14,7 +14,7 @@ import type { InkInfo, InkSheet, Note, Stroke } from '../../api/types';
 import { fetchInk, fetchNote, notesTouched, saveInk } from './api';
 import { openInk, readInkDraft, sameJson, writeInkDraft, type InkDraft } from './draft';
 import { PAPER_BASE } from './surface/layout';
-import { canRetry, inkSendIn } from './saveState';
+import { INK_SAVE_AFTER, canRetry, inkSendIn } from './saveState';
 import { RETRY_EVERY, type SaveState } from './useNoteEditor';
 
 const NONE: readonly Stroke[] = [];
@@ -107,6 +107,11 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
     writeInkDraft(noteId, draft);
   }, [noteId]);
 
+  /** No line waits any more (its page went, or the server's version was taken): the next line starts a new wait. */
+  const forgetWaitIfNone = () => {
+    if (![...dirty.current].some((n) => !conflict.current.has(n))) waitingSince.current = null;
+  };
+
   const flush = useCallback(async (): Promise<void> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -115,15 +120,15 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
     // a sheet the server has: a page of the PDF it is written over, or one of its pages of paper
     const has = (n: number) => (n < PAPER_BASE ? !!server?.pdf : n < PAPER_BASE + (server?.sheets ?? 0));
     const waiting = [...dirty.current].filter((n) => !conflict.current.has(n) && has(n));
-    const later = () => {
-      const now = Date.now();
-      timer.current = setTimeout(() => void flush(), inkSendIn(now, waitingSince.current ?? now));
-    };
     if (!waiting.length) {
       if (dirty.current.size > conflict.current.size) {
-        // pages the note's save is about to add: their ink goes after it
-        later();
-      } else if (!conflict.current.size && stateRef.current !== 'error') setState('saved');
+        // pages the note's save is about to add: their ink goes after it. Nothing can be sent until then, so look
+        // again after a rest (not on the 10 s cap: past it, that would be at once, over and over)
+        timer.current = setTimeout(() => void flush(), INK_SAVE_AFTER);
+      } else {
+        waitingSince.current = null;
+        if (!conflict.current.size && stateRef.current !== 'error') setState('saved');
+      }
       return;
     }
     busy.current = true;
@@ -154,8 +159,11 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
       setSavedAt(Date.now());
       if (conflict.current.size) setState('conflict');
       else if (dirty.current.size) {
+        // lines written while it was on its way: after the rest, or at once on a hidden page (it may be frozen first)
         setState('unsaved');
-        later();
+        const now = Date.now();
+        const wait = document.visibilityState === 'hidden' ? 0 : inkSendIn(now, waitingSince.current ?? now);
+        timer.current = setTimeout(() => void flush(), wait);
       } else setState('saved');
     } catch (e) {
       if (isApiError(e) && (e.code === 'network' || e.status >= 500)) setState('offline');
@@ -205,6 +213,7 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
       versions.current = moveMap(versions.current);
       dirty.current = moveSet(dirty.current);
       conflict.current = moveSet(conflict.current);
+      forgetWaitIfNone();
       setConflicts([...conflict.current].sort((a, b) => a - b));
       keepCopy();
       bump();
@@ -305,6 +314,7 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
         }
       }
       conflict.current.clear();
+      forgetWaitIfNone();
       setConflicts([]);
       keepCopy();
       bump();
