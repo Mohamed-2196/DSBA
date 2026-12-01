@@ -1,6 +1,6 @@
 {
   "intro": "Graduate programmes, internships and careers pages at employers in Bahrain.",
-  "employersNote": "Every button opens the employer’s own careers or programme page in a new tab. Programmes open and close during the year, and many are for Bahraini nationals only, so check each page for dates and entry rules. If you’re Bahraini, Tamkeen’s National Employment Program can pay part of a new graduate’s salary for up to five years; the employer applies for it. The track tags are our guide to the kind of work, not a list of vacancies. Logos belong to their owners and are shown only to identify each organisation; DSBA Hub is not affiliated with or endorsed by any of them.",
+  "employersNote": "Logos belong to their owners. DSBA Hub isn’t linked to any of these employers. Dates and entry rules change, so check each page.",
   "checkedOn": "8 November 2026",
   "initialCount": 12,
   "tracks": [
@@ -657,7 +657,7 @@
     "2": "Medium",
     "3": "Heavy"
   },
-  "certNote": "Fees, exam dates and entry rules change, so check each official page before you plan around one. Bahraini job seekers can get some of these paid for by Tamkeen’s Tamakkan programme: CFA, FRM and AWS Cloud Practitioner are on its approved list.",
+  "certNote": "Fees, exam dates and entry rules change, so check the official page first. Bahraini job seekers can get CFA, FRM and AWS Cloud Practitioner paid for by Tamkeen’s Tamakkan programme.",
   "certs": [
     {
       "id": "cfa",

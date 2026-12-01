@@ -144,6 +144,7 @@ export function Opportunities() {
           groups={groups}
           onToggle={toggle}
           onReset={reset}
+          results={matches.length}
         />
 
         <div className="career-results">
@@ -232,6 +233,7 @@ export function Opportunities() {
               </Button>
             </div>
           ) : null}
+          {data.employersNote ? <p className="career-list-note">{data.employersNote}</p> : null}
         </div>
       </div>
     </PageSection>

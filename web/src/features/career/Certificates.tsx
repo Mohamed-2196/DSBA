@@ -125,7 +125,7 @@ export function CertCard({ cert }: { cert: CareerCert }) {
  * ?csort=name or effort, ?call=1 every certificate.
  */
 export function Certificates() {
-  const { certs, roles, effortLabel } = useCareerData();
+  const { certs, roles, effortLabel, certNote } = useCareerData();
   const setParams = useSetQueryParams();
   const [qParam] = useQueryParam('cq', '');
   const [fieldParam] = useQueryParam('cfield');
@@ -246,6 +246,7 @@ export function Certificates() {
           groups={groups}
           onToggle={toggle}
           onReset={reset}
+          results={matches.length}
         />
 
         <div className="career-results">
@@ -310,6 +311,7 @@ export function Certificates() {
               </Button>
             </div>
           ) : null}
+          {certNote ? <p className="career-list-note">{certNote}</p> : null}
         </div>
       </div>
     </PageSection>
