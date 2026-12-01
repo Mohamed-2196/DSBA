@@ -3,6 +3,7 @@ kept for them alone; they rate it for another role, open it and delete it."""
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 from typing import Any
 
@@ -37,9 +38,11 @@ CV = [
 
 
 @pytest.fixture
-def career_doc(db: Session) -> None:
+def career_doc(db: Session, set_feature: Callable[..., None]) -> None:
+    """The career document, with Rate my CV switched on: it is stored off on every install (migration 0075)."""
     load_career(db)
     db.commit()
+    set_feature("career.cv", "everyone")
 
 
 def upload_cv(upload_file: Callable[..., dict[str, Any]], client: TestClient, lines: list[str] = CV) -> str:
@@ -114,7 +117,10 @@ def test_a_cv_without_text_is_refused_with_what_to_do(
     assert "scanned picture" in r.json()["error"]["fields"]["uploadId"]
 
 
-def test_only_pdf_and_word_files_go_up_as_a_cv(client_for: Clients, make_user: Callable[..., User]) -> None:
+def test_only_pdf_and_word_files_go_up_as_a_cv(
+    client_for: Clients, make_user: Callable[..., User], set_feature: Callable[..., None]
+) -> None:
+    set_feature("career.cv", "everyone")
     sara = client_for(make_user())
     r = sara.post(
         f"{API}/uploads", json={"purpose": "cv", "fileName": "cv.png", "contentType": "image/png", "sizeBytes": 100}
@@ -152,7 +158,9 @@ def test_deleting_a_cv_or_the_account_takes_its_file(
     assert storage.head(key[second["id"]]) is not None
 
     db.expire_all()
-    accounts.delete_account(db, db.get(User, student.id), storage)
+    owner = db.get(User, student.id)
+    assert owner is not None
+    accounts.delete_account(db, owner, storage)
     db.commit()
     assert db.scalar(select(func.count()).select_from(CvReview).where(CvReview.user_id == student.id)) == 0
     assert storage.head(key[second["id"]]) is None
@@ -168,3 +176,34 @@ def test_switched_off_the_tab_and_its_uploads_are_gone(
         f"{API}/uploads", json={"purpose": "cv", "fileName": "cv.pdf", "contentType": "application/pdf", "sizeBytes": 9}
     )
     assert r.json()["error"]["code"] == "feature_off"
+
+
+def test_as_installed_it_is_off_for_everyone_admins_included(
+    client_for: Clients,
+    make_user: Callable[..., User],
+    upload_file: Callable[..., dict[str, Any]],
+    set_feature: Callable[..., None],
+) -> None:
+    """Rate my CV comes off (migration 0075, founder 29 Nov): nobody's /me lists it, so the tab is hidden; its routes
+    and a CV upload answer feature_off, for an admin too. A CV uploaded while it was on can't be completed or rated
+    after it goes off."""
+    student = client_for(make_user())
+    boss = client_for(make_user(name="Head Admin", roles=("student", "admin")))
+    assert "career.cv" not in client_for().get(f"{API}/features").json()["features"]
+    cv_upload = {"purpose": "cv", "fileName": "cv.pdf", "contentType": "application/pdf", "sizeBytes": 9}
+    for who in (student, boss):
+        features = who.get(f"{API}/me").json()["features"]
+        assert "career" in features
+        assert "career.cv" not in features
+        assert who.get(CVS).json()["error"]["code"] == "feature_off"
+        r = who.post(CVS, json={"uploadId": str(uuid.uuid4()), "roleId": "data-analyst"})
+        assert (r.status_code, r.json()["error"]["code"]) == (404, "feature_off")
+        r = who.post(f"{API}/uploads", json=cv_upload)
+        assert (r.status_code, r.json()["error"]["code"]) == (404, "feature_off")
+
+    set_feature("career.cv", "everyone")
+    started = student.post(f"{API}/uploads", json=cv_upload)
+    assert started.status_code == 201, started.text
+    set_feature("career.cv", "off")
+    done = student.post(f"{API}/uploads/{started.json()['uploadId']}/complete")
+    assert done.json()["error"]["code"] == "feature_off"

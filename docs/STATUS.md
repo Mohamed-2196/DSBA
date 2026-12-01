@@ -35,8 +35,8 @@ Career Navigator is in tabs (`?part=`): Vacancies, Certificates, Build the skill
 Postgraduates, one shown at a time. Vacancies, Certificates and Postgraduates share one search layout (`BoardFilters`:
 a search, active filters and folding filter groups beside the results, with a count and a sort). Certificates have a
 field (49 since migration 0077; the 41 added on 12 November are in SOURCES.md) and postgraduate options a kind, a
-region and a closing day (0076). Rate my CV (`career.cv`, on; migration 0075) scores a student's PDF or Word CV out of
-100 by rules on the server (`services/cv_rules.py`, no AI and no cost) and against a role's skills; the CV is kept for
+region and a closing day (0076). Rate my CV (`career.cv`; migration 0075 stores it off, for admins too: founder,
+29 Nov, COM-359) scores a student's PDF or Word CV out of 100 by rules on the server (`services/cv_rules.py`, no AI and no cost) and against a role's skills; the CV is kept for
 its owner only (upload purpose `cv`, deleted with the account), and the tab offers a message to copy into any AI chat
 to write or improve a CV.
 The forum's automatic check (`forum.auto-check`, ARCHITECTURE D20) is built and switched off: with it on, Claude

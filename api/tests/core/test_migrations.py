@@ -91,7 +91,6 @@ def test_the_baseline_seeds_what_the_api_needs(scratch: tuple[Config, Engine]) -
             "newsletter",
             "calendar",
             "career",
-            "career.cv",
             "grades",
             "push",
         )
@@ -117,6 +116,7 @@ def test_the_baseline_seeds_what_the_api_needs(scratch: tuple[Config, Engine]) -
             "mcp": "off",
             "forum.auto-check": "off",
             "notes.lesson": "off",
+            "career.cv": "off",
             "notes.auto-check": "off",
             "library.auto-check": "off",
         }
@@ -345,6 +345,36 @@ def test_notes_on_lessons_are_stored_off_whatever_they_were(scratch: tuple[Confi
     command.downgrade(cfg, _before(cfg, "0071"))
     with engine.connect() as c:
         assert _switch(c, "notes.lesson") is None
+
+
+def test_rate_my_cv_is_stored_off_whatever_it_was(scratch: tuple[Config, Engine]) -> None:
+    """0075 stores Rate my CV's switch off, roles dropped, also where an install already had it on for some roles; the
+    Career Navigator's own switch stays as it was. Going back removes the switch and the CVs' table."""
+    cfg, engine = scratch
+    command.upgrade(cfg, _before(cfg, "0075"))
+    with engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO feature_switches (feature, mode, updated_by, updated_at) "
+                "VALUES ('career.cv', 'roles', NULL, now())"
+            )
+        )
+        c.execute(
+            text(
+                "INSERT INTO feature_switch_roles (feature, role_id) "
+                "SELECT 'career.cv', id FROM roles WHERE slug = 'rep'"
+            )
+        )
+    command.upgrade(cfg, "0075")
+    with engine.connect() as c:
+        assert _switch(c, "career.cv") == ("off", None, [])
+        kept = _switch(c, "career")
+        assert kept is not None
+        assert kept[0] == "everyone"
+    command.downgrade(cfg, _before(cfg, "0075"))
+    with engine.connect() as c:
+        assert _switch(c, "career.cv") is None
+        assert c.scalar(text("SELECT to_regclass('cv_reviews')")) is None
 
 
 def test_plan_my_revision_is_stored_off_and_its_plans_and_unfinished_cards_go(scratch: tuple[Config, Engine]) -> None:

@@ -7,8 +7,9 @@ Create Date: 2026-11-12 12:00:00
 - `cv_reviews`: the CVs a student keeps (app/services/career_cv.py), each with its upload, its latest rating and its
   text. They go with the upload, and with the student's account.
 - `uploads.purpose` takes 'cv': a CV, a PDF or a Word file, seen by its owner only.
-- The `career.cv` switch is stored on for everyone where no admin has set it: the rating is rules on the hub's own
-  server, with no AI and no cost per CV. An admin can switch it off in Manage, Access.
+- The `career.cv` switch is stored off on every install, for admins too (founder, 29 Nov, COM-359: "take it but
+  switch it off"), whatever it was, until an admin switches it on in Manage, Access. Off, the tab is hidden and every
+  /career/cvs route and every upload with purpose 'cv' answer feature_off. Going back removes the switch.
 """
 
 from __future__ import annotations
@@ -70,19 +71,17 @@ def upgrade() -> None:
     op.create_index("ix_cv_reviews_user_created", "cv_reviews", ["user_id", "created_at"])
     op.execute(
         sa.text(
-            "INSERT INTO feature_switches (feature, mode, updated_by, updated_at) "
-            "VALUES (:feature, 'everyone', NULL, now()) ON CONFLICT (feature) DO NOTHING"
+            "INSERT INTO feature_switches (feature, mode, updated_by, updated_at) VALUES (:feature, 'off', NULL, now()) "
+            "ON CONFLICT (feature) DO UPDATE SET mode = 'off', updated_by = NULL, updated_at = now()"
         ).bindparams(feature=FEATURE)
     )
+    op.execute(sa.text("DELETE FROM feature_switch_roles WHERE feature = :feature").bindparams(feature=FEATURE))
 
 
 def downgrade() -> None:
     """Drops the kept CVs' ratings and their upload rows; their files stay in the bucket until removed by hand."""
-    op.execute(
-        sa.text(
-            "DELETE FROM feature_switches WHERE feature = :feature AND mode = 'everyone' AND updated_by IS NULL"
-        ).bindparams(feature=FEATURE)
-    )
+    op.execute(sa.text("DELETE FROM feature_switch_roles WHERE feature = :feature").bindparams(feature=FEATURE))
+    op.execute(sa.text("DELETE FROM feature_switches WHERE feature = :feature").bindparams(feature=FEATURE))
     op.drop_index("ix_cv_reviews_user_created", table_name="cv_reviews")
     op.drop_table("cv_reviews")
     op.execute("DELETE FROM uploads WHERE purpose = 'cv'")

@@ -75,3 +75,21 @@ test('typing an employer’s name and moving on to its initials keeps them', asy
   await admin.keyboard.type('ET');
   await expect(added.getByRole('textbox', { name: 'Initials', exact: true })).toHaveValue('ET', { timeout: 3_000 });
 });
+
+test('Rate my CV is switched off, for admins too: no tab, and ?part=cv opens Vacancies (COM-429)', async ({
+  sara,
+  admin,
+}) => {
+  const listed = await api<{ features: string[] }>(sara, 'GET', '/api/v1/features');
+  expect(listed.body.features).toContain('career');
+  expect(listed.body.features).not.toContain('career.cv');
+  for (const page of [sara, admin]) {
+    await page.goto('/career?part=cv');
+    const parts = page.getByRole('tablist');
+    await expect(parts.getByRole('tab', { name: 'Vacancies' })).toHaveAttribute('aria-selected', 'true');
+    await expect(parts.getByRole('tab', { name: 'Rate my CV' })).toHaveCount(0);
+    await expect(page.locator('[data-hub="career-cv"]')).toHaveCount(0);
+    const cvs = await api(page, 'GET', '/api/v1/career/cvs');
+    expect(cvs.status).toBe(404);
+  }
+});

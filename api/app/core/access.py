@@ -374,6 +374,7 @@ ADMINS_FOLLOW_SWITCH = frozenset(
         Feature.board_plan,
         Feature.push,
         Feature.notes_lesson,
+        Feature.career_cv,
     }
 )
 
