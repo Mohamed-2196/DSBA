@@ -308,8 +308,11 @@ The founder asked for full screen on COM-371's retest: on a 1280×800 tablet the
 - **Tests.** `preview-pen.spec.ts` has the full-screen and place checks on a six-page PDF (`support.ts` `pdf(lines,
   pages)`).
 - **Reviews.** Code COM-436 and COM-445, design COM-437 and COM-446.
-- **Open.** In full screen, keyboard focus can still reach the covered app, and the notebook's full screen has the same
-  gap (COM-443).
+- **Keyboard (COM-443).** In full screen the covered app is `inert`: Tab, screen readers and Find stay in the PDF bar
+  or the notebook (both full screens). `shell/coverApp.ts` `useCoverApp` marks everything around the full screen up to
+  `.shell-main`, and the shell parts with `data-full-screen-covers` (skip link, rail, tab bar); dialogs, menus and
+  toasts are portalled, so they still work. Dialogs' Tab trap no longer counts `tabindex="-1"` buttons as stops
+  (`ui/tabOrder.ts`), so Tab stays in the search palette. Test: `e2e/fullscreen-focus.spec.ts`. Review COM-449.
 
 ### The checked 2026-27 dates in the seed, 2026-11-30 (COM-406)
 
