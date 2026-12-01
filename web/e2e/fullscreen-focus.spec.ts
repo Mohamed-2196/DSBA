@@ -71,7 +71,9 @@ async function tabsStayIn(page: Page, layer: string, count: number, key = 'Tab')
     ids.push(
       await page.evaluate(() => {
         const el = document.activeElement;
-        return el && el !== document.body ? `${el.tagName}|${el.getAttribute('aria-label') ?? el.textContent?.slice(0, 30)}` : '';
+        return el && el !== document.body
+          ? `${el.tagName}|${el.getAttribute('aria-label') ?? el.textContent?.slice(0, 30)}`
+          : '';
       }),
     );
   }

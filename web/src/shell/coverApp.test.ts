@@ -22,25 +22,41 @@ function el(name: string, classes: string[] = [], children: Fake[] = []): Fake {
 /** The app shell as AppShell.tsx lays it out, with a full screen (`layer`) two levels down in the page. */
 function shell() {
   const layer = el('layer');
-  const tree = el('body', [], [
-    el('root', [], [
-      el('shell', ['shell'], [
-        el('skip', ['shell-skip']),
-        el('rail', ['shell-rail-col']),
-        el('main-col', ['shell-main'], [
-          el('topbar'),
-          el('offline'),
-          el('main', [], [el('page', [], [el('crumbs'), layer, el('related')]), el('page-foot')]),
-          el('timer-pill'),
-          el('footer'),
-        ]),
-        el('tabbar', ['shell-tabbar']),
-        el('noora', ['noora']),
-        el('update-prompt'),
-      ]),
-    ]),
-    el('toasts'),
-  ]);
+  const tree = el(
+    'body',
+    [],
+    [
+      el(
+        'root',
+        [],
+        [
+          el(
+            'shell',
+            ['shell'],
+            [
+              el('skip', ['shell-skip']),
+              el('rail', ['shell-rail-col']),
+              el(
+                'main-col',
+                ['shell-main'],
+                [
+                  el('topbar'),
+                  el('offline'),
+                  el('main', [], [el('page', [], [el('crumbs'), layer, el('related')]), el('page-foot')]),
+                  el('timer-pill'),
+                  el('footer'),
+                ],
+              ),
+              el('tabbar', ['shell-tabbar']),
+              el('noora', ['noora']),
+              el('update-prompt'),
+            ],
+          ),
+        ],
+      ),
+      el('toasts'),
+    ],
+  );
   return { tree, layer };
 }
 
