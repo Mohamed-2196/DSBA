@@ -60,10 +60,13 @@ export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
 const FOCUSABLE =
   'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
+/** The Tab stops in `root`, in order: shown, not inert, and not taken out of the Tab order (a button with
+ *  tabindex="-1", like the search palette's Clear and Esc, would otherwise be counted as the last stop, and Tab
+ *  would leave the dialog from the one before it). */
 export function getFocusable(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) => el.getClientRects().length > 0 && !el.closest('[inert]'),
+    (el) => el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest('[inert]'),
   );
 }
 
