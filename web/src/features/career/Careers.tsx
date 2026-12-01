@@ -16,7 +16,7 @@ import { careerScreen } from './lib/screen';
 import type { CareerGuide, CareerRole } from '../../api/types';
 import { BREAKPOINTS, useMediaQuery } from '../../state';
 import { useModulesOptional } from '../../state/modules';
-import { Badge, Button, Deskmate, Icon, cx, glyph } from '../../ui';
+import { Button, Deskmate, Icon, cx, glyph } from '../../ui';
 import { careerMate, mateName, type CareerMateName } from '../../ui/deskmates/mates';
 import { scrollMotion } from '../../lib/motion';
 import { useCareerData } from './context';
@@ -439,18 +439,6 @@ export function CareerChat({
     </>
   );
   const checked = guide ? <p className="career-chat__checked">{checkedLine(guide.checkedOn)}</p> : null;
-  const tools = role.tools.length ? (
-    <div className="career-chat__tools">
-      <p className="career-chat__label">Tools you will use</p>
-      <ul role="list" className="career-chat__toollist">
-        {role.tools.map((t) => (
-          <li key={t}>
-            <Badge tone="outline">{t}</Badge>
-          </li>
-        ))}
-      </ul>
-    </div>
-  ) : null;
 
   return (
     <section
@@ -479,11 +467,10 @@ export function CareerChat({
         </>
       ) : (
         <aside className="career-chat__side" data-hub="career-chat-side">
-          <p className="career-chat__about">{role.about}</p>
-          {tools}
           <div className="career-chat__sticky" data-hub="career-chat-sticky">
             <CareerMate roleId={role.id} pose={pose} size={200} className="career-chat__bigmate" />
             {head}
+            <p className="career-chat__about">{role.about}</p>
             {checked}
             {asked.length ? (
               <nav className="career-chat__asked" aria-label="In this conversation">

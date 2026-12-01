@@ -121,11 +121,17 @@ const REGION_NAMES: Record<string, string> = {
   APAC: 'Asia Pacific',
 };
 
-/** Where a global posting is: its city or expanded region code, and '' when the title doesn't say. */
+/**
+ * Where a global posting is: the city in brackets at the end of its title, or a region code there or at its start
+ * ('AMER Data Analyst' -> 'Americas'); '' when the title doesn't say.
+ */
 export function postingCity(ev: Evidence | undefined): string {
-  const m = ev ? /\(([^()]+)\)\s*$/.exec(ev.title) : null;
+  if (!ev) return '';
+  const m = /\(([^()]+)\)\s*$/.exec(ev.title);
   const where = m ? ((m[1] as string).split(',')[0]?.trim() ?? '') : '';
-  return REGION_NAMES[where] ?? where;
+  if (where) return REGION_NAMES[where] ?? where;
+  const lead = /^([A-Z]{4})\b/.exec(ev.title)?.[1];
+  return (lead && REGION_NAMES[lead]) ?? '';
 }
 
 /** A certificate's name for a row: no 'Microsoft Certified:' and no bracketed note. */
@@ -213,10 +219,16 @@ function moduleBadge(moduleId: string, depth: number, code: ModuleCode): { badge
   return { badge: `Partly in ${m.unitCode}`, tone: 'partly' };
 }
 
-/** The Designer's short names for skills whose Researcher name is too long for a row (COM-464 I3). */
+/** The Designer's short names for skills whose Researcher name is too long for a row (COM-464 I3, COM-467). */
 const SHORT_SKILL_NAMES: Record<string, string> = {
   'Using an AI assistant to draft SQL, DAX or Python, then checking every line against the data':
     'Using AI to draft code, then checking it',
+  'Using AI to draft requirements and minutes, then checking them with the people involved':
+    'Drafting requirements with AI, then checking them with stakeholders',
+  'Checking AI-drafted summaries and models against the source documents':
+    'Checking AI-drafted summaries and models against sources',
+  'Measuring AI features and checking AI-generated answers about metrics':
+    'Measuring AI features and checking AI answers on metrics',
 };
 
 /**

@@ -82,7 +82,9 @@ describe('names', () => {
     expect(postingTitle({ ...ev, title: 'stc1668 - Head of Risk Management' })).toBe('Head of Risk Management');
     expect(postingCity({ ...ev, title: 'Data Analyst (Bangalore)' })).toBe('Bangalore');
     expect(postingCity({ ...ev, title: 'Product Analyst (London, September 2027 start)' })).toBe('London');
-    expect(postingCity({ ...ev, title: 'AMER Data Analyst' })).toBe('');
+    expect(postingCity({ ...ev, title: 'AMER Data Analyst - Sales Strategy and Operations' })).toBe('Americas');
+    expect(postingCity({ ...ev, title: 'EMEA Product Analyst' })).toBe('Europe, Middle East and Africa');
+    expect(postingCity({ ...ev, title: 'DATA Analyst' })).toBe(''); // only a known region code
     expect(postingCity({ ...ev, title: 'Data Analyst (AMER)' })).toBe('Americas');
     expect(postingCity({ ...ev, title: 'Data Analyst (EMEA)' })).toBe('Europe, Middle East and Africa');
     expect(postingCity({ ...ev, title: 'Data Analyst (APAC)' })).toBe('Asia Pacific');
@@ -300,20 +302,16 @@ describe('answers', () => {
       const ai = skillRows(role.guide!.skills, doc, code).find((row) => row.key === 'new:ai-assist');
       return [role.id, ai?.name ?? null, ai?.badge ?? null];
     });
-    // only data analyst's 21-word name is shortened; the others keep the Researcher's own words
+    // the Designer shortens four names that don't fit a row; the others keep the Researcher's own words
     expect(rows).toEqual([
       ['data-analyst', 'Using AI to draft code, then checking it', 'Partly in ST2195'],
       ['data-scientist', 'Using an AI assistant to write code, then testing it', 'Partly in ST2195'],
-      [
-        'business-analyst',
-        'Using AI to draft requirements and minutes, then checking them with the people involved',
-        'Not in a module',
-      ],
+      ['business-analyst', 'Drafting requirements with AI, then checking them with stakeholders', 'Not in a module'],
       ['bi-developer', 'Checking AI-written DAX and SQL', 'Partly in ST2195'],
       ['risk-analyst', null, null],
-      ['financial-analyst', 'Checking AI-drafted summaries and models against the source documents', 'Not in a module'],
+      ['financial-analyst', 'Checking AI-drafted summaries and models against sources', 'Not in a module'],
       ['ml-engineer', 'Reviewing code an AI assistant wrote', 'Partly in ST2195'],
-      ['product-analyst', 'Measuring AI features and checking AI-generated answers about metrics', 'Not in a module'],
+      ['product-analyst', 'Measuring AI features and checking AI answers on metrics', 'Not in a module'],
       ['consultant', 'Researching and drafting with AI, then checking every source', 'Not in a module'],
     ]);
   });

@@ -215,27 +215,35 @@ test('a certificate with a card jumps to it; one without links to the issuer', a
   await expect(guest.locator('#career-cert-pl300')).toBeInViewport();
 });
 
-test('layout: the sticky column fits a laptop screen, tablets get one column, phone skill badges sit under the name', async ({
+test('layout: the name shows first and the sticky column fits a laptop screen, tablets get one column, phone skill badges sit under the name', async ({
   guest,
 }) => {
   await guest.emulateMedia({ reducedMotion: 'reduce' });
-  // a 1440×900 laptop minus the browser bar, and a small laptop: all seven "In this conversation" links in view
-  for (const size of [
-    { width: 1440, height: 790 },
-    { width: 1280, height: 720 },
-  ]) {
-    await guest.setViewportSize(size);
-    await guest.goto('/career?role=data-analyst');
-    await expect(chips(guest)).toHaveCount(7);
-    await askAll(guest);
-    await guest.locator('[data-hub="career-end"]').scrollIntoViewIfNeeded();
-    const sticky = await guest.locator('[data-hub="career-chat-sticky"]').boundingBox();
-    expect(sticky, `${size.width}×${size.height}`).not.toBeNull();
-    expect((sticky?.y ?? 0) + (sticky?.height ?? 0), `${size.width}×${size.height}`).toBeLessThanOrEqual(size.height);
-    const links = guest.getByRole('navigation', { name: 'In this conversation' }).getByRole('link');
-    await expect(links).toHaveCount(7);
-    await expect(links.last()).toBeInViewport();
-    await guest.evaluate(() => sessionStorage.clear());
+  // laptops, with the longest about (business analyst) too: the career's name is in view on opening, and with all
+  // seven asked every "In this conversation" link is in view; "Tools you will use" isn't shown
+  for (const roleId of ['data-analyst', 'business-analyst']) {
+    for (const size of [
+      { width: 1440, height: 1000 },
+      { width: 1440, height: 790 },
+      { width: 1366, height: 780 },
+      { width: 1280, height: 720 },
+    ]) {
+      const at = `${roleId} ${size.width}×${size.height}`;
+      await guest.setViewportSize(size);
+      await guest.goto(`/career?role=${roleId}`);
+      await expect(chips(guest)).toHaveCount(7);
+      await expect(guest.locator('#career-chat-title'), at).toBeInViewport();
+      await expect(guest.getByText('Tools you will use')).toHaveCount(0);
+      await askAll(guest);
+      await guest.locator('[data-hub="career-end"]').scrollIntoViewIfNeeded();
+      const sticky = await guest.locator('[data-hub="career-chat-sticky"]').boundingBox();
+      expect(sticky, at).not.toBeNull();
+      expect((sticky?.y ?? 0) + (sticky?.height ?? 0), at).toBeLessThanOrEqual(size.height);
+      const links = guest.getByRole('navigation', { name: 'In this conversation' }).getByRole('link');
+      await expect(links).toHaveCount(7);
+      await expect(links.last(), at).toBeInViewport();
+      await guest.evaluate(() => sessionStorage.clear());
+    }
   }
 
   // a tablet: the shelf, then the conversation at full width, with no word broken inside
