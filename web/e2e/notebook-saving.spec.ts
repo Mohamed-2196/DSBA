@@ -210,7 +210,8 @@ test('writing without a rest still saves every few seconds, and a reload after 1
     await expect.poll(() => t.saves.length, { timeout: 3_000 }).toBeGreaterThan(0);
     const first = t.saves[0].at;
     const before = ends.filter((at) => at < first);
-    const rests = before.slice(1).map((at, i) => at - before[i]);
+    const marks = [...before, first]; // the last line before the save and the save count too
+    const rests = marks.slice(1).map((at, i) => at - marks[i]);
     expect(
       Math.max(...rests),
       'a rest of 2 s happened (a slow machine): then the pause sent it, not the cap',

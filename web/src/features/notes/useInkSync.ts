@@ -123,8 +123,9 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
     if (!waiting.length) {
       if (dirty.current.size > conflict.current.size) {
         // pages the note's save is about to add: their ink goes after it. Nothing can be sent until then, so look
-        // again after a rest (not on the 10 s cap: past it, that would be at once, over and over)
-        timer.current = setTimeout(() => void flush(), INK_SAVE_AFTER);
+        // again after a rest (not on the 10 s cap: past it, that would be at once, over and over). A closed note
+        // stops looking: its pages can't arrive here any more, and the copy on this device sends the ink next time.
+        if (mounted.current) timer.current = setTimeout(() => void flush(), INK_SAVE_AFTER);
       } else {
         waitingSince.current = null;
         if (!conflict.current.size && stateRef.current !== 'error') setState('saved');
@@ -162,8 +163,9 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
         // lines written while it was on its way: after the rest, or at once on a hidden page (it may be frozen first)
         setState('unsaved');
         const now = Date.now();
-        const wait = document.visibilityState === 'hidden' ? 0 : inkSendIn(now, waitingSince.current ?? now);
-        timer.current = setTimeout(() => void flush(), wait);
+        // (a hidden page's timers run on whole seconds at best: a microtask goes once `finally` has freed the way)
+        if (document.visibilityState === 'hidden') queueMicrotask(() => void flush());
+        else timer.current = setTimeout(() => void flush(), inkSendIn(now, waitingSince.current ?? now));
       } else setState('saved');
     } catch (e) {
       if (isApiError(e) && (e.code === 'network' || e.status >= 500)) setState('offline');
