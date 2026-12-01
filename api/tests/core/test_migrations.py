@@ -541,8 +541,8 @@ def _career_refresh() -> Callable[[dict[str, Any]], dict[str, Any]]:
 
 
 def _postgrad_filled() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
-    """0069's filled(): a document with its postgraduate options' kind, region and closing day."""
-    fn: Callable[[dict[str, Any]], dict[str, Any] | None] = _migration("20261112_0069_postgrad_filters.py").filled
+    """0076's filled(): a document with its postgraduate options' kind, region and closing day."""
+    fn: Callable[[dict[str, Any]], dict[str, Any] | None] = _migration("20261201_0076_postgrad_filters.py").filled
     return fn
 
 
@@ -618,8 +618,8 @@ def test_the_november_recheck_keeps_an_edited_document_valid_and_an_editors_own_
     assert out["certNote"] == "An editor's own note."
     assert out["employersNote"] == seed["employersNote"]
     assert out["furtherStudy"]["body"] == "An editor's own text."
-    after_0069 = _postgrad_filled()(out) or out
-    assert after_0069["furtherStudy"]["options"] == seed["furtherStudy"]["options"]
+    after_0076 = _postgrad_filled()(out) or out
+    assert after_0076["furtherStudy"]["options"] == seed["furtherStudy"]["options"]
 
     off = _seed_before_0062()
     off["furtherStudy"] = None
@@ -709,7 +709,7 @@ def test_push_is_stored_on_for_everyone_unless_an_admin_already_set_it(scratch: 
 
 
 def test_postgrad_options_get_their_kind_region_and_closing_day_and_an_editors_own_are_kept() -> None:
-    """0069 fills the six seeded options by their official page, keeps what an editor set, leaves an option an editor
+    """0076 fills the six seeded options by their official page, keeps what an editor set, leaves an option an editor
     added alone, and changes nothing the second time."""
     filled = _postgrad_filled()
     seed = read("career")
@@ -733,10 +733,10 @@ def test_postgrad_options_get_their_kind_region_and_closing_day_and_an_editors_o
 
 
 def _more_certificates() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
-    """0070's added(): a document with the certificates' fields and the 41 new certificates."""
+    """0077's added(): a document with the certificates' fields and the 41 new certificates."""
     spec = importlib.util.spec_from_file_location(
-        "more_certificates_0070",
-        Path(__file__).parents[2] / "migrations" / "versions" / "20261112_0070_more_certificates.py",
+        "more_certificates_0077",
+        Path(__file__).parents[2] / "migrations" / "versions" / "20261201_0077_more_certificates.py",
     )
     assert spec is not None
     assert spec.loader is not None
@@ -747,7 +747,7 @@ def _more_certificates() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
 
 
 def test_more_certificates_come_in_once_and_an_editors_own_stay() -> None:
-    """0070 gives the eight seeded certificates their field (keeping one an editor set), adds the 41 new ones after
+    """0077 gives the eight seeded certificates their field (keeping one an editor set), adds the 41 new ones after
     an editor's own, skips one already there by id or by page, and changes nothing the second time."""
     added = _more_certificates()
     seed = read("career")

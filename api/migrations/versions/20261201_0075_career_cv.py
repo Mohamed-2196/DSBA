@@ -1,7 +1,7 @@
 """Rate my CV, in Career Navigator
 
-Revision ID: 0068
-Revises: 0067
+Revision ID: 0075
+Revises: 0073
 Create Date: 2026-11-12 12:00:00
 
 - `cv_reviews`: the CVs a student keeps (app/services/career_cv.py), each with its upload, its latest rating and its
@@ -19,8 +19,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0068"
-down_revision: str | None = "0067"
+revision: str = "0075"
+down_revision: str | None = "0073"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

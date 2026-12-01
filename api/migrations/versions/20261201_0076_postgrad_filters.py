@@ -1,7 +1,7 @@
 """Career Navigator's postgraduate options get a kind, a region and a closing day
 
-Revision ID: 0069
-Revises: 0068
+Revision ID: 0076
+Revises: 0075
 Create Date: 2026-11-12 18:00:00
 
 The Postgraduates tab filters its courses and scholarships by kind and by region and sorts them by the day they close
@@ -22,8 +22,8 @@ from typing import Any
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0069"
-down_revision: str | None = "0068"
+revision: str = "0076"
+down_revision: str | None = "0075"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

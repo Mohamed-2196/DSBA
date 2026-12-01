@@ -1,8 +1,8 @@
 # ruff: noqa: RUF001 - the page's words use typographic apostrophes and dashes, as the seed does
 """Career Navigator: 41 more certificates and courses, and a field for each
 
-Revision ID: 0070
-Revises: 0069
+Revision ID: 0077
+Revises: 0076
 Create Date: 2026-11-12 20:00:00
 
 Certificates get a field ('Machine learning & AI', 'Cloud & big data', 'Healthcare', ...) for the page's filter
@@ -24,8 +24,8 @@ from typing import Any
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0070"
-down_revision: str | None = "0069"
+revision: str = "0077"
+down_revision: str | None = "0076"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
