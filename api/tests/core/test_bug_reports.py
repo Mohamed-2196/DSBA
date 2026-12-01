@@ -445,3 +445,47 @@ def test_a_checked_screenshot_comes_back_with_its_media_url(
     storage.client.put_object(Bucket=storage.bucket, Key=r.json()["fields"]["key"], Body=PNG, ContentType="image/png")
     done = c.post(f"{API}/uploads/{r.json()['uploadId']}/complete").json()
     assert done["mediaUrl"] == f"/api/v1/media/{r.json()['uploadId']}"
+
+
+def test_the_sweep_deletes_guests_reports_closed_90_days_ago_and_stops_quoting_them(
+    client_for: ClientFor, make_user: MakeUser, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # the privacy notice sends signed-out people here with a way to reply ("reply to x@gmail.com"), so a guest's report
+    # mustn't outlive its handling: a guest can't delete it with an account (COM-454 I1)
+    @contextmanager
+    def same_session() -> Iterator[Session]:
+        yield db
+
+    monkeypatch.setattr(cli, "get_sessionmaker", lambda: same_session)
+    boss = client_for(make_user(name="Head Admin", roles=ADMIN))
+    member = client_for(make_user())
+    guest = client_for()
+    sent: dict[str, str] = {}
+    for fate in ("guest open", "guest closed long ago", "guest closed lately", "guest reopened"):
+        r = guest.post(REPORTS, json=report(whatHappened=f"Please delete my data ({fate}), reply to x@example.com"))
+        sent[fate] = r.json()["id"]
+    sent["member closed long ago"] = member.post(REPORTS, json=report()).json()["id"]
+    for fate in ("guest closed long ago", "guest closed lately", "guest reopened", "member closed long ago"):
+        assert boss.patch(f"{QUEUE}/{sent[fate]}", json={"status": "fixed"}).status_code == 200
+    assert boss.patch(f"{QUEUE}/{sent['guest reopened']}", json={"status": "open"}).status_code == 200
+    db.execute(update(BugReport).values(created_at=BugReport.created_at - timedelta(days=120)))
+    long_ago = BugReport.resolved_at - timedelta(days=91)
+    for fate in ("guest closed long ago", "member closed long ago"):
+        db.execute(update(BugReport).where(BugReport.id == uuid.UUID(sent[fate])).values(resolved_at=long_ago))
+    # the admin's notification quotes the newest report: make it quote the one about to go
+    db.execute(
+        update(Notification)
+        .where(Notification.kind == "bug_report")
+        .values(data={"bugReportId": sent["guest closed long ago"]}, body="Please delete my data, reply to x@...")
+    )
+    db.commit()
+
+    assert cli.sweep().guest_bug_reports == 1
+    db.expire_all()
+    assert db.get(BugReport, uuid.UUID(sent["guest closed long ago"])) is None
+    for fate in ("guest open", "guest closed lately", "guest reopened", "member closed long ago"):
+        assert db.get(BugReport, uuid.UUID(sent[fate])) is not None, fate
+    told = db.scalars(select(Notification).where(Notification.kind == "bug_report")).all()
+    assert told
+    assert all(n.body is None for n in told)
+    assert cli.sweep().guest_bug_reports == 0

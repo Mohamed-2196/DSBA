@@ -111,7 +111,9 @@ function BugForm({
         required
         error={errors.what}
         placeholder="I pressed Download on a past paper and nothing opened."
-        autoFocus
+        // the Modal focuses it on open; autoFocus would focus it before the Modal notes the opener, so closing
+        // wouldn't put focus back on the button that opened the form
+        data-autofocus
       />
       <TextArea
         label="What did you expect?"

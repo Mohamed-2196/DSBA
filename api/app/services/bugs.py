@@ -6,6 +6,8 @@
   attached to the report, so the sweep keeps it until KEEP_SCREENSHOTS after the report is closed; /media shows it
   to its uploader and to admins only.
 - A reporter's reports are in their data download (export()), and go with their account, screenshots included.
+- A guest's report has no account to go with, and the privacy notice sends signed-out people here with a way to reply:
+  the sweep deletes it KEEP_GUEST_REPORTS after it's closed, and admins' notifications stop quoting it.
 - Every active admin hears of new reports in the hub (never by email), one notification at a time: while it is
   unread, the next report counts it up ("3 new bug reports") instead of adding another. An admin isn't told of their
   own.
@@ -20,7 +22,7 @@ from datetime import datetime, timedelta
 from typing import Any, cast
 from urllib.parse import urlsplit
 
-from sqlalchemy import ColumnElement, CursorResult, Text, and_, func, select, true, update
+from sqlalchemy import ColumnElement, CursorResult, Text, and_, delete, func, select, true, update
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -53,6 +55,7 @@ PER_HOUR_ALL_GUESTS = 30
 WINDOW = timedelta(hours=1)
 KEEP_IP = timedelta(days=1)  # a guest's address counts for the limit only within WINDOW: the sweep clears it after
 KEEP_SCREENSHOTS = timedelta(days=90)  # after the report is closed (fixed or won't fix): then the sweep deletes them
+KEEP_GUEST_REPORTS = timedelta(days=90)  # a signed-out person's report, after it's closed: nobody can delete it else
 TOO_MANY = "You've sent a lot of reports. Try again in {}."
 GUESTS_FULL = "A lot of reports came in from people who aren't signed in. Sign in to send yours, or try again in {}."
 PAGE_RULE = "Give the address of a page of the hub, like /modules."
@@ -310,6 +313,27 @@ def sweep_screenshots(db: Session, storage: Storage, now: datetime | None = None
         storage.delete(up.storage_key)
         db.delete(up)
     return len(old)
+
+
+def sweep_guest_reports(db: Session, now: datetime | None = None) -> int:
+    """Deletes guests' reports closed more than KEEP_GUEST_REPORTS ago, after admins' notifications stop quoting
+    their words (the sweep). Guests attach no screenshots. -> how many."""
+    old = select(BugReport.id).where(
+        BugReport.user_id.is_(None),
+        BugReport.status != BugStatus.open,
+        BugReport.resolved_at < (now or utcnow()) - KEEP_GUEST_REPORTS,
+    )
+    ids = [str(i) for i in db.scalars(old)]
+    if not ids:
+        return 0
+    db.execute(
+        update(Notification)
+        .where(Notification.kind == "bug_report", Notification.data["bugReportId"].astext.in_(ids))
+        .values(body=None)
+        .execution_options(synchronize_session=False)
+    )
+    gone = delete(BugReport).where(BugReport.id.in_([uuid.UUID(i) for i in ids]))
+    return cast(CursorResult[Any], db.execute(gone.execution_options(synchronize_session=False))).rowcount
 
 
 # ── the person's own ────────────────────────────────────────────────────────────────────────

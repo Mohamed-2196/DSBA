@@ -285,7 +285,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Bug reports:</strong> the IP address goes after 1 day, the screenshot 90 days after the report is
-            closed, and the report itself when you delete your account.
+            closed, and the report itself when you delete your account. A report sent while signed out is deleted 90
+            days after I close it.
           </li>
           <li>
             <strong>Moderation and admin records:</strong> the IP address goes after 90 days.
@@ -297,8 +298,16 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>See your data:</strong> Your account › Download your data, any time. Or{' '}
-            {d.contactEmail ? 'email' : 'ask me through'} <Contact details={d} /> and I’ll reply within 15 working days,
-            free.
+            {d.contactEmail ? (
+              <>
+                email <Contact details={d} />
+              </>
+            ) : (
+              <>
+                use the <Contact details={d} /> form
+              </>
+            )}{' '}
+            and I’ll reply within 15 working days, free.
           </li>
           <li>
             <strong>Fix it:</strong> change your name and year in Your account, or ask me.
