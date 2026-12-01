@@ -1,5 +1,5 @@
 # ruff: noqa: RUF001 - the page's words use typographic apostrophes, as the seed does
-"""Career Navigator: the notes under the employers and the certificates come down to one short line each
+"""Career Navigator: the line under the title and the notes under the lists come down to one short line each
 
 Revision ID: 0078
 Revises: 0077
@@ -7,11 +7,13 @@ Create Date: 2026-12-01 12:00:00
 
 PR #6's tabs dropped the notes under the lists; the design check (COM-441, F5) brings them back as one muted line
 each, keeping what still matters: the logo disclaimer and "check each page" under the employers, and the fees line
-and Tamkeen's Tamakkan list under the certificates. A saved Career Navigator document (content_docs 'career') gets the
-short lines only where a note still has the seed's old words; a note an editor changed stays, and the migration logs
-that it did. The seed (app/seed/data/career.json) already has the short lines for a new install.
+and Tamkeen's Tamakkan list under the certificates. The line under the title (intro) described only the vacancies
+and wrapped, so it becomes one line about all five tabs (COM-448, G2). A saved Career Navigator document
+(content_docs 'career') gets the short lines only where a line still has the seed's old words; a line an editor
+changed stays, and the migration logs that it did. The seed (app/seed/data/career.json) already has the short lines
+for a new install.
 
-Going back puts the old words back where the note still has the short line.
+Going back puts the old words back where the line still has the short one.
 """
 
 from __future__ import annotations
@@ -33,6 +35,10 @@ log = logging.getLogger("alembic.runtime.migration")
 
 # key: (the seed's words before, dev and production held them on 1 Dec 2026; the short line)
 NOTES: dict[str, tuple[str, str]] = {
+    "intro": (
+        "Graduate programmes, internships and careers pages at employers in Bahrain.",
+        "Where to apply, which certificates help, and what to study next.",
+    ),
     "employersNote": (
         "Every button opens the employer’s own careers or programme page in a new tab. Programmes open and close during the year, and many are for Bahraini nationals only, so check each page for dates and entry rules. If you’re Bahraini, Tamkeen’s National Employment Program can pay part of a new graduate’s salary for up to five years; the employer applies for it. The track tags are our guide to the kind of work, not a list of vacancies. Logos belong to their owners and are shown only to identify each organisation; DSBA Hub is not affiliated with or endorsed by any of them.",
         "Logos belong to their owners. DSBA Hub isn’t linked to any of these employers. Dates and entry rules change, so check each page.",

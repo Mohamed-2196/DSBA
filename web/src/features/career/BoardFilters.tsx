@@ -2,7 +2,7 @@
 // removable, and Reset), then a folding group for each filter. Each option shows how many items it would leave. On a
 // narrow screen the groups sit behind a Filters button, so the results stay near the top; on a phone that button opens
 // them in a bottom sheet whose footer shows how many results they leave (COM-441 F3, as the Forum's filters do).
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { BREAKPOINTS, useMediaQuery } from '../../state';
 import { Button, Drawer, glyph, Icon, SearchField, cx } from '../../ui';
 
@@ -117,6 +117,8 @@ export function BoardFilters({
 }) {
   const phone = useMediaQuery(BREAKPOINTS.mobile);
   const [open, setOpen] = useState(false);
+  // The fold and the phone's sheet share `open`: crossing the breakpoint closes both, so neither opens by itself.
+  useEffect(() => setOpen(false), [phone]);
   const bodyId = useId();
   const active = groups.flatMap((g) =>
     g.picked.map((id) => ({ facet: g.facet, id, label: g.options.find((o) => o.id === id)?.label ?? id })),

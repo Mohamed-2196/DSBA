@@ -93,3 +93,21 @@ test('Rate my CV is switched off, for admins too: no tab, and ?part=cv opens Vac
     expect(cvs.status).toBe(404);
   }
 });
+
+test('on a phone the filters open in a sheet that shows how many employers they leave (COM-441)', async ({ guest }) => {
+  await guest.setViewportSize({ width: 390, height: 844 });
+  await guest.goto('/career');
+  await guest.getByRole('button', { name: /^Filters/ }).click();
+  const sheet = guest.getByRole('dialog', { name: 'Filters' });
+  await expect(sheet).toBeVisible();
+  const internships = sheet.locator('[data-hub="career-type"][data-option-id="internship"]');
+  await sheet.getByText('Internships', { exact: true }).click(); // the row is the label
+  await expect(internships).toBeChecked();
+  const done = sheet.locator('[data-hub="career-filters-done"]');
+  await expect(done).toHaveText(/^Show \d+ employers?$/);
+  const n = (await done.innerText()).match(/\d+/)?.[0];
+  await done.click();
+  await expect(sheet).toBeHidden();
+  await expect(guest.locator('[data-hub="career-count"]')).toContainText(`${n} employer`);
+  await expect(guest.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
+});
