@@ -17,6 +17,7 @@ import { noteFileHref, useNotebooks } from './api';
 import { lessonLabel, type NoteDoc, type Paper } from './draft';
 import { useLessonPlace } from './lessonPlace';
 import { TITLE_MAX } from './limits';
+import { SHOW_SAVING_AFTER, shownState, useLasted } from './saveState';
 import { ShareNote } from './shared/ShareNote';
 import type { SaveState } from './useNoteEditor';
 
@@ -60,6 +61,8 @@ function SavedWhere({
   readOnly: boolean;
   notebook: ReactNode;
 }) {
+  // a save shows once it has been on its way a moment; until then, and between saves, the changes wait (COM-434)
+  const shown = shownState(state, useLasted(state === 'saving', SHOW_SAVING_AFTER));
   let icon: ReactNode;
   let words: ReactNode;
   if (readOnly) {
@@ -68,16 +71,19 @@ function SavedWhere({
   } else if (opening) {
     icon = <Spinner size={14} />;
     words = <>Opening your handwriting, in {notebook}</>;
-  } else if (state === 'saved') {
+  } else if (shown === 'saved') {
     icon = <Icon glyph={glyph.check} />;
     words = <>Saved in {notebook}</>;
-  } else if (state === 'saving' || state === 'unsaved') {
+  } else if (shown === 'saving') {
     icon = <Spinner size={14} />;
     words = <>Saving to {notebook}</>;
-  } else if (state === 'offline') {
+  } else if (shown === 'unsaved') {
+    icon = <Icon glyph={glyph.pen} />;
+    words = <>Writing in {notebook}</>;
+  } else if (shown === 'offline') {
     icon = <Icon glyph={glyph.offline} />;
     words = <>Offline: kept on this device until it can be saved to {notebook}</>;
-  } else if (state === 'conflict') {
+  } else if (shown === 'conflict') {
     icon = <Icon glyph={glyph.warning} />;
     words = <>Changed in another tab or on another device. Choose a version below</>;
   } else {
@@ -85,7 +91,7 @@ function SavedWhere({
     words = <>Not saved to {notebook}. Kept on this device</>;
   }
   return (
-    <span className={cx('nb-saved', `is-${readOnly ? 'saved' : opening ? 'saving' : state}`)} data-hub="note-status">
+    <span className={cx('nb-saved', `is-${readOnly ? 'saved' : opening ? 'saving' : shown}`)} data-hub="note-status">
       {icon}
       <span className="nb-saved__words" role="status" aria-live="polite">
         {words}

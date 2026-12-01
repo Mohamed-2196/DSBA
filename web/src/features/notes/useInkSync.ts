@@ -1,6 +1,7 @@
 // A note's handwriting, sheet by sheet: what is on screen, the copy on this device, and saving each changed sheet
-// with the version it was drawn over. It behaves like the text (useNoteEditor): saved a moment after the pen
-// lifts, kept on this device while offline, and a choice when a sheet was written on elsewhere since.
+// with the version it was drawn over. It behaves like the text (useNoteEditor): kept on this device at once, saved once
+// the pen rests (and at least every few seconds while it doesn't: inkSendIn), kept here while offline, and a choice
+// when a sheet was written on elsewhere since. A hidden or closed page sends what waits at once.
 //
 // The note lists the sheets that have ink; each one is read on its own (GET /notes/{id}/ink/{sheet}) when the note
 // opens. Until all of them are in (`ready`), nothing can be drawn: a stroke on a sheet not read yet would replace it.
@@ -13,10 +14,9 @@ import type { InkInfo, InkSheet, Note, Stroke } from '../../api/types';
 import { fetchInk, fetchNote, notesTouched, saveInk } from './api';
 import { openInk, readInkDraft, sameJson, writeInkDraft, type InkDraft } from './draft';
 import { PAPER_BASE } from './surface/layout';
-import { canRetry } from './saveState';
+import { canRetry, inkSendIn } from './saveState';
 import { RETRY_EVERY, type SaveState } from './useNoteEditor';
 
-const SAVE_AFTER = 900;
 const NONE: readonly Stroke[] = [];
 /** Sheets read at once when the note opens. */
 const READ_AT_ONCE = 4;
@@ -71,6 +71,8 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
   const held = useRef(false);
   const idleWaiters = useRef<(() => void)[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // when the first line not sent yet was written (null: none waits)
+  const waitingSince = useRef<number | null>(null);
   // the note as the server last answered: which pages it has
   const known = useRef(note);
   useEffect(() => {
@@ -113,14 +115,19 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
     // a sheet the server has: a page of the PDF it is written over, or one of its pages of paper
     const has = (n: number) => (n < PAPER_BASE ? !!server?.pdf : n < PAPER_BASE + (server?.sheets ?? 0));
     const waiting = [...dirty.current].filter((n) => !conflict.current.has(n) && has(n));
+    const later = () => {
+      const now = Date.now();
+      timer.current = setTimeout(() => void flush(), inkSendIn(now, waitingSince.current ?? now));
+    };
     if (!waiting.length) {
       if (dirty.current.size > conflict.current.size) {
         // pages the note's save is about to add: their ink goes after it
-        timer.current = setTimeout(() => void flush(), SAVE_AFTER);
+        later();
       } else if (!conflict.current.size && stateRef.current !== 'error') setState('saved');
       return;
     }
     busy.current = true;
+    waitingSince.current = null; // lines written from now on wait for the next save
     setState('saving');
     try {
       for (const n of waiting) {
@@ -148,7 +155,7 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
       if (conflict.current.size) setState('conflict');
       else if (dirty.current.size) {
         setState('unsaved');
-        timer.current = setTimeout(() => void flush(), SAVE_AFTER);
+        later();
       } else setState('saved');
     } catch (e) {
       if (isApiError(e) && (e.code === 'network' || e.status >= 500)) setState('offline');
@@ -267,8 +274,10 @@ export function useInkSync(noteId: string, note: Note | undefined, { readOnly }:
       if (conflict.current.has(sheet)) return;
       if (stateRef.current !== 'offline' && stateRef.current !== 'error' && stateRef.current !== 'conflict')
         setState('unsaved');
+      const now = Date.now();
+      waitingSince.current ??= now;
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void flush(), SAVE_AFTER);
+      timer.current = setTimeout(() => void flush(), inkSendIn(now, waitingSince.current));
     },
     [flush, keepCopy, readOnly],
   );

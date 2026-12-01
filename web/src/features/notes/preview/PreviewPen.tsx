@@ -16,6 +16,7 @@ import { useAuth } from '../../../auth';
 import { useLocalStorage, useToast } from '../../../state';
 import { Button, Icon, Spinner, cx, glyph, type Glyph } from '../../../ui';
 import { useAnnotate, useNote, useNoteOver } from '../api';
+import { SHOW_SAVING_AFTER, useLasted } from '../saveState';
 import { usePdfAt } from '../pdf';
 import { unanchoredChanges } from '../surface/anchors';
 import { sheetsOf } from '../surface/layout';
@@ -30,6 +31,8 @@ import './PreviewPen.css';
 
 const NONE: readonly Stroke[] = [];
 const SIGN_IN = 'Sign in to write on this file';
+/** the lines wait to be sent (or a save has only just left): as the notebook's header (COM-434) */
+const WRITING = 'Writing in your notebook';
 const noHeight = () => undefined;
 
 const TOOLS: { id: Tool; label: string; icon: Glyph }[] = [
@@ -54,15 +57,17 @@ export interface PreviewPenProps {
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-/** What the bar says about the ink: saved where, or why not. */
-function saveLine(ink: InkSync, making: boolean, waiting: boolean, loading: boolean): string | null {
-  if (making) return 'Saving…';
+/** What the bar says about the ink: saved where, or why not. "Saving…" only once a request has been on its way
+ *  SHOW_SAVING_AFTER (`slow`). */
+function saveLine(ink: InkSync, making: boolean, waiting: boolean, loading: boolean, slow: boolean): string | null {
+  if (making) return slow ? 'Saving…' : WRITING;
   if (waiting) return 'Not saved yet.';
   if (loading) return 'Loading your writing…';
   switch (ink.state) {
     case 'saving':
+      return slow ? 'Saving…' : WRITING;
     case 'unsaved':
-      return 'Saving…';
+      return WRITING;
     case 'offline':
       return 'Offline: kept on this device';
     case 'conflict':
@@ -87,6 +92,8 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
   const ink = useInkSync(noteId ?? '', note.data, { readOnly: !signedIn });
   const synced = noteId !== null && ink.load === 'ready';
   const { strokesOf: savedStrokes, setSheet: saveSheet } = ink;
+  // a request on its way: the note being made, or a sheet being saved
+  const slow = useLasted(annotate.isPending || ink.state === 'saving', SHOW_SAVING_AFTER);
 
   // ── lines written before the note is there: kept here, then put into it once its ink is read ──
   const waiting = useRef(new Map<number, readonly Stroke[]>());
@@ -267,7 +274,7 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
   // lines waiting for their note: being made, or the making failed (then the student can try again)
   const unsaved = waiting.current.size > 0 && !noteId;
   const stuck = unsaved && annotate.isError && !annotate.isPending;
-  const line = signedIn ? saveLine(ink, unsaved && !stuck, stuck, loadingInk && !failed) : null;
+  const line = signedIn ? saveLine(ink, unsaved && !stuck, stuck, loadingInk && !failed, slow) : null;
   return (
     <div className="lib-pen" data-hub="preview-pen">
       <div className="lib-pdf__bar lib-pen__bar">
