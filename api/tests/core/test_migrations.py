@@ -758,7 +758,7 @@ def test_postgrad_options_get_their_kind_region_and_closing_day_and_an_editors_o
     assert out is not None
     CareerDoc.model_validate(out)
     options = out["furtherStudy"]["options"]
-    assert (options[0]["kind"], options[0]["region"], options[0]["closes"]) == ("scholarship", "England", "2026-12-08")
+    assert (options[0]["kind"], options[0]["region"], options[0]["closes"]) == ("scholarship", "England", "2027-01-06")
     assert options[1:6] == seed["furtherStudy"]["options"][1:6]
     assert options[6] == bare["furtherStudy"]["options"][6]
     assert filled(out) is None
@@ -766,7 +766,7 @@ def test_postgrad_options_get_their_kind_region_and_closing_day_and_an_editors_o
 
 
 def _more_certificates() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
-    """0077's added(): a document with the certificates' fields and the 41 new certificates."""
+    """0077's added(): a document with the certificates' fields and the 37 new certificates."""
     spec = importlib.util.spec_from_file_location(
         "more_certificates_0077",
         Path(__file__).parents[2] / "migrations" / "versions" / "20261201_0077_more_certificates.py",
@@ -780,7 +780,7 @@ def _more_certificates() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
 
 
 def test_more_certificates_come_in_once_and_an_editors_own_stay() -> None:
-    """0077 gives the eight seeded certificates their field (keeping one an editor set), adds the 41 new ones after
+    """0077 gives the eight seeded certificates their field (keeping one an editor set), adds the 37 new ones after
     an editor's own, skips one already there by id or by page, and changes nothing the second time."""
     added = _more_certificates()
     seed = read("career")

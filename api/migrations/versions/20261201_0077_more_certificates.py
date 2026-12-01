@@ -1,5 +1,5 @@
 # ruff: noqa: RUF001 - the page's words use typographic apostrophes and dashes, as the seed does
-"""Career Navigator: 41 more certificates and courses, and a field for each
+"""Career Navigator: 37 more certificates and courses, and a field for each
 
 Revision ID: 0077
 Revises: 0076
@@ -7,10 +7,13 @@ Create Date: 2026-11-12 20:00:00
 
 Certificates get a field ('Machine learning & AI', 'Cloud & big data', 'Healthcare', ...) for the page's filter
 (app/schemas/career.py, CareerCert.field). A saved Career Navigator document (content_docs 'career') gets the field
-on the eight certificates the seed had (one an editor already gave a field keeps it) and the 41 certificates and
+on the eight certificates the seed had (one an editor already gave a field keeps it) and the 37 certificates and
 courses added on 12 November 2026, after the others, each once (not when its id or its official page is there
 already). The version goes up, so an editor with the old one open is asked to load it again. The seed
 (app/seed/data/career.json) already has them for a new install. Sources: web/src/features/career/SOURCES.md.
+
+PR #6 had 41: four were left out on 1 December 2026 (COM-379's audit): AWS ML Specialty and Azure DP-100 are
+retired, DASCA SDS asks for five years' experience, and MIT Sports Analytics has no session open.
 
 Going back leaves the document as it is.
 """
@@ -169,20 +172,6 @@ NEW: list[dict[str, Any]] = [
         "roles": ["ml-engineer", "data-scientist"],
     },
     {
-        "id": "aws-ml",
-        "name": "AWS Certified Machine Learning – Specialty",
-        "short": "AWS ML Specialty",
-        "issuer": "Amazon Web Services",
-        "mono": "AWS",
-        "url": "https://aws.amazon.com/certification/certified-machine-learning-specialty/",
-        "field": "Cloud & big data",
-        "goodFor": "Building, training, tuning and deploying machine learning models on AWS, with SageMaker.",
-        "effort": 3,
-        "effortNote": "One exam, after weeks of study and hands-on practice.",
-        "covers": ["machine-learning", "information-systems"],
-        "roles": ["ml-engineer", "data-scientist"],
-    },
-    {
         "id": "gcp-pde",
         "name": "Google Cloud Professional Data Engineer",
         "short": "GCP Data Engineer",
@@ -195,20 +184,6 @@ NEW: list[dict[str, Any]] = [
         "effortNote": "One exam, after weeks of study and hands-on practice.",
         "covers": ["information-systems", "programming-data-science"],
         "roles": ["ml-engineer", "bi-developer"],
-    },
-    {
-        "id": "azure-dp100",
-        "name": "Microsoft Certified: Azure Data Scientist Associate (DP-100)",
-        "short": "Azure DP-100",
-        "issuer": "Microsoft",
-        "mono": "MS",
-        "url": "https://learn.microsoft.com/en-us/credentials/certifications/azure-data-scientist/",
-        "field": "Cloud & big data",
-        "goodFor": "Running machine learning work on Azure with an Azure Machine Learning workspace.",
-        "effort": 2,
-        "effortNote": "One exam, after weeks of study and hands-on practice.",
-        "covers": ["machine-learning", "information-systems"],
-        "roles": ["data-scientist", "ml-engineer"],
     },
     {
         "id": "databricks-spark",
@@ -321,20 +296,6 @@ NEW: list[dict[str, Any]] = [
         "effortNote": "Self-paced online, a few months part-time.",
         "covers": ["asset-pricing", "advanced-stats-distribution", "econometrics"],
         "roles": ["risk-analyst", "financial-analyst"],
-    },
-    {
-        "id": "dasca-sds",
-        "name": "DASCA Senior Data Scientist (SDS)",
-        "short": "DASCA SDS",
-        "issuer": "Data Science Council of America",
-        "mono": "DAS",
-        "url": "https://www.dasca.org/data-science-certifications/senior-data-scientist",
-        "field": "Professional credentials",
-        "goodFor": "A vendor-neutral credential for experienced data scientists: advanced analytics, managing models and data architecture.",
-        "effort": 3,
-        "effortNote": "An exam that asks for work experience first: one to plan for later.",
-        "covers": ["machine-learning", "advanced-stats-inferential"],
-        "roles": ["data-scientist"],
     },
     {
         "id": "informs-cap",
@@ -558,20 +519,6 @@ NEW: list[dict[str, Any]] = [
         "effort": 2,
         "effortNote": "Self-paced online, a few months part-time.",
         "covers": ["programming-data-science", "machine-learning"],
-        "roles": ["data-analyst", "data-scientist"],
-    },
-    {
-        "id": "mit-sports",
-        "name": "Sports Analytics",
-        "short": "MIT Sports Analytics",
-        "issuer": "MIT (MITx)",
-        "mono": "MIT",
-        "url": "https://learn.mit.edu/courses/course-v1:MITxT+2.980x",
-        "field": "Sports",
-        "goodFor": "Football, basketball and cricket data with statistics and machine learning, and explaining the results to coaches.",
-        "effort": 2,
-        "effortNote": "A few weeks, self-paced.",
-        "covers": ["machine-learning", "statistics"],
         "roles": ["data-analyst", "data-scientist"],
     },
     {

@@ -1013,26 +1013,6 @@
       ]
     },
     {
-      "id": "aws-ml",
-      "name": "AWS Certified Machine Learning – Specialty",
-      "short": "AWS ML Specialty",
-      "issuer": "Amazon Web Services",
-      "mono": "AWS",
-      "url": "https://aws.amazon.com/certification/certified-machine-learning-specialty/",
-      "field": "Cloud & big data",
-      "goodFor": "Building, training, tuning and deploying machine learning models on AWS, with SageMaker.",
-      "effort": 3,
-      "effortNote": "One exam, after weeks of study and hands-on practice.",
-      "covers": [
-        "machine-learning",
-        "information-systems"
-      ],
-      "roles": [
-        "ml-engineer",
-        "data-scientist"
-      ]
-    },
-    {
       "id": "gcp-pde",
       "name": "Google Cloud Professional Data Engineer",
       "short": "GCP Data Engineer",
@@ -1050,26 +1030,6 @@
       "roles": [
         "ml-engineer",
         "bi-developer"
-      ]
-    },
-    {
-      "id": "azure-dp100",
-      "name": "Microsoft Certified: Azure Data Scientist Associate (DP-100)",
-      "short": "Azure DP-100",
-      "issuer": "Microsoft",
-      "mono": "MS",
-      "url": "https://learn.microsoft.com/en-us/credentials/certifications/azure-data-scientist/",
-      "field": "Cloud & big data",
-      "goodFor": "Running machine learning work on Azure with an Azure Machine Learning workspace.",
-      "effort": 2,
-      "effortNote": "One exam, after weeks of study and hands-on practice.",
-      "covers": [
-        "machine-learning",
-        "information-systems"
-      ],
-      "roles": [
-        "data-scientist",
-        "ml-engineer"
       ]
     },
     {
@@ -1231,25 +1191,6 @@
       "roles": [
         "risk-analyst",
         "financial-analyst"
-      ]
-    },
-    {
-      "id": "dasca-sds",
-      "name": "DASCA Senior Data Scientist (SDS)",
-      "short": "DASCA SDS",
-      "issuer": "Data Science Council of America",
-      "mono": "DAS",
-      "url": "https://www.dasca.org/data-science-certifications/senior-data-scientist",
-      "field": "Professional credentials",
-      "goodFor": "A vendor-neutral credential for experienced data scientists: advanced analytics, managing models and data architecture.",
-      "effort": 3,
-      "effortNote": "An exam that asks for work experience first: one to plan for later.",
-      "covers": [
-        "machine-learning",
-        "advanced-stats-inferential"
-      ],
-      "roles": [
-        "data-scientist"
       ]
     },
     {
@@ -1561,26 +1502,6 @@
       "covers": [
         "programming-data-science",
         "machine-learning"
-      ],
-      "roles": [
-        "data-analyst",
-        "data-scientist"
-      ]
-    },
-    {
-      "id": "mit-sports",
-      "name": "Sports Analytics",
-      "short": "MIT Sports Analytics",
-      "issuer": "MIT (MITx)",
-      "mono": "MIT",
-      "url": "https://learn.mit.edu/courses/course-v1:MITxT+2.980x",
-      "field": "Sports",
-      "goodFor": "Football, basketball and cricket data with statistics and machine learning, and explaining the results to coaches.",
-      "effort": 2,
-      "effortNote": "A few weeks, self-paced.",
-      "covers": [
-        "machine-learning",
-        "statistics"
       ],
       "roles": [
         "data-analyst",
@@ -2335,7 +2256,7 @@
         "region": "UK",
         "note": "The full cost of a Cambridge master’s or PhD, for applicants from outside the UK.",
         "when": "8 Dec 2026 or 6 Jan 2027, by course",
-        "closes": "2026-12-08",
+        "closes": "2027-01-06",
         "url": "https://www.gatescambridge.org/apply/timeline/"
       },
       {

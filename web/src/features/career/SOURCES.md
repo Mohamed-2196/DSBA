@@ -143,7 +143,7 @@ job seeker was not confirmed, so the note says "job seekers".
 No prices, pass marks or exam dates appear on the page. "Already in DSBA" on each card comes from the module
 catalogue (`GET /api/v1/modules`), as before.
 
-## Certificates and courses added on 12 November 2026 (41)
+## Certificates and courses added on 12 November 2026 (41; 37 on the page)
 
 A list of 45 courses for data science students, given by a student, was checked on 12 November 2026. Three were on
 the page already (Google Data Analytics, Power BI PL-300, Tableau) and stay as they are. Every other link was opened
@@ -164,9 +164,9 @@ providers' figures, and the modules and roles each one names are our guide too.
 | Natural Language Processing Specialization | Machine learning & AI | https://www.coursera.org/specializations/natural-language-processing | Loaded |  |
 | Machine Learning in Production | Machine learning & AI | https://www.coursera.org/learn/introduction-to-machine-learning-in-production | Loaded | Asked for as the MLOps specialization: its link now opens this course, which replaces it. |
 | Associate AI Engineer for Data Scientists | Machine learning & AI | https://www.datacamp.com/tracks/associate-ai-engineer-for-data-scientists | Index only (the site refuses automated visits) |  |
-| AWS Certified Machine Learning – Specialty | Cloud & big data | https://aws.amazon.com/certification/certified-machine-learning-specialty/ | Loaded |  |
+| AWS Certified Machine Learning – Specialty | Cloud & big data | https://aws.amazon.com/certification/certified-machine-learning-specialty/ | Loaded | Left out on 1 December 2026: retired, the last exam day was 31 March 2026 (COM-379). |
 | Google Cloud Professional Data Engineer | Cloud & big data | https://cloud.google.com/learn/certification/data-engineer | Loaded |  |
-| Microsoft Certified: Azure Data Scientist Associate (DP-100) | Cloud & big data | https://learn.microsoft.com/en-us/credentials/certifications/azure-data-scientist/ | Loaded |  |
+| Microsoft Certified: Azure Data Scientist Associate (DP-100) | Cloud & big data | https://learn.microsoft.com/en-us/credentials/certifications/azure-data-scientist/ | Loaded | Left out on 1 December 2026: the certification is retired (COM-379). |
 | Databricks Certified Associate Developer for Apache Spark | Cloud & big data | https://www.databricks.com/learn/certification/apache-spark-developer-associate | Loaded | The list's link was gone (404); the current page has the same certification. |
 | Cloudera Data Platform Generalist Certification | Cloud & big data | https://www.cloudera.com/services-and-support/training/certification.html | Loaded |  |
 | Programming for Data Science with Python Nanodegree | Tools, BI & databases | https://www.udacity.com/course/programming-for-data-science-nanodegree--nd104 | Loaded |  |
@@ -175,7 +175,7 @@ providers' figures, and the modules and roles each one names are our guide too.
 | Mathematics for Machine Learning and Data Science Specialization | Maths & statistics | https://www.coursera.org/specializations/mathematics-for-machine-learning-and-data-science | Loaded |  |
 | A/B Testing | Maths & statistics | https://www.udacity.com/course/ab-testing--ud257 | Loaded |  |
 | Financial Engineering and Risk Management Specialization | Finance | https://www.coursera.org/specializations/financialengineering | Loaded | The list's link was gone (404); the specialization's page is this one. |
-| DASCA Senior Data Scientist (SDS) | Professional credentials | https://www.dasca.org/data-science-certifications/senior-data-scientist | Loaded | The list's link opened an error page; this is the credential's page. |
+| DASCA Senior Data Scientist (SDS) | Professional credentials | https://www.dasca.org/data-science-certifications/senior-data-scientist | Loaded | The list's link opened an error page; this is the credential's page. Left out on 1 December 2026: it asks for five years' experience, so it isn't for students (COM-379). |
 | INFORMS Certified Analytics Professional (CAP) | Professional credentials | https://www.informs.org/Certified-Analytics-Professional | Index only (the site refuses automated visits) |  |
 | SAS Certified Specialist: Base Programming Using SAS 9.4 | Professional credentials | https://www.sas.com/en_us/certification/credentials/foundation-tools/base-programming-specialist.html | Loaded | The list's link was gone (404); the credential's page is this one. |
 | IIBA Certification in Business Data Analytics (CBDA) | Professional credentials | https://www.iiba.org/business-analysis-certifications/iiba-certifications/ | Loaded | Asked for as “Certified Analytics Practitioner”, which IIBA doesn't offer; its data analytics certification is CBDA, on this page. |
@@ -192,7 +192,7 @@ providers' figures, and the modules and roles each one names are our guide too.
 | Data Engineering Zoomcamp | Engineering | https://github.com/DataTalksClub/data-engineering-zoomcamp | Loaded |  |
 | Snowflake Data Engineering Professional Certificate | Engineering | https://www.coursera.org/professional-certificates/snowflake-data-engineering | Loaded |  |
 | Sports Performance Analytics Specialization | Sports | https://www.coursera.org/specializations/sports-analytics | Loaded |  |
-| Sports Analytics | Sports | https://learn.mit.edu/courses/course-v1:MITxT+2.980x | Loaded |  |
+| Sports Analytics | Sports | https://learn.mit.edu/courses/course-v1:MITxT+2.980x | Loaded | Left out on 1 December 2026: no session open for enrolment, and graduate-level (COM-379). |
 | Foundations of Sports Analytics | Sports | https://www.coursera.org/learn/foundations-sports-analytics | Loaded |  |
 | Wearable Technologies and Sports Analytics | Sports | https://www.coursera.org/learn/wearable-technologies | Loaded | The list's link was gone (404); the course is at this page. |
 | Introduction to Machine Learning in Sports Analytics | Sports | https://www.coursera.org/learn/machine-learning-sports-analytics | Loaded |  |

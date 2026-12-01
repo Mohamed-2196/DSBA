@@ -29,7 +29,7 @@ depends_on: str | Sequence[str] | None = None
 
 # An option's official page → its kind, region and closing day (as the seed has them).
 BY_URL: dict[str, dict[str, Any]] = {
-    "https://www.gatescambridge.org/apply/timeline/": {"kind": "scholarship", "region": "UK", "closes": "2026-12-08"},
+    "https://www.gatescambridge.org/apply/timeline/": {"kind": "scholarship", "region": "UK", "closes": "2027-01-06"},
     "https://mbzuai.ac.ae/study/graduate-admission-process/": {
         "kind": "course",
         "region": "Gulf",
