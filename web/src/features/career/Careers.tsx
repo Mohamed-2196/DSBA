@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import type { CareerGuide, CareerRole } from '../../api/types';
 import { BREAKPOINTS, useMediaQuery } from '../../state';
 import { useModulesOptional } from '../../state/modules';
@@ -59,13 +60,14 @@ function CareerMate({
 
 // ── The shelf ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The careers as a radio group: arrow keys move, Enter or Space picks. */
+/** Radios select in place; on phones, links open each career on its own screen. */
 export function CareerShelf({
   roles,
   current,
   start = current,
   onPick,
   shelfRef,
+  phone = false,
 }: {
   roles: readonly CareerRole[];
   current: string | null;
@@ -73,7 +75,9 @@ export function CareerShelf({
   start?: string | null;
   onPick: (id: string) => void;
   shelfRef?: Ref<HTMLDivElement>;
+  phone?: boolean;
 }) {
+  const location = useLocation();
   const at = Math.max(
     0,
     roles.findIndex((r) => r.id === start),
@@ -97,12 +101,49 @@ export function CareerShelf({
     e.preventDefault();
     setFocus(to);
     items.current[to]?.focus();
+    onPick(roles[to].id);
   };
 
   return (
-    <div className="career-shelf" role="radiogroup" aria-label="Careers" ref={shelfRef} data-hub="career-shelf">
+    <div
+      className="career-shelf"
+      role={phone ? 'list' : 'radiogroup'}
+      aria-label="Careers"
+      ref={shelfRef}
+      data-hub="career-shelf"
+    >
       {roles.map((r, i) => {
         const on = r.id === current;
+        const body = (
+          <>
+            <span className="career-shelf__mate" aria-hidden="true">
+              <CareerMate roleId={r.id} size={96} />
+            </span>
+            <span className="career-shelf__label">{r.label}</span>
+          </>
+        );
+        if (phone) {
+          const search = new URLSearchParams(location.search);
+          search.set('role', r.id);
+          return (
+            <div key={r.id} role="listitem" className="career-shelf__linkwrap">
+              <Link
+                to={{ search: `?${search.toString()}` }}
+                state={{ careerShelf: true }}
+                className="career-shelf__item"
+                data-tone={r.id}
+                data-role-id={r.id}
+                onClick={(event) => {
+                  if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                    window.scrollTo({ top: 0 });
+                  }
+                }}
+              >
+                {body}
+              </Link>
+            </div>
+          );
+        }
         return (
           <button
             key={r.id}
@@ -120,10 +161,7 @@ export function CareerShelf({
             onKeyDown={(e) => onKeyDown(e, i)}
             onFocus={() => setFocus(i)}
           >
-            <span className="career-shelf__mate" aria-hidden="true">
-              <CareerMate roleId={r.id} size={96} />
-            </span>
-            <span className="career-shelf__label">{r.label}</span>
+            {body}
           </button>
         );
       })}
@@ -204,7 +242,9 @@ function Block({ block }: { block: NonNullable<AnswerBlock> }) {
               );
               return (
                 <li key={c.key} className="career-certrow" data-hub="career-cert-row" data-card={c.cardId ?? undefined}>
-                  <Icon glyph={glyph.exam} size={16} className="career-certrow__icon" />
+                  <span className="career-certrow__icon" aria-hidden="true">
+                    <Icon glyph={glyph.star} size={16} />
+                  </span>
                   {c.cardId ? (
                     <button type="button" className="career-certrow__go" onClick={() => jumpToCert(c.cardId as string)}>
                       {body}
@@ -248,16 +288,18 @@ function MateTurn({
   bubbles,
   shown,
   block,
+  pose = 'idle',
 }: {
   roleId: string;
   phone: boolean;
   bubbles: readonly string[];
   shown: number;
   block?: AnswerBlock;
+  pose?: 'idle' | 'happy';
 }) {
   return (
     <div className="career-turn">
-      <CareerMate roleId={roleId} size={phone ? 32 : 40} className="career-turn__mate" />
+      <CareerMate roleId={roleId} pose={pose} size={phone ? 32 : 40} className="career-turn__mate" />
       <div className="career-turn__bubbles">
         {bubbles.slice(0, shown).map((text, i) => (
           <div key={i} className={cx('career-bubble', block && block.at === i && 'has-rows')} data-hub="career-bubble">
@@ -289,6 +331,7 @@ export function CareerChat({
   onMeetAnother: () => void;
 }) {
   const data = useCareerData();
+  const compact = useMediaQuery('(max-width: 1099px)');
   const modules = useModulesOptional();
   const guide = role.guide ?? null;
   const script = useMemo(() => guide?.script ?? [], [guide]);
@@ -379,7 +422,7 @@ export function CareerChat({
   );
 
   const pose = talking ? 'talking' : done ? 'happy' : 'idle';
-  const hello = helloLines(role.id, mateCalled);
+  const hello = helloLines(mateCalled);
   const shownOf = (turn: number, total: number) => (reveal?.turn === turn ? reveal.count : total);
   const closing = done && !reveal;
 
@@ -417,12 +460,14 @@ export function CareerChat({
       data-role-id={role.id}
       data-pose={pose}
     >
-      {phone ? (
+      {compact ? (
         <>
-          <button type="button" className="career-chat__back" onClick={onBack} data-hub="career-back">
-            <Icon glyph={glyph.chevronLeft} size={18} />
-            All careers
-          </button>
+          {phone ? (
+            <button type="button" className="career-chat__back" onClick={onBack} data-hub="career-back">
+              <Icon glyph={glyph.chevronLeft} size={18} />
+              All careers
+            </button>
+          ) : null}
           <div className="career-chat__phonehead">
             <CareerMate roleId={role.id} pose={pose} size={112} />
             <div>
@@ -434,34 +479,36 @@ export function CareerChat({
         </>
       ) : (
         <aside className="career-chat__side" data-hub="career-chat-side">
-          <CareerMate roleId={role.id} pose={pose} size={200} className="career-chat__bigmate" />
-          {head}
           <p className="career-chat__about">{role.about}</p>
           {tools}
-          {checked}
-          {asked.length ? (
-            <nav className="career-chat__asked" aria-label="In this conversation">
-              <p className="career-chat__label">In this conversation</p>
-              <ul role="list">
-                {asked.map((i) => (
-                  <li key={i}>
-                    <a
-                      href={`#career-q-${role.id}-${i}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        document
-                          .getElementById(`career-q-${role.id}-${i}`)
-                          ?.scrollIntoView({ behavior: scrollMotion(), block: 'center' });
-                      }}
-                    >
-                      <Icon glyph={glyph.check} size={14} />
-                      {script[i]?.q}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
+          <div className="career-chat__sticky" data-hub="career-chat-sticky">
+            <CareerMate roleId={role.id} pose={pose} size={200} className="career-chat__bigmate" />
+            {head}
+            {checked}
+            {asked.length ? (
+              <nav className="career-chat__asked" aria-label="In this conversation">
+                <p className="career-chat__label">In this conversation</p>
+                <ul role="list">
+                  {asked.map((i) => (
+                    <li key={i}>
+                      <a
+                        href={`#career-q-${role.id}-${i}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          document
+                            .getElementById(`career-q-${role.id}-${i}`)
+                            ?.scrollIntoView({ behavior: scrollMotion(), block: 'center' });
+                        }}
+                      >
+                        <Icon glyph={glyph.check} size={14} />
+                        {script[i]?.q}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+          </div>
         </aside>
       )}
 
@@ -496,7 +543,7 @@ export function CareerChat({
                   </div>
                 );
               })}
-              {closing ? <MateTurn roleId={role.id} phone={phone} bubbles={[GOODBYE]} shown={1} /> : null}
+              {closing ? <MateTurn roleId={role.id} phone={phone} bubbles={[GOODBYE]} shown={1} pose="happy" /> : null}
             </div>
 
             {done ? (
@@ -566,7 +613,7 @@ export function Careers({
   const phone = useMediaQuery(BREAKPOINTS.mobile);
   const shelfRef = useRef<HTMLDivElement>(null);
   const focusShelf = () => {
-    const el = shelfRef.current?.querySelector<HTMLElement>('[tabindex="0"]');
+    const el = shelfRef.current?.querySelector<HTMLElement>(phone ? 'a' : '[tabindex="0"]');
     el?.focus({ preventScroll: true });
     shelfRef.current?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
   };
@@ -579,7 +626,12 @@ export function Careers({
   useEffect(() => {
     const left = wasPicked.current && !picked;
     wasPicked.current = picked;
-    if (left && phone) shelfRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    if (left && phone) {
+      const links = shelfRef.current?.querySelectorAll<HTMLAnchorElement>('a[data-role-id]');
+      Array.from(links ?? [])
+        .find((link) => link.dataset.roleId === shown.current)
+        ?.focus();
+    }
   }, [picked, phone]);
 
   if (phone && picked) {
@@ -591,13 +643,13 @@ export function Careers({
   }
   return (
     <div className="career-careers" data-hub="career-careers">
-      <p className="career-careers__lead">Pick a career to meet. Each one answers the questions students ask most.</p>
       <CareerShelf
         roles={data.roles}
         current={phone ? null : role.id}
         start={picked ? role.id : (shown.current ?? role.id)}
         onPick={onPick}
         shelfRef={shelfRef}
+        phone={phone}
       />
       {phone ? null : <CareerChat key={role.id} role={role} phone={false} onBack={back} onMeetAnother={focusShelf} />}
     </div>

@@ -46,10 +46,7 @@ test('every bubble of all nine careers is the Researcher’s, word for word', as
     await expect(chat(guest)).toHaveAttribute('data-role-id', roleId);
     await askAll(guest);
     const said = await guest.locator('[data-hub="career-thread"] .career-bubble__text').allInnerTexts();
-    const hello =
-      roleId === 'data-analyst'
-        ? "Hi, I'm Tally. I turn messy business data into answers people can act on."
-        : `Hi, I'm ${MATES[roleId]}.`;
+    const hello = `Hi, I'm ${MATES[roleId]}.`;
     const script = guide.script.flatMap((a) => a.bubbles.map((b) => b.text));
     expect(said, roleId).toEqual([hello, TAP, ...script, BYE]);
     const asked = await guest.locator('[data-hub="career-you"]').allInnerTexts();
@@ -112,7 +109,7 @@ test('pick a career, ask all seven in any order, then start over', async ({ gues
   await expect(chips(guest).first()).toBeFocused();
 });
 
-test('keyboard only: arrows move along the shelf, Enter picks, and focus moves to the next question', async ({
+test('keyboard only: arrows move along the shelf and pick, and focus moves to the next question', async ({
   guest,
 }) => {
   await guest.goto('/career');
@@ -122,11 +119,11 @@ test('keyboard only: arrows move along the shelf, Enter picks, and focus moves t
   await picked.focus();
   await guest.keyboard.press('ArrowRight');
   await expect(shelf.getByRole('radio', { name: 'Data scientist' })).toBeFocused();
-  await expect(picked).toHaveAttribute('aria-checked', 'true'); // arrows only move
+  await expect(shelf.getByRole('radio', { name: 'Data scientist' })).toHaveAttribute('aria-checked', 'true'); // arrows pick
+  await expect(chat(guest)).toHaveAttribute('data-role-id', 'data-scientist');
   await guest.keyboard.press('ArrowLeft');
   await guest.keyboard.press('ArrowLeft');
   await expect(shelf.getByRole('radio', { name: 'Consultant' })).toBeFocused(); // round the end
-  await guest.keyboard.press('Enter');
   await expect(shelf.getByRole('radio', { name: 'Consultant' })).toHaveAttribute('aria-checked', 'true');
   await expect(chat(guest)).toHaveAttribute('data-role-id', 'consultant');
 
@@ -156,9 +153,15 @@ test('on a 390 px phone the shelf opens each career on its own screen, and Back 
   await guest.setViewportSize({ width: 390, height: 844 });
   await guest.goto('/');
   await guest.goto('/career');
-  await expect(guest.getByText('Pick a career to meet.', { exact: false })).toBeVisible();
+  const shelf = guest.getByRole('list', { name: 'Careers' }); // a list of links on a phone, not a radiogroup
+  await expect(shelf).toBeVisible();
+  await expect(guest.getByRole('radiogroup', { name: 'Careers' })).toHaveCount(0);
   await expect(chat(guest)).toHaveCount(0);
-  await guest.getByRole('radio', { name: 'Consultant' }).click();
+  // all nine labels sit above the tab bar
+  const bar = await guest.locator('.shell-tabbar').boundingBox();
+  const lastLabel = await shelf.locator('.career-shelf__label').last().boundingBox();
+  expect(bar && lastLabel ? lastLabel.y + lastLabel.height : Infinity).toBeLessThanOrEqual(bar?.y ?? 0);
+  await shelf.getByRole('link', { name: 'Consultant' }).click();
   await expect(guest).toHaveURL(/role=consultant/);
   await expect(guest.getByRole('button', { name: 'All careers' })).toBeVisible();
   await expect(guest.getByRole('tablist')).toHaveCount(0); // its own screen
@@ -171,8 +174,8 @@ test('on a 390 px phone the shelf opens each career on its own screen, and Back 
   // "All careers" is the same as Back: the shelf, with the keyboard on the career just left
   await guest.getByRole('button', { name: 'All careers' }).click();
   await expect(guest).toHaveURL(/\/career$/);
-  await expect(guest.getByRole('radiogroup', { name: 'Careers' })).toBeVisible();
-  await expect(guest.getByRole('radio', { name: 'Consultant' })).toBeFocused();
+  await expect(shelf).toBeVisible();
+  await expect(shelf.getByRole('link', { name: 'Consultant' })).toBeFocused();
   await guest.goBack(); // leaves Career Navigator: no extra entry for the career
   await expect(guest).toHaveURL(/\/$/);
   await guest.goForward();
@@ -182,13 +185,13 @@ test('on a 390 px phone the shelf opens each career on its own screen, and Back 
 
   // the system Back from a career also returns to the shelf
   await guest.goBack();
-  await expect(guest.getByRole('radiogroup', { name: 'Careers' })).toBeVisible();
-  await expect(guest.getByRole('radio', { name: 'Consultant' })).toBeFocused();
+  await expect(shelf).toBeVisible();
+  await expect(shelf.getByRole('link', { name: 'Consultant' })).toBeFocused();
   // a link straight to a career: "All careers" swaps in the shelf without leaving the page
   await guest.goto('/career?role=risk-analyst');
   await guest.getByRole('button', { name: 'All careers' }).click();
   await expect(guest).toHaveURL(/\/career$/);
-  await expect(guest.getByRole('radio', { name: 'Risk analyst' })).toBeFocused();
+  await expect(shelf.getByRole('link', { name: 'Risk analyst' })).toBeFocused();
 });
 
 test('?part=skills opens Careers and keeps ?role=', async ({ guest }) => {
@@ -212,4 +215,49 @@ test('a certificate with a card jumps to it; one without links to the issuer', a
   await rows.filter({ hasText: 'PL-300' }).getByRole('button').click();
   await expect(guest.getByRole('tab', { name: 'Certificates' })).toHaveAttribute('aria-selected', 'true');
   await expect(guest.locator('#career-cert-pl300')).toBeInViewport();
+});
+
+test('layout: the sticky column fits a laptop screen, tablets get one column, phone skill badges sit under the name', async ({
+  guest,
+}) => {
+  await guest.emulateMedia({ reducedMotion: 'reduce' });
+  // a 1440×900 laptop minus the browser bar, and a small laptop: all seven "In this conversation" links in view
+  for (const size of [
+    { width: 1440, height: 790 },
+    { width: 1280, height: 720 },
+  ]) {
+    await guest.setViewportSize(size);
+    await guest.goto('/career?role=data-analyst');
+    await expect(chips(guest)).toHaveCount(7);
+    await askAll(guest);
+    await guest.locator('[data-hub="career-end"]').scrollIntoViewIfNeeded();
+    const sticky = await guest.locator('[data-hub="career-chat-sticky"]').boundingBox();
+    expect(sticky, `${size.width}×${size.height}`).not.toBeNull();
+    expect((sticky?.y ?? 0) + (sticky?.height ?? 0), `${size.width}×${size.height}`).toBeLessThanOrEqual(size.height);
+    const links = guest.getByRole('navigation', { name: 'In this conversation' }).getByRole('link');
+    await expect(links).toHaveCount(7);
+    await expect(links.last()).toBeInViewport();
+    await guest.evaluate(() => sessionStorage.clear());
+  }
+
+  // a tablet: the shelf, then the conversation at full width, with no word broken inside
+  await guest.setViewportSize({ width: 820, height: 1180 });
+  await guest.goto('/career?role=data-analyst');
+  await expect(guest.locator('[data-hub="career-chat-side"]')).toHaveCount(0);
+  await guest.getByRole('button', { name: 'Who hires in Bahrain?' }).click();
+  const thread = await guest.locator('[data-hub="career-thread"]').boundingBox();
+  expect(thread?.width ?? 0).toBeGreaterThan(600);
+  const names = guest.locator('[data-hub="career-employer-row"] .career-emprow__name');
+  await expect(names.first()).toBeVisible();
+  for (const name of await names.all()) {
+    expect(await name.evaluate((el) => getComputedStyle(el).overflowWrap)).not.toBe('anywhere');
+  }
+
+  // a phone: each skill's module badge goes under its name
+  await guest.setViewportSize({ width: 390, height: 844 });
+  await guest.goto('/career?role=data-analyst');
+  await guest.getByRole('button', { name: 'Which skills?' }).click();
+  const row = guest.locator('.career-skillrow').first();
+  await expect(row).toBeVisible();
+  expect(await row.evaluate((el) => getComputedStyle(el).flexDirection)).toBe('column');
 });
