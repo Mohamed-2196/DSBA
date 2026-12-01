@@ -122,7 +122,7 @@ export default function PrivacyPage() {
 
       <Section id="privacy-who" title="Who’s responsible">
         <p>
-          Me: <Detail value={d.fullName} gap="FULL NAME" />, the student who builds and runs DSBA Hub.
+          <Detail value={d.fullName} gap="FULL NAME" />, built and run by one student.
           <br />
           Email: <ContactEmail details={d} />.
         </p>

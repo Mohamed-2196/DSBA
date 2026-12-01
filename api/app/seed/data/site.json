@@ -24,29 +24,7 @@
       "url": "https://www.london.ac.uk/current-students/examinations-assessment/examination-entry-results"
     }
   },
-  "contributors": [
-    {
-      "id": "mohamed-alnooh",
-      "name": "Mohamed Alnooh",
-      "role": "Creator and maintainer",
-      "affiliation": null,
-      "url": "https://github.com/Mohamed-2196"
-    },
-    {
-      "id": "feras-alsadadi",
-      "name": "Feras Alsadadi",
-      "role": "Historical past exams",
-      "affiliation": null,
-      "url": null
-    },
-    {
-      "id": "mohamed-hujairi",
-      "name": "Mohamed Hujairi",
-      "role": null,
-      "affiliation": null,
-      "url": null
-    }
-  ],
+  "contributors": [],
   "noteCredits": [
     {
       "id": "mahdi",
@@ -95,7 +73,7 @@
   ],
   "gradesNote": "Worked out in this browser from the University’s rules, by students. It isn’t your official result: check with the University.",
   "disclaimer": "A student-run project. Not affiliated with or endorsed by the University of London. All linked materials belong to their respective owners.",
-  "copyrightHolder": "Mohamed Alnooh",
+  "copyrightHolder": "DSBA Hub",
   "launchYear": 2024,
   "homeBlocks": [
     "results_day",

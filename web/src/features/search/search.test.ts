@@ -77,6 +77,11 @@ describe('runSearch', () => {
     expect(first('sudoku')).not.toBe('page:/daily'); // a keyword alone doesn't jump the files
   });
 
+  it('finds About by "credits" but not "contributors": it lists no contributors (COM-372)', () => {
+    expect(ids(runSearch({ ...base, query: 'credits' }))).toContain('page:/about');
+    expect(ids(runSearch({ ...base, query: 'contributors' }))).not.toContain('page:/about');
+  });
+
   it('names pages as the nav does', () => {
     const titles = runSearch(base).groups.flatMap((g) => g.items.map((i) => i.title));
     expect(titles).toEqual(expect.arrayContaining(['Grades', 'Newsletter', 'Notebook', 'Daily puzzles']));

@@ -4,7 +4,7 @@
 export interface PrivacyDetails {
   /** the day this text went live, as the page prints it: '30 November 2026' */
   updated: string | null;
-  /** the person responsible for students' data */
+  /** who's responsible for students' data, as the page names it */
   fullName: string | null;
   /** where students write to ask for their data, a correction or a deletion */
   contactEmail: string | null;
@@ -14,7 +14,7 @@ export interface PrivacyDetails {
 
 export const PRIVACY_DETAILS: PrivacyDetails = {
   updated: null,
-  fullName: 'Mohamed Alnooh', // founder, 13 Nov 2026: as in the footer
+  fullName: 'DSBA Hub', // founder, 30 Nov 2026 (COM-372, card 03fe69ee): "put dsba hub not my name"
   contactEmail: 'privacy@dsbahub.com', // founder, 15 Nov 2026: no postal address; name and this email only
   bucketRegion: null,
 };
