@@ -709,8 +709,11 @@ def test_the_research_challenge_stays_where_an_editor_changed_it(caplog: pytest.
         assert retire(copy.deepcopy(plain)) == plain
     assert not [r for r in caplog.records if r.levelno == logging.WARNING]
 
-    # dev's real path: what 0062 wrote is what 0072 takes off, so the two migrations' constants agree
+    # dev's real path: what 0062 wrote is what 0072 takes off, so the two migrations' constants agree; 0076 and 0077
+    # then bring the postgraduate options' and certificates' new fields up to the seed
     after_both = retire(_career_refresh()(_seed_before_0062()))
+    after_both = _postgrad_filled()(after_both) or after_both
+    after_both = _more_certificates()(after_both) or after_both
     assert CareerDoc.model_validate(after_both) == CareerDoc.model_validate(read("career"))
 
 
