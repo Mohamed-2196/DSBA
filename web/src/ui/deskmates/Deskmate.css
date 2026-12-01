@@ -64,6 +64,11 @@
   font-size: var(--fs-16);
 }
 
+/* A talking career mate also holds its idle mouth (.mate-mouth-rest): hidden while still, swapped in while it speaks. */
+.ui-mate .mate-mouth-rest {
+  opacity: 0;
+}
+
 /* Motion: only when it's welcome, and only while the deskmate is on screen (data-live). */
 @media (prefers-reduced-motion: no-preference) {
   .ui-mate__art {
@@ -116,6 +121,31 @@
   }
   .ui-mate--searching .mate-motion {
     animation: ui-mate-flicker 900ms ease-in-out infinite alternate;
+  }
+  /* Talking: the open and the resting mouth take turns every 140 ms. */
+  .ui-mate--talking[data-live] .mate-mouth {
+    animation: ui-mate-chatter 280ms step-end infinite;
+  }
+  .ui-mate--talking[data-live] .mate-mouth-rest {
+    animation: ui-mate-chatter-rest 280ms step-end infinite;
+  }
+}
+@keyframes ui-mate-chatter {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ui-mate-chatter-rest {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
   }
 }
 @keyframes ui-mate-fade {

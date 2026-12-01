@@ -2,22 +2,40 @@
 
 /** Each deskmate and the poses it is drawn in. */
 export const MATE_POSES = {
+  'bi-developer': ['idle', 'happy', 'talking'],
   binder: ['idle', 'happy', 'sleepy'],
   blink: ['idle', 'happy', 'sleepy', 'countdown'],
+  'business-analyst': ['idle', 'happy', 'talking'],
+  consultant: ['idle', 'happy', 'talking'],
+  'data-analyst': ['idle', 'happy', 'talking'],
+  'data-scientist': ['idle', 'happy', 'talking'],
+  'financial-analyst': ['idle', 'happy', 'talking'],
   jot: ['idle', 'happy', 'sleepy'],
   loupe: ['idle', 'happy', 'sleepy', 'searching'],
   lumen: ['idle', 'happy', 'sleepy', 'wave'],
+  'ml-engineer': ['idle', 'happy', 'talking'],
   'pip-pod': ['idle', 'happy', 'sleepy'],
+  'product-analyst': ['idle', 'happy', 'talking'],
+  'risk-analyst': ['idle', 'happy', 'talking'],
   stacks: ['idle', 'happy', 'sleepy'],
 } as const;
 
 /** The drawings of each deskmate, loaded when one is first shown (the build keeps them all in one chunk). */
 export const MATE_LOADERS = {
+  'bi-developer': () => import('./bi-developer'),
   binder: () => import('./binder'),
   blink: () => import('./blink'),
+  'business-analyst': () => import('./business-analyst'),
+  consultant: () => import('./consultant'),
+  'data-analyst': () => import('./data-analyst'),
+  'data-scientist': () => import('./data-scientist'),
+  'financial-analyst': () => import('./financial-analyst'),
   jot: () => import('./jot'),
   loupe: () => import('./loupe'),
   lumen: () => import('./lumen'),
+  'ml-engineer': () => import('./ml-engineer'),
   'pip-pod': () => import('./pip-pod'),
+  'product-analyst': () => import('./product-analyst'),
+  'risk-analyst': () => import('./risk-analyst'),
   stacks: () => import('./stacks'),
 } as const;

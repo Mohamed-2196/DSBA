@@ -6653,6 +6653,31 @@ export interface components {
             url: string;
         };
         /**
+         * CareerGuide
+         * @description A career's character script and the facts behind it, checked on `checked_on` (YYYY-MM-DD).
+         */
+        CareerGuide: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Checkedon */
+            checkedOn: string;
+            /** Summary */
+            summary: string;
+            /** Employers */
+            employers: components["schemas"]["GuideEmployer"][];
+            notes: components["schemas"]["GuideNotes"];
+            /** Ai */
+            ai: components["schemas"]["GuideAiPoint"][];
+            /** Skills */
+            skills: components["schemas"]["GuideSkill"][];
+            /** Certs */
+            certs: components["schemas"]["GuideCert"][];
+            /** Script */
+            script: components["schemas"]["GuideAnswer"][];
+        };
+        /**
          * CareerLogo
          * @description A logo an editor uploaded (purpose career_logo), served by GET /career/logos/{uploadId}. Only an organisation's
          *     own logo file, used with its permission: `permission` says who agreed and when.
@@ -6705,6 +6730,7 @@ export interface components {
             close: {
                 [key: string]: components["schemas"]["CloseLesson"] | components["schemas"]["CloseFile"] | components["schemas"]["CloseCert"] | components["schemas"]["CloseForum"] | components["schemas"]["CloseOpps"];
             };
+            guide?: components["schemas"]["CareerGuide"] | null;
             /**
              * Hidden
              * @default false
@@ -8840,6 +8866,143 @@ export interface components {
              * @default 0
              */
             revision: number;
+        };
+        /** GuideAiPoint */
+        GuideAiPoint: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /** Source */
+            source: string;
+            /** Sources */
+            sources: components["schemas"]["GuideSource"][];
+            /** Checkedon */
+            checkedOn: string;
+        };
+        /** GuideAnswer */
+        GuideAnswer: {
+            /** Q */
+            q: string;
+            /** Bubbles */
+            bubbles: components["schemas"]["GuideBubble"][];
+        };
+        /** GuideBubble */
+        GuideBubble: {
+            /** Text */
+            text: string;
+            /** Src */
+            src: string[];
+        };
+        /** GuideCert */
+        GuideCert: {
+            /** Key */
+            key: string;
+            /** Existingid */
+            existingId: string | null;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string | null;
+            /** Issuer */
+            issuer: string;
+            /** Url */
+            url: string;
+            /** Status */
+            status: string;
+            /** Fee */
+            fee: string;
+            /** Tamkeen */
+            tamkeen: boolean;
+            /** Checkedon */
+            checkedOn: string;
+            /** Source */
+            source: string;
+            /** Tamkeensource */
+            tamkeenSource: string | null;
+        };
+        /** GuideEmployer */
+        GuideEmployer: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "bahrain" | "gcc" | "global";
+            /** Country */
+            country: string | null;
+            /** Careersurl */
+            careersUrl: string;
+            /** Note */
+            note: string | null;
+            /** Source */
+            source: string;
+            /** Checkedon */
+            checkedOn: string;
+            /** Evidence */
+            evidence: components["schemas"]["GuideEvidence"][];
+        };
+        /**
+         * GuideEvidence
+         * @description A posting or page that shows the employer hires for this career, with its date as the source gave it.
+         */
+        GuideEvidence: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Date */
+            date: string;
+            /** Kind */
+            kind: string;
+            /** How */
+            how: string;
+        };
+        /** GuideNotes */
+        GuideNotes: {
+            /** Bahrainnote */
+            bahrainNote?: string | null;
+            /** Gccnote */
+            gccNote?: string | null;
+            /** Globalnote */
+            globalNote?: string | null;
+            /** Certsnote */
+            certsNote?: string | null;
+        };
+        /** GuideSkill */
+        GuideSkill: {
+            /** Name */
+            name: string;
+            /** Skillid */
+            skillId: string | null;
+            /** Modules */
+            modules: string[];
+            /** Kind */
+            kind: string;
+            /** Evidence */
+            evidence?: string | null;
+            /** Gap */
+            gap?: string | null;
+            /** Proposedskillid */
+            proposedSkillId?: string | null;
+        };
+        /** GuideSource */
+        GuideSource: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Date */
+            date: string;
+            /** Checkedon */
+            checkedOn: string;
         };
         /** GuideStep */
         GuideStep: {
@@ -14017,6 +14180,7 @@ export type CareerDoc = components['schemas']['CareerDoc'];
 export type CareerEditable = components['schemas']['CareerEditable'];
 export type CareerEmployer = components['schemas']['CareerEmployer'];
 export type CareerFeatured = components['schemas']['CareerFeatured'];
+export type CareerGuide = components['schemas']['CareerGuide'];
 export type CareerLogo = components['schemas']['CareerLogo'];
 export type CareerOffer = components['schemas']['CareerOffer'];
 export type CareerRole = components['schemas']['CareerRole'];
@@ -14150,6 +14314,15 @@ export type GuessAddReport = components['schemas']['GuessAddReport'];
 export type GuessList = components['schemas']['GuessList'];
 export type GuessMove = components['schemas']['GuessMove'];
 export type GuestPlayIn = components['schemas']['GuestPlayIn'];
+export type GuideAiPoint = components['schemas']['GuideAiPoint'];
+export type GuideAnswer = components['schemas']['GuideAnswer'];
+export type GuideBubble = components['schemas']['GuideBubble'];
+export type GuideCert = components['schemas']['GuideCert'];
+export type GuideEmployer = components['schemas']['GuideEmployer'];
+export type GuideEvidence = components['schemas']['GuideEvidence'];
+export type GuideNotes = components['schemas']['GuideNotes'];
+export type GuideSkill = components['schemas']['GuideSkill'];
+export type GuideSource = components['schemas']['GuideSource'];
 export type GuideStep = components['schemas']['GuideStep'];
 export type GuidesDoc = components['schemas']['GuidesDoc'];
 export type GuidesEditable = components['schemas']['GuidesEditable'];

@@ -583,11 +583,18 @@ def _postgrad_filled() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
 
 
 CFA_OFF = "20261130_0072_career_cfa_off.py"
+GUIDES = "20261201_0079_career_guides.py"
+
+
+def _seed_before_0079() -> dict[str, Any]:
+    """The seed as it was before the guides and the 1 December re-check (0079 run backwards on it)."""
+    doc: dict[str, Any] = _migration(GUIDES).rechecked(read("career"), back=True)
+    return doc
 
 
 def _seed_before_0072() -> dict[str, Any]:
     """The seed as it was before the Research Challenge came off: the featured card and the analyst's step to it."""
-    doc: dict[str, Any] = read("career")
+    doc: dict[str, Any] = _seed_before_0079()
     m = _migration(CFA_OFF)
     doc["featured"] = copy.deepcopy(m.FEATURED)
     analyst = next(r for r in doc["roles"] if r["id"] == "financial-analyst")
@@ -630,7 +637,7 @@ def test_the_november_recheck_keeps_an_edited_document_valid_and_an_editors_own_
     featured card shows its logo, an edited note or further-study text stays, and further study switched off stays
     off. Each result is a valid document, and running it twice changes nothing."""
     refresh = _career_refresh()
-    seed = read("career")
+    seed = _seed_before_0079()
 
     no_quant = _seed_before_0062()
     no_quant["tracks"] = [t for t in no_quant["tracks"] if t["id"] != "quant"]
@@ -710,7 +717,7 @@ def test_the_research_challenge_stays_where_an_editor_changed_it(caplog: pytest.
 
     caplog.clear()
     plain = retire(_seed_before_0072())
-    assert CareerDoc.model_validate(plain) == CareerDoc.model_validate(read("career"))
+    assert CareerDoc.model_validate(plain) == CareerDoc.model_validate(_seed_before_0079())
     with caplog.at_level(logging.INFO):
         assert retire(copy.deepcopy(plain)) == plain
     assert not [r for r in caplog.records if r.levelno == logging.WARNING]
@@ -720,7 +727,7 @@ def test_the_research_challenge_stays_where_an_editor_changed_it(caplog: pytest.
     after_both = retire(_career_refresh()(_seed_before_0062()))
     after_both = _postgrad_filled()(after_both) or after_both
     after_both = _notes_shortened(_more_certificates()(after_both) or after_both)
-    assert CareerDoc.model_validate(after_both) == CareerDoc.model_validate(read("career"))
+    assert CareerDoc.model_validate(after_both) == CareerDoc.model_validate(_seed_before_0079())
 
 
 def test_push_is_stored_on_for_everyone_unless_an_admin_already_set_it(scratch: tuple[Config, Engine]) -> None:
@@ -751,7 +758,7 @@ def test_postgrad_options_get_their_kind_region_and_closing_day_and_an_editors_o
     """0076 fills the six seeded options by their official page, keeps what an editor set, leaves an option an editor
     added alone, and changes nothing the second time."""
     filled = _postgrad_filled()
-    seed = read("career")
+    seed = _seed_before_0079()
     bare = copy.deepcopy(seed)
     for o in bare["furtherStudy"]["options"]:
         for key in ("kind", "region", "closes"):
@@ -789,7 +796,7 @@ def test_more_certificates_come_in_once_and_an_editors_own_stay() -> None:
     """0077 gives the eight seeded certificates their field (keeping one an editor set), adds the 37 new ones after
     an editor's own, skips one already there by id or by page, and changes nothing the second time."""
     added = _more_certificates()
-    seed = read("career")
+    seed = _seed_before_0079()
     before = copy.deepcopy(seed)
     new_ids = [c["id"] for c in seed["certs"][8:]]
     before["certs"] = [{k: v for k, v in c.items() if k != "field"} for c in seed["certs"][:8]]
@@ -813,7 +820,7 @@ def test_more_certificates_name_only_the_roles_the_document_has() -> None:
     """0077 on a document an editor took a role out of: the new certificates leave that role out, and the document
     stays valid (code review COM-440, I1)."""
     added = _more_certificates()
-    seed = read("career")
+    seed = _seed_before_0079()
     before = copy.deepcopy(seed)
     before["certs"] = seed["certs"][:8]
     gone = "product-analyst"
@@ -834,7 +841,7 @@ def test_the_career_notes_come_down_to_one_line_where_they_have_the_seeds_words(
     """0078 gives each note under a list its short line where it still has the seed's old words, leaves a note an
     editor changed (and logs it), changes nothing the second time, and going back puts the old words back."""
     m = _migration("20261201_0078_career_notes.py")
-    seed = read("career")
+    seed = _seed_before_0079()
     old = {**seed, **{k: before for k, (before, _) in m.NOTES.items()}}
     out = m.shortened(old)
     assert CareerDoc.model_validate(out) == CareerDoc.model_validate(seed)
@@ -847,3 +854,73 @@ def test_the_career_notes_come_down_to_one_line_where_they_have_the_seeds_words(
     assert out["certNote"] == "An editor's own note."
     assert out["employersNote"] == seed["employersNote"]
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1
+
+
+def test_a_saved_career_document_gets_its_guides_and_the_december_recheck(scratch: tuple[Config, Engine]) -> None:
+    """0079 on a document saved before it: each of the nine roles gets its guide from careers.json, as it is; the six
+    employers, five certificates and the page's two lines change where they still have the seed's words; an editor's
+    own words and a role the editor added stay. The version goes up, and the result is the seed plus the editor's
+    changes. Going back takes it all off again."""
+    cfg, engine = scratch
+    command.upgrade(cfg, _before(cfg, "0079"))
+    old = CareerDoc.model_validate(_seed_before_0079()).model_dump(mode="json", by_alias=True)  # as dev stores it
+    assert all(r["guide"] is None for r in old["roles"])
+    sgb = next(e for e in old["employers"] if e["id"] == "sgb")
+    sgb["why"] = "An editor's own words."
+    old["roles"].append({**old["roles"][0], "id": "own-role", "label": "Own role"})
+    with engine.begin() as c:
+        c.execute(
+            text("INSERT INTO content_docs (key, data, version) VALUES ('career', CAST(:data AS jsonb), 5)"),
+            {"data": json.dumps(old)},
+        )
+    command.upgrade(cfg, "0079")
+    with engine.connect() as c:
+        data, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
+    assert version == 6
+    doc = CareerDoc.model_validate(data)
+    guides = _migration(GUIDES).guides()
+    roles = {r["id"]: r for r in data["roles"]}
+    for rid, guide in guides.items():
+        assert roles[rid]["guide"] == guide, rid
+    assert roles["own-role"]["guide"] is None
+    expected = read("career")
+    next(e for e in expected["employers"] if e["id"] == "sgb")["why"] = "An editor's own words."
+    expected["roles"].append({**old["roles"][-1]})
+    assert doc == CareerDoc.model_validate(expected)
+
+    command.downgrade(cfg, _before(cfg, "0079"))
+    with engine.connect() as c:
+        back = c.scalar(text("SELECT data FROM content_docs WHERE key = 'career'"))
+    assert CareerDoc.model_validate(back) == CareerDoc.model_validate(old)
+
+
+def test_the_december_recheck_keeps_an_editors_changes_and_runs_once(caplog: pytest.LogCaptureFixture) -> None:
+    """0079 leaves an employer, a certificate, the intro and a guide an editor changed (logging each field it
+    leaves), and changes nothing the second time."""
+    m = _migration(GUIDES)
+    old = _seed_before_0079()
+    old["intro"] = "An editor's own intro."
+    next(c for c in old["certs"] if c["id"] == "tableau")["name"] = "Tableau (editor)"
+    analyst = next(r for r in old["roles"] if r["id"] == "data-analyst")
+    analyst["guide"] = {**m.guides()["data-analyst"], "summary": "An editor's own summary."}
+    with caplog.at_level(logging.INFO):
+        out = m.rechecked(copy.deepcopy(old))
+    CareerDoc.model_validate(out)
+    assert out["intro"] == "An editor's own intro."
+    tableau = next(c for c in out["certs"] if c["id"] == "tableau")
+    assert (tableau["name"], tableau["short"]) == ("Tableau (editor)", "Tableau Desktop Foundations")
+    assert next(r for r in out["roles"] if r["id"] == "data-analyst")["guide"]["summary"] == "An editor's own summary."
+    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 2
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        assert m.rechecked(copy.deepcopy(out)) == out
+    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 2  # still the editor's, still said
+
+    plain = m.rechecked(_seed_before_0079())
+    assert CareerDoc.model_validate(plain) == CareerDoc.model_validate(read("career"))
+    assert m.rechecked(copy.deepcopy(plain)) == plain
+    # dev's real path, from before the November re-check through every career migration to the seed
+    path = _migration(CFA_OFF).retire(_career_refresh()(_seed_before_0062()))
+    path = _postgrad_filled()(path) or path
+    path = m.rechecked(_notes_shortened(_more_certificates()(path) or path))
+    assert CareerDoc.model_validate(path) == CareerDoc.model_validate(read("career"))

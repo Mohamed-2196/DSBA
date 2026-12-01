@@ -25,7 +25,42 @@ const IDLE: Record<MateName, string> = {
   'pip-pod': 'Pip and Pod, the forum’s speech bubbles',
   blink: 'Blink, the calendar page',
   loupe: 'Loupe, the magnifying glass',
+  // the career mates (Career Navigator's Careers tab), by role id
+  'data-analyst': 'Tally, the clipboard',
+  'data-scientist': 'Fizz, the lab flask',
+  'business-analyst': 'Brief, the briefcase',
+  'bi-developer': 'Dash, the desk monitor',
+  'risk-analyst': 'Brolly, the umbrella',
+  'financial-analyst': 'Digit, the calculator',
+  'ml-engineer': 'Chip, the microchip',
+  'product-analyst': 'Ace, the dartboard',
+  consultant: 'Flip, the flip chart',
 };
+
+/** The career mates (docs/design/deskmates/cast-3): one per career, named by the career's role id. */
+export const CAREER_MATES = [
+  'data-analyst',
+  'data-scientist',
+  'business-analyst',
+  'bi-developer',
+  'risk-analyst',
+  'financial-analyst',
+  'ml-engineer',
+  'product-analyst',
+  'consultant',
+] as const satisfies readonly MateName[];
+export type CareerMateName = (typeof CAREER_MATES)[number];
+
+/** The career mate for a role id, if the role has one. */
+export function careerMate(roleId: string): CareerMateName | null {
+  return (CAREER_MATES as readonly string[]).includes(roleId) ? (roleId as CareerMateName) : null;
+}
+
+/** A deskmate's name and what it is ('Tally', 'the clipboard'). */
+export function mateName(mate: MateName): { name: string; what: string } {
+  const [name = mate, what = ''] = IDLE[mate].split(', ');
+  return { name, what };
+}
 
 /** The alt text for a deskmate in a pose (docs/design/deskmates/cast-*\/CAST.md). */
 export function mateLabel(mate: MateName, pose: MatePose): string {
@@ -41,6 +76,8 @@ export function mateLabel(mate: MateName, pose: MatePose): string {
       return 'Blink holding up a card';
     case 'searching':
       return 'Searching';
+    case 'talking':
+      return `${name}, talking`;
     default:
       return IDLE[mate];
   }

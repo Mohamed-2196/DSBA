@@ -15,7 +15,14 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import (
+    Field,
+    SerializationInfo,
+    SerializerFunctionWrapHandler,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 from pydantic_core import PydanticCustomError
 
 from app.schemas.common import ApiModel, UserPublic
@@ -155,6 +162,123 @@ class CloseOpps(ApiModel):
 CloseStep = Annotated[CloseLesson | CloseFile | CloseCert | CloseForum | CloseOpps, Field(discriminator="kind")]
 
 
+# ── A career's guide: the character on the Careers tab and the facts its answers come from ─────────────────────────
+# Each role's entry in the Researcher's careers.json (Company-HQ research/2026-11-30-career-characters), loaded as it
+# is: the same keys, and a key the entry leaves out stays out (GuideModel). Every bubble cites the ids (`src`) of the
+# employers, AI points, certificates, skills or notes it rests on.
+
+GuideText = Annotated[str, StringConstraints(max_length=600)]
+GuideKey = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+
+
+class GuideModel(ApiModel):
+    """Written back with only the keys it was given (an explicit null stays), so a guide reads back as it was loaded."""
+
+    # No return annotation: pydantic would use it as the schema, and the web app's types would lose every field.
+    @model_serializer(mode="wrap")
+    def _only_given(self, handler: SerializerFunctionWrapHandler, info: SerializationInfo):  # type: ignore[no-untyped-def]
+        data: dict[str, object] = handler(self)
+        fields = type(self).model_fields
+        left_out = {(f.alias or n) if info.by_alias else n for n, f in fields.items() if n not in self.model_fields_set}
+        return {k: v for k, v in data.items() if k not in left_out}
+
+
+class GuideEvidence(GuideModel):
+    """A posting or page that shows the employer hires for this career, with its date as the source gave it."""
+
+    title: GuideText
+    url: HttpsUrl
+    date: GuideText  # 'closing 2026-03-31', 'closes 2027-02-05', 'posted 2026-11-02', 'posted 30+ days before …'
+    kind: GuideText
+    how: GuideText
+
+
+class GuideEmployer(GuideModel):
+    key: GuideKey  # bh-*, gcc-* or gl-*
+    name: GuideText
+    region: Literal["bahrain", "gcc", "global"]
+    country: GuideText | None
+    careers_url: HttpsUrl
+    note: GuideText | None
+    source: HttpsUrl
+    checked_on: GuideText
+    evidence: list[GuideEvidence] = Field(max_length=10)
+
+
+class GuideNotes(GuideModel):
+    bahrain_note: GuideText | None = None
+    gcc_note: GuideText | None = None
+    global_note: GuideText | None = None
+    certs_note: GuideText | None = None
+
+
+class GuideSource(GuideModel):
+    id: GuideKey
+    name: GuideText
+    url: HttpsUrl
+    date: GuideText
+    checked_on: GuideText
+
+
+class GuideAiPoint(GuideModel):
+    key: GuideKey
+    label: GuideText  # 'fact' or 'assumption'
+    text: GuideText
+    source: HttpsUrl
+    sources: list[GuideSource] = Field(max_length=10)
+    checked_on: GuideText
+
+
+class GuideSkill(GuideModel):
+    name: GuideText
+    skill_id: GuideKey | None  # the page's own skill (skills.<id>), or None for one the page doesn't list yet
+    modules: list[GuideText] = Field(max_length=10)  # 'programming-data-science (depth 3)'
+    kind: GuideText  # 'core' or 'ai-era'
+    evidence: GuideText | None = None
+    gap: GuideText | None = None
+    proposed_skill_id: GuideKey | None = None
+
+
+class GuideCert(GuideModel):
+    key: GuideKey
+    existing_id: GuideKey | None  # the page's own certificate (certs[].id), or None when it has no card
+    name: GuideText
+    code: GuideText | None
+    issuer: GuideText
+    url: HttpsUrl
+    status: GuideText
+    fee: GuideText
+    tamkeen: bool
+    checked_on: GuideText
+    source: HttpsUrl
+    tamkeen_source: HttpsUrl | None
+
+
+class GuideBubble(GuideModel):
+    text: GuideText
+    src: list[GuideKey] = Field(max_length=20)
+
+
+class GuideAnswer(GuideModel):
+    q: GuideText  # the question chip
+    bubbles: list[GuideBubble] = Field(min_length=1, max_length=10)
+
+
+class CareerGuide(GuideModel):
+    """A career's character script and the facts behind it, checked on `checked_on` (YYYY-MM-DD)."""
+
+    id: GuideKey
+    label: GuideText
+    checked_on: GuideText
+    summary: GuideText
+    employers: list[GuideEmployer] = Field(max_length=40)
+    notes: GuideNotes
+    ai: list[GuideAiPoint] = Field(max_length=10)
+    skills: list[GuideSkill] = Field(max_length=20)
+    certs: list[GuideCert] = Field(max_length=10)
+    script: list[GuideAnswer] = Field(max_length=10)
+
+
 class CareerRole(ApiModel):
     id: CareerId
     label: Short
@@ -164,6 +288,7 @@ class CareerRole(ApiModel):
     skills: list[CareerId] = Field(default=[], max_length=30)  # skill ids, most important first
     ask: Text  # the question "Ask seniors about this role" starts a thread with
     close: dict[CareerId, CloseStep] = Field(default={})  # this role's own step for a skill (by skill id)
+    guide: CareerGuide | None = None  # the Careers tab's character for this career; None: the tab shows `about` only
     hidden: bool = False
 
 

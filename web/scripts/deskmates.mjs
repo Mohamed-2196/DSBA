@@ -1,4 +1,4 @@
-// Writes src/ui/deskmates/art/ from the deskmates' final drawings (docs/design/deskmates/cast-{1,2}/*.svg): one
+// Writes src/ui/deskmates/art/ from the deskmates' final drawings (docs/design/deskmates/cast-{1,2,3}/*.svg): one
 // module per deskmate holding its poses as JSX, so a page loads only the deskmates it shows, and index.ts with
 // their names, poses and loaders:
 //
@@ -7,7 +7,9 @@
 // The drawings keep their groups' mate-<id> classes (Deskmate.css themes and animates them). Ids are dropped, so
 // several deskmates can share a page: an element with an id and no class gets the class mate-<id> instead. Two
 // wrappers are added: everything but the ground shadow sits in .mate-figure (it hops and sways), and Lumen's waving
-// arm, in the body and in the rim, is marked .mate-arm. Run it again whenever the drawings change.
+// arm, in the body and in the rim, is marked .mate-arm. A talking pose (the career mates of cast-3) also gets its idle
+// pose's mouth as .mate-mouth-rest, so Deskmate.css can swap the two mouths while it speaks. Run it again whenever the
+// drawings change.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,9 +63,9 @@ function toJsx(svg, file) {
 }
 
 const mates = new Map();
-for (const cast of ['cast-1', 'cast-2']) {
+for (const cast of ['cast-1', 'cast-2', 'cast-3']) {
   for (const file of readdirSync(join(source, cast)).sort()) {
-    const m = /^([a-z-]+?)-(idle|happy|sleepy|wave|countdown|searching)\.svg$/.exec(file);
+    const m = /^([a-z-]+?)-(idle|happy|sleepy|wave|countdown|searching|talking)\.svg$/.exec(file);
     if (!m) continue;
     const [, mate, pose] = m;
     if (!mates.has(mate)) mates.set(mate, new Map());
@@ -71,7 +73,19 @@ for (const cast of ['cast-1', 'cast-2']) {
   }
 }
 
-const ORDER = ['idle', 'happy', 'sleepy', 'wave', 'countdown', 'searching'];
+// A talking pose carries the idle mouth too, hidden until it speaks.
+const MOUTH = /<g className="mate-mouth">[\s\S]*?<\/g>/;
+for (const [mate, poses] of mates) {
+  const talking = poses.get('talking');
+  if (!talking) continue;
+  const rest = MOUTH.exec(poses.get('idle') ?? '');
+  const own = MOUTH.exec(talking);
+  if (!rest || !own) throw new Error(`${mate}: a talking pose needs a mouth, and an idle pose with one`);
+  const restMouth = rest[0].replace('className="mate-mouth"', 'className="mate-mouth-rest"');
+  poses.set('talking', talking.replace(own[0], own[0] + restMouth));
+}
+
+const ORDER = ['idle', 'happy', 'sleepy', 'wave', 'countdown', 'searching', 'talking'];
 const poseList = (poses) => ORDER.filter((p) => poses.has(p));
 for (const [mate, poses] of mates) {
   const body = poseList(poses)
