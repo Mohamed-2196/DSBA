@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CareerDoc, CareerGuide } from '../../../api/types';
+import careerSeed from '../../../../../api/app/seed/data/career.json';
+import moduleSeed from '../../../../../api/app/seed/data/modules.json';
 import {
   answerBlock,
   answerKind,
@@ -33,10 +35,12 @@ describe('postingDate', () => {
     expect(postingDate('posted 2025-10-03; expired 2025-11-02', TODAY)).toBe('Closed 2 Nov 2025');
     expect(postingDate('release 2026-06-11; applications closed 2026-07-31', TODAY)).toBe('Closed 31 Jul 2026');
   });
-  it('says closed without a day when the source gave none', () => {
-    expect(postingDate('posted 2026-02-24; expired', TODAY)).toBe('Closed');
-    expect(postingDate('2025-11-17 (now filled)', TODAY)).toBe('Closed');
+  it('keeps the posting day when closed without a closing day', () => {
+    expect(postingDate('posted 2025-10-03; expired', TODAY)).toBe('Posted 3 Oct 2025 · closed');
+    expect(postingDate('posted 2026-02-24; expired', TODAY)).toBe('Posted 24 Feb 2026 · closed');
+    expect(postingDate('2025-11-17 (now filled)', TODAY)).toBe('Posted 17 Nov 2025 · closed');
     expect(postingDate('2026 (removed; date not shown)', TODAY)).toBe('Closed');
+    expect(postingDate('2026 (listing expired by 2026-11-30; no date shown)', TODAY)).toBe('Closed');
   });
   it('says posted, or when a page was read, and nothing when there is no date', () => {
     expect(postingDate('released 2026-11-02 (SmartRecruiters API)', TODAY)).toBe('Posted 2 Nov 2026');
@@ -80,6 +84,9 @@ describe('names', () => {
     expect(postingCity({ ...ev, title: 'Data Analyst (Bangalore)' })).toBe('Bangalore');
     expect(postingCity({ ...ev, title: 'Product Analyst (London, September 2027 start)' })).toBe('London');
     expect(postingCity({ ...ev, title: 'AMER Data Analyst' })).toBe('');
+    expect(postingCity({ ...ev, title: 'Data Analyst (AMER)' })).toBe('Americas');
+    expect(postingCity({ ...ev, title: 'Data Analyst (EMEA)' })).toBe('Europe, Middle East and Africa');
+    expect(postingCity({ ...ev, title: 'Data Analyst (APAC)' })).toBe('Asia Pacific');
   });
   it('shortens certificates, issuers and sources', () => {
     expect(certName('Microsoft Certified: Power BI Data Analyst Associate')).toBe('Power BI Data Analyst Associate');
@@ -275,11 +282,38 @@ describe('answers', () => {
     expect(skillRows(guide.skills, doc, code)).toEqual([
       { key: 'sql', name: 'SQL and databases', badge: 'ST2195 · Year 2', tone: 'covered' },
       { key: 'excel', name: 'Excel modelling', badge: 'Only an intro in ST2187', tone: 'gap' },
-      { key: 'new:ai-assist', name: 'Using an AI assistant', badge: 'Partly in ST2195', tone: 'partly' },
+      {
+        key: 'new:ai-assist',
+        name: 'Using AI to draft code, then checking it',
+        badge: 'Partly in ST2195',
+        tone: 'partly',
+      },
       { key: 'presenting', name: 'Presenting your findings', badge: 'Not in a module', tone: 'gap' },
     ]);
     expect(block(3)?.at).toBe(0);
   });
+
+  it('uses the sourced AI module coverage for all nine careers', () => {
+    const doc = careerSeed as unknown as CareerDoc;
+    const code = (id: string) => moduleSeed.find((m) => m.id === id) ?? null;
+    const rows = doc.roles.map((role) => {
+      const ai = skillRows(role.guide!.skills, doc, code).find((row) => row.key === 'new:ai-assist');
+      if (ai) expect(ai.name).toBe('Using AI to draft code, then checking it');
+      return [role.id, ai?.badge ?? null];
+    });
+    expect(rows).toEqual([
+      ['data-analyst', 'Partly in ST2195'],
+      ['data-scientist', 'Partly in ST2195'],
+      ['business-analyst', 'Not in a module'],
+      ['bi-developer', 'Partly in ST2195'],
+      ['risk-analyst', null],
+      ['financial-analyst', 'Not in a module'],
+      ['ml-engineer', 'Partly in ST2195'],
+      ['product-analyst', 'Not in a module'],
+      ['consultant', 'Not in a module'],
+    ]);
+  });
+
   it('lists every certificate; one with a card jumps to it, the others link to the issuer', () => {
     const b = block(4);
     expect(b?.kind).toBe('certs');
@@ -291,10 +325,11 @@ describe('answers', () => {
     expect(block(5)).toBeNull();
   });
   it('says hello in the Designer’s words', () => {
-    expect(helloLines('data-analyst', 'Tally')[0]).toBe(
-      "Hi, I'm Tally. I turn messy business data into answers people can act on.",
-    );
-    expect(helloLines('consultant', 'Flip')).toEqual([
+    expect(helloLines('Tally')).toEqual([
+      "Hi, I'm Tally.",
+      "Tap a question and I'll tell you what the job is really like here.",
+    ]);
+    expect(helloLines('Flip')).toEqual([
       "Hi, I'm Flip.",
       "Tap a question and I'll tell you what the job is really like here.",
     ]);

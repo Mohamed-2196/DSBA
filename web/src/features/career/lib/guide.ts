@@ -68,7 +68,14 @@ export function postingDate(date: string, today: string): string | null {
     const d = day(close[1] as string, close[2] as string, close[3] as string);
     return d.key < today ? `Closed ${d.text}` : `Open until ${d.text}`;
   }
-  if (/\b(expired|closed|removed|now filled)\b/i.test(date)) return 'Closed';
+  if (/\b(expired|closed|removed|now filled)\b/i.test(date)) {
+    const posted = new RegExp(String.raw`(?:^|(?:posted|published|released?|listed)\s+(?:about\s+)?)${ISO}`, 'i').exec(
+      date,
+    );
+    return posted
+      ? `Posted ${day(posted[1] as string, posted[2] as string, posted[3] as string).text} · closed`
+      : 'Closed';
+  }
   const read = new RegExp(String.raw`(?:page|board) read\s+${ISO}`, 'i').exec(date);
   if (read) return `Page checked ${day(read[1] as string, read[2] as string, read[3] as string).text}`;
   const open = new RegExp(String.raw`open on\s+${ISO}`, 'i').exec(date);
@@ -108,10 +115,17 @@ export function postingTitle(ev: Evidence): string {
   return ev.title.replace(/^[A-Za-z]+\d+\s+-\s+/, '');
 }
 
-/** Where a global posting is, from its title: 'Data Analyst (Bangalore)' -> 'Bangalore'; '' when it doesn't say. */
+const REGION_NAMES: Record<string, string> = {
+  AMER: 'Americas',
+  EMEA: 'Europe, Middle East and Africa',
+  APAC: 'Asia Pacific',
+};
+
+/** Where a global posting is: its city or expanded region code, and '' when the title doesn't say. */
 export function postingCity(ev: Evidence | undefined): string {
   const m = ev ? /\(([^()]+)\)\s*$/.exec(ev.title) : null;
-  return m ? ((m[1] as string).split(',')[0]?.trim() ?? '') : '';
+  const where = m ? ((m[1] as string).split(',')[0]?.trim() ?? '') : '';
+  return REGION_NAMES[where] ?? where;
 }
 
 /** A certificate's name for a row: no 'Microsoft Certified:' and no bracketed note. */
@@ -201,7 +215,8 @@ function moduleBadge(moduleId: string, depth: number, code: ModuleCode): { badge
 
 /**
  * The career's skills, once each: the page's own name and the deepest module that teaches it (skills[].taught). A
- * skill the page doesn't list yet keeps the Researcher's name and the modules the Researcher named.
+ * skill the page doesn't list yet uses the Researcher's modules. The Designer shortens ai-assist's name; the
+ * programming module covers checking the code only (depth 2).
  */
 export function skillRows(skills: readonly GuideSkill[], doc: CareerDoc, code: ModuleCode): SkillRowData[] {
   const rows: SkillRowData[] = [];
@@ -215,11 +230,16 @@ export function skillRows(skills: readonly GuideSkill[], doc: CareerDoc, code: M
       ? page.taught.map((t) => ({ module: t.module, depth: t.depth as number }))
       : s.modules.flatMap((m) => {
           const hit = /^([a-z0-9-]+)\s*\(depth (\d)\)/.exec(m);
-          return hit ? [{ module: hit[1] as string, depth: Number(hit[2]) }] : [];
+          if (hit) return [{ module: hit[1] as string, depth: Number(hit[2]) }];
+          if (s.proposedSkillId === 'ai-assist' && /^programming-data-science(?: \(the checking part\))?$/.test(m))
+            return [{ module: 'programming-data-science', depth: 2 }];
+          return [];
         });
     const deepest = [...taught].sort((a, b) => b.depth - a.depth)[0];
     const badge = deepest ? moduleBadge(deepest.module, deepest.depth, code) : null;
-    rows.push({ key, name: page?.name ?? s.name, ...(badge ?? { badge: 'Not in a module', tone: 'gap' }) });
+    const name =
+      page?.name ?? (s.proposedSkillId === 'ai-assist' ? 'Using AI to draft code, then checking it' : s.name);
+    rows.push({ key, name, ...(badge ?? { badge: 'Not in a module', tone: 'gap' }) });
   }
   return rows;
 }
@@ -296,12 +316,8 @@ export function answerBlock(guide: CareerGuide, answer: Answer, doc: CareerDoc, 
 // ── The Designer's lines ───────────────────────────────────────────────────────────────────────────────────────────
 
 /** The character's hello: two bubbles. */
-export function helloLines(roleId: string, mate: string): [string, string] {
-  const first =
-    roleId === 'data-analyst'
-      ? `Hi, I'm ${mate}. I turn messy business data into answers people can act on.`
-      : `Hi, I'm ${mate}.`;
-  return [first, "Tap a question and I'll tell you what the job is really like here."];
+export function helloLines(mate: string): [string, string] {
+  return [`Hi, I'm ${mate}.`, "Tap a question and I'll tell you what the job is really like here."];
 }
 
 export const GOODBYE = "That's everything I know. Want to meet another career?";
