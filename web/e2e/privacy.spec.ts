@@ -44,7 +44,11 @@ test('sends people to “Report a bug”, with no email gap, and names Singapore
   await guest.goto('/privacy');
   await expect(guest.getByText('[CONTACT EMAIL]')).toHaveCount(0);
   await expect(guest.getByText(/keeps the Hub in Singapore\. Bahrain/)).toBeVisible();
-  await guest.getByRole('region', { name: 'Who’s responsible' }).getByRole('button', { name: 'Report a bug' }).click();
+  const ask = guest.getByRole('region', { name: 'Who’s responsible' }).getByRole('button', { name: 'Report a bug' });
+  await ask.click();
   await expect(guest.getByRole('dialog')).toBeVisible();
-  await expect(guest.getByLabel('What happened?')).toBeVisible();
+  await expect(guest.getByLabel('What happened?')).toBeFocused();
+  await guest.keyboard.press('Escape');
+  await expect(guest.getByRole('dialog')).toHaveCount(0);
+  await expect(ask).toBeFocused(); // back where the reader was
 });

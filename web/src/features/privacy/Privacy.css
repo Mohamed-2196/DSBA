@@ -27,20 +27,23 @@
   color: var(--accent);
   overflow-wrap: anywhere;
 }
-/* "Report a bug" in the text: a button that reads as one of the page's links. */
+/* "Report a bug" in the text: a button that reads as one of the page's links (base.css's link underline, solid on
+   hover; the global :focus-visible ring). */
 .privacy__ask {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
   font: inherit;
-  text-decoration: underline;
   cursor: pointer;
+  color: var(--accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color var(--dur-fast) var(--ease);
 }
-.privacy__ask:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 2px;
+.privacy__ask:hover {
+  text-decoration-color: currentColor;
 }
 /* A detail the founder hasn't given yet: plainly a gap, never mistaken for the real thing. */
 .privacy__gap {
