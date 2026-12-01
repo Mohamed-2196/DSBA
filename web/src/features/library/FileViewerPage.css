@@ -976,7 +976,10 @@ html:has(.lib-viewer--full) .noora {
   overflow: auto;
   overscroll-behavior: contain;
 }
+/* each page its own height: in a frame of fixed height, a grid's rows would share it out (the pages clip their
+   canvas, so they ask for no height of their own) and the pages would overlap */
 .lib-viewer--full .lib-pdf__pages {
   align-content: start;
+  grid-auto-rows: max-content;
   padding-bottom: var(--sp-16);
 }

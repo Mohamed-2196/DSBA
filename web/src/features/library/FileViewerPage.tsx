@@ -47,7 +47,7 @@ import { paperContext, questionAnchor, questionMark, usePaperQuestions, usePaper
 import { AskNoora } from './viewer/AskNoora';
 import { ExamTimer, TimeMeButton, TimeMeDialog, timedPaper, useEndAttempt, useTimeMe } from './viewer/ExamTimer';
 import { MetaPanel } from './viewer/MetaPanel';
-import { goBackTo, placeIn, type Place } from './viewer/place';
+import { holdPlace, placeIn, type Place } from './viewer/place';
 import { Preview } from './viewer/Preview';
 import { toolbarLayout, toolbarRoom, type MoreAction } from './viewer/toolbar';
 import './FileViewerPage.css';
@@ -199,6 +199,8 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
   // Full screen (COM-431): the drawn pages over the rail, the bars and the details, for this file only.
   const [fullFor, setFullFor] = useState<string | null>(null);
   const place = useRef<Place | null>(null);
+  // the window's scroll when full screen began: the fixed viewer leaves the page's flow, so the window goes to the top
+  const windowY = useRef(0);
   const sittings = usePaperSittings(item.moduleId, { enabled: isPaper && item.examYear !== null });
   const report = paperContext(sittings.data?.sittings, item.id)?.reports[0] ?? null;
   // Opened at a tagged question (#q3, from a chapter's list or a thread): the paper marks where it starts.
@@ -259,18 +261,23 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
   const status = statusInfo(item.status);
 
   // In and out of full screen at the same place in the paper: what scrolls the pages changes, so the page at the top
-  // is noted before and brought back after (the Preview stays mounted, with its zoom and ink).
+  // is noted before and brought back after (the Preview stays mounted, with its zoom and ink). Out of it, the window
+  // goes back where it was first, so the page around the paper is as the student left it.
   const full = fullFor === item.id;
   const toggleFull = useCallback(
     (on: boolean) => {
       place.current = placeIn(document.querySelector('.lib-viewer__canvas'));
+      if (on) windowY.current = window.scrollY;
       setFullFor(on ? item.id : null);
     },
     [item.id],
   );
   useLayoutEffect(() => {
-    if (place.current) goBackTo(place.current);
+    const at = place.current;
     place.current = null;
+    if (!at) return undefined;
+    if (!full) window.scrollTo(0, windowY.current);
+    return holdPlace(at);
   }, [full]);
 
   // Esc leaves full screen, else goes back to where the student came from.

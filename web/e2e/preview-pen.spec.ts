@@ -515,6 +515,9 @@ for (const [device, width, height] of [
       await page.locator('[data-hub="pdf-full"]').tap();
       await inFull(page, pages);
       await expect(lines).toHaveCount(1);
+      // a tap shows no tooltip: it would stay over the page (COM-437 F2); the 350 ms it waits for, and more
+      await page.waitForTimeout(700);
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
       expect(
         await page.evaluate(
           (sel) => (window as Window & { pages?: Element | null }).pages === document.querySelector(sel),
@@ -586,6 +589,181 @@ test('the Hub’s drawn pages (a laptop whose browser can’t show PDFs) have Fu
     await page.keyboard.press('Escape');
     await rest(page, item.slug);
     await expect(page.getByRole('button', { name: 'Full screen' })).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    await ctx.close();
+  }
+});
+
+// ── Full screen keeps the student's place in the paper (review COM-436 I1/I2, COM-437 F1): a six-page PDF ──
+
+let long: Item | null = null;
+
+test('the rep shares a six-page PDF for the full-screen place checks', async ({ rep, run }) => {
+  const files = makeFiles(run.tag);
+  await rep.goto('/library?upload=1');
+  const dialog = rep.getByRole('dialog');
+  await dialog.locator('input[type="file"]').setInputFiles(files.long);
+  await dialog.getByLabel('Title').fill(`ST2133 revision pack [e2e ${run.tag}]`);
+  await dialog.getByLabel('Module').selectOption('economics');
+  await dialog.getByLabel('Type').selectOption('notes');
+  const [resp] = await Promise.all([
+    rep.waitForResponse((r) => r.url().endsWith('/api/v1/library/items') && r.request().method() === 'POST', {
+      timeout: 30_000,
+    }),
+    dialog.locator('[data-hub="upload-submit"]').click(),
+  ]);
+  expect(resp.status(), await resp.text()).toBe(201);
+  long = (await resp.json()) as Item;
+  remember('items', long.id);
+});
+
+/** The top of what shows of the pages in `scroller`, in pages: 2.4 is 40% down page 3. The view's top is under the
+ *  scroller's edge when it scrolls, and under the file's toolbar and Time me when they stay over the pages. */
+function placeInPages(page: Page, scroller: string): Promise<number> {
+  return page.evaluate((sel) => {
+    const box = document.querySelector(sel);
+    if (!box) throw new Error(`${sel} is not there`);
+    const scrolls = ['auto', 'scroll'].includes(getComputedStyle(box).overflowY);
+    const bars = Array.from(document.querySelectorAll('.lib-viewer__toolbar, .lib-timer'))
+      .map((b) => b.getBoundingClientRect())
+      .filter((r) => r.height > 0)
+      .map((r) => r.bottom);
+    const top = Math.max(0, scrolls ? box.getBoundingClientRect().top : 0, ...bars);
+    const pages = Array.from(box.querySelectorAll('[data-page], [data-sheet]')).map((p) => p.getBoundingClientRect());
+    const i = pages.findIndex((r) => r.height > 0 && r.bottom > top);
+    if (i < 0) throw new Error('No page under the top of the view');
+    return i + (top - pages[i].top) / pages[i].height;
+  }, scroller);
+}
+
+/** Scrolls `scroller` (or the window, when it doesn't scroll) so the view's top is `at` pages in. */
+async function scrollToPages(page: Page, scroller: string, at: number): Promise<void> {
+  const now = await placeInPages(page, scroller);
+  await page.evaluate(
+    ([sel, pages]) => {
+      const box = document.querySelector(sel);
+      if (!box) return;
+      const first = box.querySelector('[data-page], [data-sheet]')?.getBoundingClientRect();
+      const height = first?.height ?? 0;
+      const by = pages * (height + 8); // pages are 8 apart, near enough for a start
+      if (['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) box.scrollTop += by;
+      else window.scrollBy(0, by);
+    },
+    [scroller, at - now] as const,
+  );
+  // then exactly, in the page's own height
+  const next = await placeInPages(page, scroller);
+  await page.evaluate(
+    ([sel, miss]) => {
+      const box = document.querySelector(sel);
+      const first = box?.querySelector('[data-page], [data-sheet]')?.getBoundingClientRect();
+      if (!box || !first) return;
+      if (['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) box.scrollTop += miss * first.height;
+      else window.scrollBy(0, miss * first.height);
+    },
+    [scroller, at - next] as const,
+  );
+}
+
+const near = (page: Page, scroller: string, at: number, within: number) =>
+  expect.poll(async () => Math.abs((await placeInPages(page, scroller)) - at), { timeout: 5000 }).toBeLessThan(within);
+
+test('on a phone, the pen preview comes out of full screen where the student was: the window too (COM-436 I1)', async ({
+  browser,
+}) => {
+  if (!long) throw new Error('No six-page PDF was shared');
+  const { ctx, page } = await onTouch(browser, 390, 844);
+  const pages = '[data-hub="preview-pen-pages"]';
+  try {
+    await page.goto(`/library/${long.slug}`);
+    await expect(page.locator(`${pages} [data-sheet="5"]`)).toBeAttached({ timeout: 30_000 });
+    await expect(page.locator(`${pages} [data-sheet="0"] canvas`)).toBeVisible({ timeout: 30_000 });
+    // the window scrolled as far as the pen's bar stays in reach: the file's head gone, the toolbar stuck at the top
+    await page.evaluate(() => {
+      const bar = document.querySelector('.lib-pen__bar')?.getBoundingClientRect();
+      const toolbar = document.querySelector('.lib-viewer__toolbar');
+      if (!bar || !toolbar) return;
+      const stuckAt = parseFloat(getComputedStyle(toolbar).top) + toolbar.getBoundingClientRect().height;
+      window.scrollBy(0, bar.top - stuckAt - 4);
+    });
+    await scrollToPages(page, pages, 2.4);
+    const before = await placeInPages(page, pages);
+    const windowY = await page.evaluate(() => scrollY);
+    expect(windowY).toBeGreaterThan(20);
+    expect(Math.abs(before - 2.4)).toBeLessThan(0.05);
+
+    await page.locator('[data-hub="pdf-full"]').tap();
+    await inFull(page, pages);
+    await near(page, pages, before, 0.03);
+
+    await page.getByRole('button', { name: 'Leave full screen' }).tap();
+    await expect(page.locator('[data-hub="file-toolbar"]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(windowY, 0);
+    await near(page, pages, before, 0.02);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('on the 1280×800 tablet, full screen opens with page 1 at the top, and in and out half way down page 2 holds (COM-437 F1)', async ({
+  browser,
+}) => {
+  if (!long) throw new Error('No six-page PDF was shared');
+  const { ctx, page } = await onTouch(browser, 1280, 800);
+  const pages = '[data-hub="preview-pen-pages"]';
+  try {
+    await page.goto(`/library/${long.slug}`);
+    await expect(page.locator(`${pages} [data-sheet="0"] canvas`)).toBeVisible({ timeout: 30_000 });
+    await page.locator('[data-hub="pdf-full"]').tap();
+    await inFull(page, pages);
+    const gap = () =>
+      page.evaluate((sel) => {
+        const box = document.querySelector(sel)?.getBoundingClientRect();
+        const first = document.querySelector(`${sel} [data-sheet="0"]`)?.getBoundingClientRect();
+        return box && first ? first.top - box.top : NaN;
+      }, pages);
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    await expect.poll(gap).toBeLessThanOrEqual(8);
+
+    await scrollToPages(page, pages, 1.5);
+    const half = await placeInPages(page, pages);
+    expect(Math.abs(half - 1.5)).toBeLessThan(0.05);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-hub="file-toolbar"]')).toBeVisible();
+    await near(page, pages, half, 0.02);
+    await page.locator('[data-hub="pdf-full"]').tap();
+    await inFull(page, pages);
+    await near(page, pages, half, 0.02);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('on a phone, the Hub’s drawn pages come out of full screen at the page the student read to (the window scrolls)', async ({
+  browser,
+}) => {
+  if (!long) throw new Error('No six-page PDF was shared');
+  const ctx = await personaContext(browser, 'sara');
+  const page = await ctx.newPage();
+  const frame = '[data-hub="file-pdf-pages"] .lib-pdf__pages';
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/library/${long.slug}`);
+    await expect(page.locator('[data-hub="file-pdf-pages"]').getByRole('img', { name: 'Page 1' })).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.locator('[data-hub="pdf-full"]').click();
+    await inFull(page, frame);
+    await scrollToPages(page, frame, 2.4);
+    const inside = await placeInPages(page, frame);
+    expect(Math.abs(inside - 2.4)).toBeLessThan(0.05);
+    // pages come within reach of the frame and are drawn there
+    await expect(page.locator('[data-hub="file-pdf-pages"]').getByRole('img', { name: 'Page 3' })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-hub="file-toolbar"]')).toBeVisible();
+    await near(page, frame, inside, 0.02);
+    expect(new URL(page.url()).pathname).toBe(`/library/${long.slug}`);
   } finally {
     await ctx.close();
   }
