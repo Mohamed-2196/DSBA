@@ -269,7 +269,7 @@ export const PAGE_ENTRIES: Item[] = (
       icon: 'Question',
       keywords: ['ask for a file', 'missing paper', 'request'],
     },
-    { path: '/about', title: 'About DSBA Hub', icon: 'Info', keywords: ['contributors', 'disclaimer', 'credits'] },
+    { path: '/about', title: 'About DSBA Hub', icon: 'Info', keywords: ['disclaimer', 'credits'] },
   ] as const
 ).map(
   (p): Item => ({

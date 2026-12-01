@@ -197,7 +197,7 @@ def test_of_two_first_saves_the_second_is_refused(db: Session, admin: User, monk
             lambda d: d["links"]["regulations"].update(url="https://drive.google.com/file/d/1abc/view"),
             "data.links.regulations.url",
         ),
-        (lambda d: d["contributors"].append(dict(NOOR, url="javascript:alert(1)")), "data.contributors.0.url"),
+        (lambda d: d.update(contributors=[dict(NOOR, url="javascript:alert(1)")]), "data.contributors.0.url"),
         (lambda d: d["links"]["myclass"].update(url="https://myclass.bibf.com.evil.com"), "data.links.myclass.url"),
         (lambda d: d["links"]["uolPortal"].update(url="https://london.ac.uk@evil.com"), "data.links.uolPortal.url"),
         (lambda d: d["contributors"].extend([dict(NOOR), dict(NOOR)]), "data"),
@@ -247,7 +247,7 @@ def test_the_portal_links_go_only_to_bibf_and_the_university(
 
 def test_a_contributor_may_link_anywhere_on_https(client_for: Clients, admin: User, modules: dict[str, Module]) -> None:
     data = seed("site")
-    data["contributors"].append(dict(NOOR, url="https://example.com/me"))
+    data["contributors"] = [dict(NOOR, url="https://example.com/me")]
     assert client_for(admin).put(SITE, json={"version": 0, "data": data}).status_code == 200
 
 

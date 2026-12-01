@@ -12,6 +12,9 @@ test('names Anthropic and Mini Noora’s counts only while her answers are on', 
   await flags(guest, { nooraAnswers: false, forumCheck: false, notesCheck: false, libraryCheck: false, aiApps: false });
   await guest.goto('/privacy');
   await expect(guest.getByRole('heading', { level: 1, name: 'Privacy notice' })).toBeVisible();
+  // founder, 30 Nov 2026 (COM-372): the Hub is responsible, not a named person
+  await expect(guest.getByText('DSBA Hub, built and run by one student.')).toBeVisible();
+  await expect(guest.getByText(/Alnooh/)).toHaveCount(0);
   await expect(guest.getByText('Railway, Google, Apple, Mozilla and Microsoft are US companies')).toBeVisible();
   await expect(guest.getByText('How many questions you asked Mini Noora each day')).toHaveCount(0);
   await expect(guest.getByText('Mini Noora’s daily question counts stay')).toHaveCount(0);
