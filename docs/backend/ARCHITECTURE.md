@@ -610,6 +610,7 @@ re-chains them at merge.
     allows the author's own volunteered phone number, email or handle so classmates can reach them; words are judged
     by their meaning in the sentence rather than shared letters with a swear word; `profanity` and `harassment`
     explicitly cover Gulf dialect and Arabizi (including consonant digits and lecturer/classmate curses). Requests
-    omit `temperature`, `top_p` and `top_k`: `claude-haiku-5-5` rejects sampling parameters with HTTP 400
+    omit `temperature`, `top_p` and `top_k`: `claude-haiku-5-5` rejects non-default sampling values such as temperature=0 with HTTP 400
     (Anthropic docs: `thinking#sampling-parameters`, `models/haiku-5-5/migration-guide#remove-sampling-parameters`,
-    verified 2026-12-01).
+    verified 2026-12-01). Low effort controls thinking depth and cost, not determinism; repeated evaluations
+    measure consistency.

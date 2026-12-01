@@ -100,6 +100,23 @@ After changing the API's request or response shapes, regenerate both contract fi
 After changing the models, add a migration: `cd api && uv run --no-sync alembic revision --autogenerate -m "..."`,
 and read what it generated.
 
+## Automatic content checks
+
+Forum posts, shared notes and library files use the same request builder and rules in
+`api/app/services/forum/checks.py`; `check_targets.py` prepares each upload for it. Moderation switches remain
+off until an approved evaluation passes. Rules allow completed exams and the author's volunteered contact
+details, and distinguish ordinary study words from profanity in context. Haiku 5.5 does not accept
+`temperature=0`; low effort is not a determinism control, so repeat evaluations to measure consistency.
+
+Run the regressions from `api/`:
+
+```sh
+uv run --no-sync pytest tests/community/test_auto_check.py tests/notes/test_note_checks.py tests/content/test_upload_checks.py -q
+```
+
+Mocked tests check request building and moderation actions; model accuracy still needs evaluation on dev after
+code review. The three moderation switches remain off. No UI or category changes are part of this task.
+
 ## AI apps (MCP)
 
 An AI app such as Claude can search the Hub and quote its files as a signed-in student, through the Hub's MCP server

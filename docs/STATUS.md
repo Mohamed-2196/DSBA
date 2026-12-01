@@ -50,7 +50,8 @@ review COM-453); 0075 follows 0074 (no names in the footer), so the chain is 007
 The forum's automatic check (`forum.auto-check`, ARCHITECTURE D20) is built and switched off: with it on, Claude
 checks each new forum picture before others see it ("Picture being checked") and each thread and reply just after it
 is posted; what it flags is hidden and goes to Reports as a report from the Hub, where closing it shows or removes it.
-It needs the Anthropic key, which dev doesn't have, so it stays off there until Mohamed adds one.
+Dev has the Anthropic key, but the first real-model evaluation failed on study posts (COM-472).
+The check stays off while COM-473's rules await code review, dev deployment and three evaluation runs.
 The same check reads notes shared with a module (`notes.auto-check`) and students' library uploads waiting for review
 (`library.auto-check`), both stored off (COM-384, `services/check_targets.py`, ARCHITECTURE D20): a shared note's
 pictures wait for it and what it flags is hidden and reported; an upload's verdict shows in the review queue only.
@@ -58,7 +59,7 @@ Since COM-423 it also flags swearing and vulgar words as `profanity` ("Swearing 
 between friends, in English, Arabic, Gulf Arabic and Arabizi; banter without a swear word stays up. COM-473 narrows
 `exam_leak` to sittings not yet finished, allows the author's own volunteered contact details, judges look-alike words
 by their meaning in the sentence, strengthens Gulf and Arabizi swearing and lecturer/classmate curses, and keeps
-`temperature` omitted (`claude-haiku-5-5` rejects sampling parameters with HTTP 400).
+`temperature` omitted (`claude-haiku-5-5` rejects temperature=0 with HTTP 400).
 The daily cap (50 US cents) is shared by all three. Not checked yet: requests, senior listings and display names (the
 surfaces table in the Company-HQ note `2026-12-03-automatic-check.md`).
 

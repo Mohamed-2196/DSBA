@@ -254,8 +254,8 @@ class Verdict:
 
 
 def build_request(content: list[ImageBlockParam | TextBlockParam], s: Settings) -> MessageCreateParamsNonStreaming:
-    # claude-haiku-5-5 rejects temperature, top_p and top_k with 400 (Anthropic docs: thinking#sampling-parameters,
-    # models/haiku-5-5/migration-guide#remove-sampling-parameters); steadiness comes from EFFORT and SYSTEM.
+    # Haiku 5.5 rejects temperature=0 (Anthropic docs: models/haiku-5-5/migration-guide#remove-sampling-parameters).
+    # Low effort controls thinking cost, not deterministic sampling; consistency needs repeated evaluation.
     return {
         "model": s.forum_check_model,
         "max_tokens": MAX_TOKENS,
