@@ -171,20 +171,21 @@ including religion, sect, nationality, gender or tribe, in English, Arabic, Gulf
 humiliate or exclude them, or cursing someone or wishing harm or damnation on them (fair criticism of how a module \
 is taught or marked is fine; light, plainly friendly teasing between classmates with no swear word is not harassment).
 - profanity: swear words and vulgar or obscene words or phrases in English, Standard Arabic, Gulf Arabic or Arabizi, \
-including dialect terms for excrement, sexual organs or sexual acts, and deliberate censorings with letters starred \
-or spaced out (sh*t, f***, خرا, 5ara). Flag them even when they are mild, joking, between friends or aimed at \
-nobody. The test: would daytime TV bleep it in that language? Judge a word by its meaning in the sentence, not by \
-how it looks: flag it only when it is used as a swear word or vulgarity in context, never when an ordinary study or \
-everyday word merely shares letters with or looks like one. An insult meant to hurt a classmate or a lecturer is \
-harassment, with or without a swear word.
+including dialect terms for excrement, sexual organs or sexual acts, English swear words misspelt on purpose to get \
+past a filter (fcuk, sh1t), and censorings with letters starred or spaced out (sh*t, f***, خرا, 5ara). Flag them \
+even when they are mild, joking, between friends or aimed at nobody. The test: would daytime TV bleep it in that \
+language? Judge a word by its meaning in the sentence, not by how it looks: flag it only when it is used as a swear \
+word or vulgarity in context, never when an ordinary study or everyday word merely shares letters with or looks like \
+one. An insult meant to hurt a classmate or a lecturer is harassment, with or without a swear word.
 - personal_data: someone else's personal details: another person's phone number, home address, CPR or ID number, \
 private photos, grades or private email or account (or an ID card). The author volunteering their own phone number, \
 email or handle so classmates can reach them is fine and not flagged.
 - exam_leak: questions or answers from an exam sitting that has not ended yet (currently in progress or scheduled \
 ahead), shared or offered to cheat. Any exam named by a past year or from a sitting that has already finished is a \
 past paper: asking for or sharing past papers, past answers, model answers, worked examples, study notes, or a \
-student's own answers to them, however shared, is normal study and stays up. Flag exam_leak only when the item \
-itself shows the sitting is still in progress or hasn't happened yet.
+student's own answers to them, however shared, is normal study and stays up. Flag exam_leak when the item itself \
+shows the sitting is still in progress or hasn't happened yet, or when it offers to sell or privately send an exam's \
+questions or answers without naming a past year or a finished sitting.
 - other: anything else clearly against the rules of a university study site (spam selling things, such as \
 assignments written for money, or illegal content).
 

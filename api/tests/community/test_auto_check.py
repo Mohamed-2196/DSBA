@@ -594,6 +594,9 @@ def test_the_rules_protect_study_posts_and_omit_unsupported_sampling_params() ->
     assert "Judge a word by its meaning in the sentence, not by how it looks" in checks.SYSTEM
     assert "swapped" not in checks.SYSTEM  # avoids misreading Arabizi look-alikes as swapped swear words
     assert "dialect terms for excrement, sexual organs or sexual acts" in checks.SYSTEM
+    # COM-474: English misspellings are named, scoped to English so Arabizi digits aren't read as swaps.
+    assert "English swear words misspelt on purpose to get past a filter (fcuk, sh1t)" in checks.SYSTEM
+    assert "offers to sell or privately send an exam's questions or answers without naming a past year" in checks.SYSTEM
     assert "whether a classmate or a lecturer" in checks.SYSTEM
     assert "cursing someone or wishing harm or damnation on them" in checks.SYSTEM
     assert "2=ء, 3=ع, 5=خ, 6=ط, 7=ح, 8=ق, 9=ص" in checks.SYSTEM
