@@ -292,6 +292,25 @@ The password and cover release passed both GitHub CI jobs. Railway's
 - The deployment check now fails when storage is unhealthy, so broken file access cannot pass the health check
   as a warning. Recovery instructions are in DEPLOYMENT section 12.
 
+### Full screen for the library's PDF preview, 2026-12-01 (COM-431)
+
+The founder asked for full screen on COM-371's retest: on a 1280×800 tablet the PDF had about 37% of the screen.
+- **The button.** The drawn PDF previews have a Full screen button (`data-hub="pdf-full"`) in their bar: the touch pen
+  preview (`notes/preview/PreviewPen`) and the Hub's drawn pages (`library/viewer/PdfPages`). The frame of the
+  browser's own viewer (laptops) is unchanged and has none.
+- **What it does.** `FileViewerPage` keeps the state (`fullFor`, per file) and sets `.lib-viewer--full`. The viewer is
+  then fixed over the rail, the bars and the details. Only the PDF bar (and Time me) stays, and the pages scroll in
+  their frame.
+- **Leaving.** Esc leaves full screen first, before going back to the list.
+- **Keeping the place.** Only classes change, so the ink, undo and zoom stay. `viewer/place.ts` notes the page at the
+  top of the view (under the sticky toolbar) and brings it back. On leaving, the window goes back to where it was.
+- **Tooltips everywhere.** They open on a mouse's hover or keyboard focus only, never after a tap (`ui/Tooltip`).
+- **Tests.** `preview-pen.spec.ts` has the full-screen and place checks on a six-page PDF (`support.ts` `pdf(lines,
+  pages)`).
+- **Reviews.** Code COM-436 and COM-445, design COM-437 and COM-446.
+- **Open.** In full screen, keyboard focus can still reach the covered app, and the notebook's full screen has the same
+  gap (COM-443).
+
 ### The checked 2026-27 dates in the seed, 2026-11-30 (COM-406)
 
 The seed's calendar has 58 dates: COM-374's 46 and 12 checked for 2026-27 (research COM-375, checked 29 Nov 2026), each

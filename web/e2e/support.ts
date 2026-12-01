@@ -489,16 +489,25 @@ function zip(entries: [string, string][]): Buffer {
   return Buffer.concat([...locals, ...centrals, end]);
 }
 
-/** A one-page PDF with a few lines of text. */
-function pdf(lines: string[]): Buffer {
+/** A PDF with a few lines of text: on one page, or at the top of each of `pages` pages, with the page's number. */
+function pdf(lines: string[], pages = 1): Buffer {
   const esc = (s: string) => s.replace(/[\\()]/g, (m) => `\\${m}`);
-  const stream = `BT /F1 12 Tf 50 780 Td 16 TL ${lines.map((l) => `(${esc(l)}) '`).join(' ')} ET`;
+  const text = (n: number) => (pages > 1 ? [...lines, `Page ${n} of ${pages}`] : lines);
+  const stream = (n: number) =>
+    `BT /F1 12 Tf 50 780 Td 16 TL ${text(n)
+      .map((l) => `(${esc(l)}) '`)
+      .join(' ')} ET`;
+  // 1 the catalog, 2 the pages, 3 the font, then each page and its text
+  const page = (n: number) => 4 + (n - 1) * 2;
+  const numbers = Array.from({ length: pages }, (_, i) => i + 1);
   const objs = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    `<< /Type /Pages /Kids [${numbers.map((n) => `${page(n)} 0 R`).join(' ')}] /Count ${pages} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    ...numbers.flatMap((n) => [
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${page(n) + 1} 0 R >>`,
+      `<< /Length ${stream(n).length} >>\nstream\n${stream(n)}\nendstream`,
+    ]),
   ];
   let out = '%PDF-1.4\n';
   const offsets: number[] = [];
@@ -569,6 +578,8 @@ function docx(paragraphs: string[]): Buffer {
 export interface TestFiles {
   dir: string;
   pdf: string;
+  /** a six-page PDF, for moving through pages */
+  long: string;
   /** two more PDFs, a paper and its examiners' report: the library shows one file per content */
   paper: string;
   report: string;
@@ -590,6 +601,7 @@ export function makeFiles(tag: string): TestFiles {
   const files: TestFiles = {
     dir,
     pdf: p(`ST2133 MGF summary ${tag}.pdf`),
+    long: p(`ST2133 revision pack ${tag}.pdf`),
     paper: p(`EC1002 May 2024 paper ${tag}.pdf`),
     report: p(`EC1002 commentary ${tag}.pdf`),
     docx: p(`EC1002 elasticity notes ${tag}.docx`),
@@ -610,6 +622,7 @@ export function makeFiles(tag: string): TestFiles {
         'Normal: exp(mu t + sigma^2 t^2 / 2)',
       ]),
     );
+    fs.writeFileSync(files.long, pdf([`ST2133 revision pack (${tag})`, 'Distributions, MGFs and limits.'], 6));
     fs.writeFileSync(
       files.paper,
       pdf([`EC1002 Introduction to Economics, May 2024, Zone A (${tag})`, 'Answer FOUR questions.']),

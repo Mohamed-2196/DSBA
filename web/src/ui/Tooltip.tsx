@@ -31,7 +31,7 @@ export interface TooltipProps {
   className?: string;
 }
 
-/** Hover/focus tooltip (portal, so it escapes overflow containers). */
+/** Tooltip on a mouse's hover or on keyboard focus (portal, so it escapes overflow containers); never on a tap. */
 export function Tooltip({
   label,
   side = 'top',
@@ -78,8 +78,11 @@ export function Tooltip({
     <span
       ref={anchorRef}
       className={cx('ui-tooltip-anchor', className)}
-      onMouseEnter={() => show(false)}
-      onMouseLeave={hide}
+      // a mouse only: touch browsers send mouseenter after a tap too, which left the tip up over the page (U26)
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') show(false);
+      }}
+      onPointerLeave={hide}
       onFocus={(e: FocusEvent<HTMLSpanElement>) => {
         if (e.target instanceof Element && e.target.matches(':focus-visible')) show(true);
       }}

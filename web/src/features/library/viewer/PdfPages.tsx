@@ -5,7 +5,7 @@
 // on its page (anchor.ts), on any screen.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { Button, Spinner, cx, glyph, Icon } from '../../../ui';
+import { Button, IconButton, Spinner, cx, glyph, Icon } from '../../../ui';
 import { usePdfAt } from '../../notes/public';
 import { bandOf, findAnchor, type Box } from './anchor';
 
@@ -107,13 +107,15 @@ export function QuestionMarkBand({
   );
 }
 
-/** One page: a box of the page's shape at once, drawn when it comes within a screen or two. */
+/** One page: a box of the page's shape at once, drawn when it comes within a screen or two of `root` (the frame the
+ *  pages scroll in at full screen; the window otherwise). */
 function Page({
   doc,
   n,
   ratio,
   width,
   mark,
+  root,
 }: {
   doc: PDFDocumentProxy;
   n: number;
@@ -121,6 +123,7 @@ function Page({
   width: number;
   /** the question that starts on this page, to mark */
   mark: QuestionMark | null;
+  root: HTMLElement | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -131,11 +134,12 @@ function Page({
     const el = box.current;
     if (!el) return undefined;
     const io = new IntersectionObserver((entries) => setNear(entries.some((e) => e.isIntersecting)), {
+      root,
       rootMargin: '150% 0px',
     });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [root]);
 
   useEffect(() => {
     if (!near || !width || !canvas.current) return undefined;
@@ -172,22 +176,27 @@ function Page({
 }
 
 /** The PDF at `src`, every page; opened at `page` when there is one, and at `mark`'s question, marked, when there is
- *  one. `href` opens it in the device's own viewer. */
+ *  one. `href` opens it in the device's own viewer; `onFull` gives the bar a full-screen button. */
 export function PdfPages({
   src,
   href,
   title,
   page,
   mark = null,
+  full = false,
+  onFull,
 }: {
   src: string;
   href: string;
   title: string;
   page: number | null;
   mark?: QuestionMark | null;
+  /** the pages fill the screen and scroll in their own frame */
+  full?: boolean;
+  onFull?: (on: boolean) => void;
 }) {
   const { state, retry } = usePdfAt(src);
-  const frame = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
   const ratios = useMemo(
     () => (state.status === 'ready' ? state.pdf.pages.map((p) => p.height / p.width) : []),
@@ -195,20 +204,22 @@ export function PdfPages({
   );
 
   useEffect(() => {
-    const el = frame.current;
-    if (!el) return undefined;
+    if (!frame) return undefined;
     const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
-    ro.observe(el);
+    ro.observe(frame);
     return () => ro.disconnect();
-  }, [state.status]);
+  }, [frame]);
 
-  // Opened at a page (a search hit, a tagged question): go there once the pages have their shapes.
+  // Opened at a page (a search hit, a tagged question): go there once the pages have their shapes, and only once, so
+  // a new width (full screen, a tablet turned) leaves the student where they are.
   const ready = state.status === 'ready';
+  const wentTo = useRef<number | null>(null);
   useEffect(() => {
     const at = mark?.page ?? page;
-    if (!ready || !at || !width) return;
-    frame.current?.querySelector(`[data-page="${at}"]`)?.scrollIntoView({ block: 'start' });
-  }, [ready, page, mark?.page, width]);
+    if (!ready || !at || !width || !frame || wentTo.current === at) return;
+    wentTo.current = at;
+    frame.querySelector(`[data-page="${at}"]`)?.scrollIntoView({ block: 'start' });
+  }, [ready, page, mark?.page, width, frame]);
 
   const openOwn = (
     <Button variant="ghost" size="sm" href={href} external leadingIcon={<Icon glyph={glyph.external} />}>
@@ -247,10 +258,30 @@ export function PdfPages({
           {ratios.length} {ratios.length === 1 ? 'page' : 'pages'}
         </span>
         {openOwn}
+        {onFull ? (
+          <IconButton
+            icon={full ? glyph.collapse : glyph.expand}
+            label={full ? 'Leave full screen' : 'Full screen'}
+            toggle
+            active={full}
+            onClick={() => onFull(!full)}
+            tooltip
+            tooltipSide="bottom"
+            data-hub="pdf-full"
+          />
+        ) : null}
       </div>
-      <div ref={frame} className="lib-pdf__pages" aria-label={`${title}, the PDF`} role="document">
+      <div ref={setFrame} className="lib-pdf__pages" aria-label={`${title}, the PDF`} role="document">
         {ratios.map((ratio, i) => (
-          <Page key={i} doc={doc} n={i + 1} ratio={ratio} width={width} mark={mark?.page === i + 1 ? mark : null} />
+          <Page
+            key={i}
+            doc={doc}
+            n={i + 1}
+            ratio={ratio}
+            width={width}
+            mark={mark?.page === i + 1 ? mark : null}
+            root={full ? frame : null}
+          />
         ))}
       </div>
     </div>

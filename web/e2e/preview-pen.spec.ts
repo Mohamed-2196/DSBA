@@ -67,6 +67,7 @@ test('with a mouse, the preview is unchanged: the frame at 1440, the drawn pages
     await expect(page.locator('main iframe[data-hub="file-preview"]')).toBeVisible();
     await expect(page.locator('[data-hub="annotate-in-notebook"]')).toBeVisible();
     await expect(page.locator('[data-hub="preview-pen"]')).toHaveCount(0);
+    await expect(page.locator('[data-hub="pdf-full"]')).toHaveCount(0); // the frame keeps the browser's own viewer
     await page.waitForTimeout(2500); // Chrome's own viewer draws the page in the frame, for the before/after shots
     await page.screenshot({ path: testInfo.outputPath('laptop-1440.png') });
 
@@ -433,6 +434,347 @@ test('on a 360 phone the bar holds still from “Saving…” to “Saved”; sh
     await page.screenshot({ path: testInfo.outputPath('conflict-1280.png') });
   } finally {
     await note.remove();
+    await ctx.close();
+  }
+});
+
+// ── Full screen (COM-431): the drawn pages over the rail, the top bar, the file's head and toolbar and its details ──
+
+/** Every corner and edge of the window shows the file viewer, so nothing of the app is left around it. */
+async function viewerCoversScreen(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const [w, h] = [innerWidth, innerHeight];
+    const points = [
+      [4, 4],
+      [w / 2, 4],
+      [w - 4, 4],
+      [4, h / 2],
+      [w - 4, h / 2],
+      [4, h - 4],
+      [w - 4, h - 4],
+    ];
+    return points.every(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-hub="file-viewer"]'));
+  });
+}
+
+/** The share of the window the pages' scroller takes. */
+async function shareOfScreen(page: Page, selector: string): Promise<number> {
+  const box = await page.locator(selector).boundingBox();
+  const size = page.viewportSize();
+  if (!box || !size) throw new Error(`${selector} is not on screen`);
+  const w = Math.min(box.x + box.width, size.width) - Math.max(box.x, 0);
+  const h = Math.min(box.y + box.height, size.height) - Math.max(box.y, 0);
+  return (Math.max(w, 0) * Math.max(h, 0)) / (size.width * size.height);
+}
+
+async function rest(page: Page, slug: string) {
+  await expect(page.locator('[data-hub="file-toolbar"]')).toBeVisible();
+  await expect(page.locator('.lib-viewer__head')).toBeVisible();
+  expect(await viewerCoversScreen(page)).toBe(false);
+  expect(new URL(page.url()).pathname).toBe(`/library/${slug}`);
+}
+
+async function inFull(page: Page, pages: string) {
+  await expect(page.locator('[data-hub="file-viewer"]')).toHaveClass(/lib-viewer--full/);
+  await expect(page.locator('[data-hub="file-toolbar"]')).toBeHidden();
+  await expect(page.locator('.lib-viewer__head')).toBeHidden();
+  await expect(page.locator('#lib-file-meta')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Leave full screen' })).toBeVisible();
+  await expect.poll(() => viewerCoversScreen(page)).toBe(true);
+  expect(await shareOfScreen(page, pages)).toBeGreaterThan(0.8);
+}
+
+for (const [device, width, height] of [
+  ['a Samsung tablet in landscape', 1280, 800],
+  ['a phone', 390, 844],
+] as const) {
+  test(`on ${device} (${width}×${height}), Full screen lays the pen preview over everything; the ink stays; Esc leaves it`, async ({
+    browser,
+  }, testInfo) => {
+    if (!item) throw new Error('No PDF was shared');
+    const { id: itemId, slug } = item;
+    const { ctx, page, cdp, penTouches } = await onTouch(browser, width, height);
+    const mine = async () =>
+      (await api<NoteList>(page, 'GET', `/api/v1/notes?library_item_id=${itemId}&limit=1`)).body.items[0]?.id ?? null;
+    const pages = '[data-hub="preview-pen-pages"]';
+    const lines = page.locator(`${pages} [data-sheet="0"] .ink-sheet path`);
+    try {
+      await page.goto(`/library/${slug}`);
+      const sheet = page.locator(`${pages} [data-sheet="0"]`);
+      await expect(sheet.locator('canvas')).toBeVisible({ timeout: 30_000 });
+      await sheet.scrollIntoViewIfNeeded();
+      const box = await sheet.boundingBox();
+      if (!box) throw new Error('Page 1 is not on screen');
+      await penTouches(true);
+      await touchLine(cdp, { x: box.x + box.width * 0.15, y: Math.max(box.y, 0) + 120 }, box.width * 0.5, 0);
+      await expect(lines).toHaveCount(1);
+      await penTouches(false);
+      await page.screenshot({ path: testInfo.outputPath(`normal-${width}x${height}.png`) });
+      // the same scroller before and after: the preview isn't mounted again (its zoom, undo and ink stay)
+      await page.evaluate(
+        (sel) => ((window as Window & { pages?: Element | null }).pages = document.querySelector(sel)),
+        pages,
+      );
+
+      await page.locator('[data-hub="pdf-full"]').tap();
+      await inFull(page, pages);
+      await expect(lines).toHaveCount(1);
+      // a tap shows no tooltip: it would stay over the page (COM-437 F2); the 350 ms it waits for, and more
+      await page.waitForTimeout(700);
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          (sel) => (window as Window & { pages?: Element | null }).pages === document.querySelector(sel),
+          pages,
+        ),
+      ).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`full-${width}x${height}.png`) });
+
+      // The pen writes in full screen too.
+      const inFullBox = await sheet.boundingBox();
+      if (!inFullBox) throw new Error('Page 1 is not on screen in full screen');
+      await penTouches(true);
+      await touchLine(
+        cdp,
+        { x: inFullBox.x + inFullBox.width * 0.15, y: Math.max(inFullBox.y, 0) + 200 },
+        inFullBox.width * 0.5,
+        0,
+      );
+      await expect(lines).toHaveCount(2);
+      await penTouches(false);
+
+      // Esc leaves full screen, not the file; the button does too.
+      await page.keyboard.press('Escape');
+      await rest(page, slug);
+      await expect(lines).toHaveCount(2);
+      await page.locator('[data-hub="pdf-full"]').tap();
+      await inFull(page, pages);
+      await page.getByRole('button', { name: 'Leave full screen' }).tap();
+      await rest(page, slug);
+      await expect(lines).toHaveCount(2);
+      expect(
+        await page.evaluate(
+          (sel) => (window as Window & { pages?: Element | null }).pages === document.querySelector(sel),
+          pages,
+        ),
+      ).toBe(true);
+    } finally {
+      const id = await mine();
+      if (id) await api(page, 'DELETE', `/api/v1/notes/${id}`);
+      await ctx.close();
+    }
+  });
+}
+
+test('the Hub’s drawn pages (a laptop whose browser can’t show PDFs) have Full screen too; Esc leaves it', async ({
+  browser,
+}, testInfo) => {
+  if (!item) throw new Error('No PDF was shared');
+  const ctx = await personaContext(browser, 'sara');
+  const page = await ctx.newPage();
+  try {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'pdfViewerEnabled', { get: () => false, configurable: true });
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/library/${item.slug}`);
+    const pages = '[data-hub="file-pdf-pages"] .lib-pdf__pages';
+    await expect(page.locator('[data-hub="file-pdf-pages"]').getByRole('img', { name: 'Page 1' })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.locator('main iframe')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('pages-normal-1280x800.png') });
+
+    // a mouse's hover still shows the tooltip, and leaving takes it away (COM-445: taps show none)
+    await page.locator('[data-hub="pdf-full"]').hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Full screen');
+    await page.mouse.move(640, 600);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+    await page.locator('[data-hub="pdf-full"]').click();
+    await inFull(page, pages);
+    await expect(page.getByRole('button', { name: 'Leave full screen' })).toHaveAttribute('aria-pressed', 'true');
+    await page.screenshot({ path: testInfo.outputPath('pages-full-1280x800.png') });
+
+    await page.keyboard.press('Escape');
+    await rest(page, item.slug);
+    await expect(page.getByRole('button', { name: 'Full screen' })).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    await ctx.close();
+  }
+});
+
+// ── Full screen keeps the student's place in the paper (review COM-436 I1/I2, COM-437 F1): a six-page PDF ──
+
+let long: Item | null = null;
+
+test('the rep shares a six-page PDF for the full-screen place checks', async ({ rep, run }) => {
+  const files = makeFiles(run.tag);
+  await rep.goto('/library?upload=1');
+  const dialog = rep.getByRole('dialog');
+  await dialog.locator('input[type="file"]').setInputFiles(files.long);
+  await dialog.getByLabel('Title').fill(`ST2133 revision pack [e2e ${run.tag}]`);
+  await dialog.getByLabel('Module').selectOption('economics');
+  await dialog.getByLabel('Type').selectOption('notes');
+  const [resp] = await Promise.all([
+    rep.waitForResponse((r) => r.url().endsWith('/api/v1/library/items') && r.request().method() === 'POST', {
+      timeout: 30_000,
+    }),
+    dialog.locator('[data-hub="upload-submit"]').click(),
+  ]);
+  expect(resp.status(), await resp.text()).toBe(201);
+  long = (await resp.json()) as Item;
+  remember('items', long.id);
+});
+
+/** The top of what shows of the pages in `scroller`, in pages: 2.4 is 40% down page 3. The view's top is under the
+ *  scroller's edge when it scrolls, and under the file's toolbar and Time me when they stay over the pages. */
+function placeInPages(page: Page, scroller: string): Promise<number> {
+  return page.evaluate((sel) => {
+    const box = document.querySelector(sel);
+    if (!box) throw new Error(`${sel} is not there`);
+    const scrolls = ['auto', 'scroll'].includes(getComputedStyle(box).overflowY);
+    const bars = Array.from(document.querySelectorAll('.lib-viewer__toolbar, .lib-timer'))
+      .map((b) => b.getBoundingClientRect())
+      .filter((r) => r.height > 0)
+      .map((r) => r.bottom);
+    const top = Math.max(0, scrolls ? box.getBoundingClientRect().top : 0, ...bars);
+    const pages = Array.from(box.querySelectorAll('[data-page], [data-sheet]')).map((p) => p.getBoundingClientRect());
+    const i = pages.findIndex((r) => r.height > 0 && r.bottom > top);
+    if (i < 0) throw new Error('No page under the top of the view');
+    return i + (top - pages[i].top) / pages[i].height;
+  }, scroller);
+}
+
+/** Scrolls `scroller` (or the window, when it doesn't scroll) so the view's top is `at` pages in. */
+async function scrollToPages(page: Page, scroller: string, at: number): Promise<void> {
+  const now = await placeInPages(page, scroller);
+  await page.evaluate(
+    ([sel, pages]) => {
+      const box = document.querySelector(sel);
+      if (!box) return;
+      const first = box.querySelector('[data-page], [data-sheet]')?.getBoundingClientRect();
+      const height = first?.height ?? 0;
+      const by = pages * (height + 8); // pages are 8 apart, near enough for a start
+      if (['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) box.scrollTop += by;
+      else window.scrollBy(0, by);
+    },
+    [scroller, at - now] as const,
+  );
+  // then exactly, in the page's own height
+  const next = await placeInPages(page, scroller);
+  await page.evaluate(
+    ([sel, miss]) => {
+      const box = document.querySelector(sel);
+      const first = box?.querySelector('[data-page], [data-sheet]')?.getBoundingClientRect();
+      if (!box || !first) return;
+      if (['auto', 'scroll'].includes(getComputedStyle(box).overflowY)) box.scrollTop += miss * first.height;
+      else window.scrollBy(0, miss * first.height);
+    },
+    [scroller, at - next] as const,
+  );
+}
+
+const near = (page: Page, scroller: string, at: number, within: number) =>
+  expect.poll(async () => Math.abs((await placeInPages(page, scroller)) - at), { timeout: 5000 }).toBeLessThan(within);
+
+test('on a phone, the pen preview comes out of full screen where the student was: the window too (COM-436 I1)', async ({
+  browser,
+}) => {
+  if (!long) throw new Error('No six-page PDF was shared');
+  const { ctx, page } = await onTouch(browser, 390, 844);
+  const pages = '[data-hub="preview-pen-pages"]';
+  try {
+    await page.goto(`/library/${long.slug}`);
+    await expect(page.locator(`${pages} [data-sheet="5"]`)).toBeAttached({ timeout: 30_000 });
+    await expect(page.locator(`${pages} [data-sheet="0"] canvas`)).toBeVisible({ timeout: 30_000 });
+    // the window scrolled as far as the pen's bar stays in reach: the file's head gone, the toolbar stuck at the top
+    await page.evaluate(() => {
+      const bar = document.querySelector('.lib-pen__bar')?.getBoundingClientRect();
+      const toolbar = document.querySelector('.lib-viewer__toolbar');
+      if (!bar || !toolbar) return;
+      const stuckAt = parseFloat(getComputedStyle(toolbar).top) + toolbar.getBoundingClientRect().height;
+      window.scrollBy(0, bar.top - stuckAt - 4);
+    });
+    await scrollToPages(page, pages, 2.4);
+    const before = await placeInPages(page, pages);
+    const windowY = await page.evaluate(() => scrollY);
+    expect(windowY).toBeGreaterThan(20);
+    expect(Math.abs(before - 2.4)).toBeLessThan(0.05);
+
+    await page.locator('[data-hub="pdf-full"]').tap();
+    await inFull(page, pages);
+    await near(page, pages, before, 0.03);
+
+    await page.getByRole('button', { name: 'Leave full screen' }).tap();
+    await expect(page.locator('[data-hub="file-toolbar"]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(windowY, 0);
+    await near(page, pages, before, 0.02);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('on the 1280×800 tablet, full screen opens with page 1 at the top, and in and out half way down page 2 holds (COM-437 F1)', async ({
+  browser,
+}) => {
+  if (!long) throw new Error('No six-page PDF was shared');
+  const { ctx, page } = await onTouch(browser, 1280, 800);
+  const pages = '[data-hub="preview-pen-pages"]';
+  try {
+    await page.goto(`/library/${long.slug}`);
+    await expect(page.locator(`${pages} [data-sheet="0"] canvas`)).toBeVisible({ timeout: 30_000 });
+    await page.locator('[data-hub="pdf-full"]').tap();
+    await inFull(page, pages);
+    const gap = () =>
+      page.evaluate((sel) => {
+        const box = document.querySelector(sel)?.getBoundingClientRect();
+        const first = document.querySelector(`${sel} [data-sheet="0"]`)?.getBoundingClientRect();
+        return box && first ? first.top - box.top : NaN;
+      }, pages);
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    await expect.poll(gap).toBeLessThanOrEqual(8);
+
+    await scrollToPages(page, pages, 1.5);
+    const half = await placeInPages(page, pages);
+    expect(Math.abs(half - 1.5)).toBeLessThan(0.05);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-hub="file-toolbar"]')).toBeVisible();
+    await near(page, pages, half, 0.02);
+    await page.locator('[data-hub="pdf-full"]').tap();
+    await inFull(page, pages);
+    await near(page, pages, half, 0.02);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('on a phone, the Hub’s drawn pages come out of full screen at the page the student read to (the window scrolls)', async ({
+  browser,
+}) => {
+  if (!long) throw new Error('No six-page PDF was shared');
+  const ctx = await personaContext(browser, 'sara');
+  const page = await ctx.newPage();
+  const frame = '[data-hub="file-pdf-pages"] .lib-pdf__pages';
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/library/${long.slug}`);
+    await expect(page.locator('[data-hub="file-pdf-pages"]').getByRole('img', { name: 'Page 1' })).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.locator('[data-hub="pdf-full"]').click();
+    await inFull(page, frame);
+    await scrollToPages(page, frame, 2.4);
+    const inside = await placeInPages(page, frame);
+    expect(Math.abs(inside - 2.4)).toBeLessThan(0.05);
+    // pages come within reach of the frame and are drawn there
+    await expect(page.locator('[data-hub="file-pdf-pages"]').getByRole('img', { name: 'Page 3' })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-hub="file-toolbar"]')).toBeVisible();
+    await near(page, frame, inside, 0.02);
+    expect(new URL(page.url()).pathname).toBe(`/library/${long.slug}`);
+  } finally {
     await ctx.close();
   }
 });
