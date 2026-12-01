@@ -14,7 +14,7 @@ import { errorMessage } from '../../../api/errors';
 import type { Stroke } from '../../../api/types';
 import { useAuth } from '../../../auth';
 import { useLocalStorage, useToast } from '../../../state';
-import { Button, Icon, Spinner, cx, glyph, type Glyph } from '../../../ui';
+import { Button, Icon, IconButton, Spinner, cx, glyph, type Glyph } from '../../../ui';
 import { useAnnotate, useNote, useNoteOver } from '../api';
 import { usePdfAt } from '../pdf';
 import { unanchoredChanges } from '../surface/anchors';
@@ -49,6 +49,9 @@ export interface PreviewPenProps {
   page: number | null;
   /** what lies on page `n` under the ink: the question the paper was opened at, marked */
   layer?: (n: number, doc: PDFDocumentProxy) => ReactNode;
+  /** the page lays the preview over the whole screen (COM-431); `onFull` gives the bar the button for it */
+  full?: boolean;
+  onFull?: (on: boolean) => void;
 }
 
 const isTyping = (t: EventTarget | null) =>
@@ -74,7 +77,16 @@ function saveLine(ink: InkSync, making: boolean, waiting: boolean, loading: bool
   }
 }
 
-export default function PreviewPen({ libraryItemId, src, href, title, page, layer }: PreviewPenProps) {
+export default function PreviewPen({
+  libraryItemId,
+  src,
+  href,
+  title,
+  page,
+  layer,
+  full = false,
+  onFull,
+}: PreviewPenProps) {
   const { status, requireAuth } = useAuth();
   const signedIn = status === 'signed-in';
   const { push } = useToast();
@@ -236,7 +248,14 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
   }, [page, scroller, sheets, zoom.zoom, zoom.fitted]);
 
   const openOwn = (
-    <Button variant="ghost" size="sm" href={href} external leadingIcon={<Icon glyph={glyph.external} />}>
+    <Button
+      variant="ghost"
+      size="sm"
+      href={href}
+      external
+      leadingIcon={<Icon glyph={glyph.external} />}
+      className="lib-pen__open"
+    >
       Open in your PDF viewer
     </Button>
   );
@@ -333,6 +352,19 @@ export default function PreviewPen({ libraryItemId, src, href, title, page, laye
           )}
         </span>
         {openOwn}
+        {onFull ? (
+          <IconButton
+            icon={full ? glyph.collapse : glyph.expand}
+            label={full ? 'Leave full screen' : 'Full screen'}
+            toggle
+            active={full}
+            onClick={() => onFull(!full)}
+            tooltip
+            tooltipSide="bottom"
+            className="lib-pen__full"
+            data-hub="pdf-full"
+          />
+        ) : null}
       </div>
       <div
         ref={setScroller}

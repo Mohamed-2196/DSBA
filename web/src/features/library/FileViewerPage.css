@@ -829,6 +829,7 @@ button.lib-qtags__q {
   padding: 0 var(--sp-8) 0 var(--sp-16);
 }
 .lib-pdf__count {
+  flex: 1 1 auto;
   color: var(--ink-2);
   font-size: var(--fs-13);
 }
@@ -920,4 +921,62 @@ button.lib-qtags__q {
 .lib-pdf__mark--top .lib-pdf__marklabel {
   inset-block: 0 auto;
   border-radius: 0 0 6px 0;
+}
+
+/* ── Full screen (COM-431): the drawn pages over the rail, the bars and the details ───────────────────
+   Only the PDF's own bar (and Time me, when the paper is timed) stays above the pages, which scroll in their frame.
+   Classes only change, so the preview keeps its pages, zoom and ink. */
+html:has(.lib-viewer--full) {
+  overflow: hidden;
+}
+html:has(.lib-viewer--full) .noora {
+  display: none;
+}
+.lib-viewer.lib-viewer--full {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.lib-viewer--full > .lib-viewer__head,
+.lib-viewer--full > .lib-viewer__toolbar,
+.lib-viewer--full > .lib-status,
+.lib-viewer--full .lib-meta {
+  display: none;
+}
+.lib-viewer.lib-viewer--full .lib-timer {
+  position: relative;
+  top: auto;
+}
+/* (.has-meta: the details' column goes with them) */
+.lib-viewer.lib-viewer--full .lib-viewer__body,
+.lib-viewer.lib-viewer--full .lib-viewer__body.has-meta {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.lib-viewer.lib-viewer--full .lib-viewer__canvas {
+  min-height: 0;
+  overflow: hidden;
+}
+.lib-viewer--full .lib-pdf {
+  flex: 1 1 auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  padding-bottom: 0;
+}
+/* (the canvas in the selector: it outranks the pen preview's stacked box, whose sheet loads after this one) */
+.lib-viewer.lib-viewer--full .lib-viewer__canvas .lib-pdf__pages,
+.lib-viewer.lib-viewer--full .lib-viewer__canvas .lib-pen__pages {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.lib-viewer--full .lib-pdf__pages {
+  align-content: start;
+  padding-bottom: var(--sp-16);
 }

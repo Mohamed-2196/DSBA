@@ -21,7 +21,7 @@
 //                                            total }): a module page's "Your notes" (enable it for signed-in students
 //                                            while notes are on; each links to /notes/:id, "All" to
 //                                            /notes?module=<id>)
-//   <PreviewPen libraryItemId src href title page layer? />
+//   <PreviewPen libraryItemId src href title page layer? full? onFull? />
 //                                            a library PDF's pages with a pen, for devices whose main input is
 //                                            touch (the library's preview, COM-386): the ink goes into the student's
 //                                            note over that PDF, the one useAnnotate opens. Loaded when first shown

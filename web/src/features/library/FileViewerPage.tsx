@@ -2,7 +2,7 @@
 // images), its details, Download or Open, Star, Copy link and Report. Its uploader sees its review status; moderators
 // can review it here.
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { isApiError } from '../../api/errors';
 import { moduleFilesPath } from '../../lib/modules';
@@ -47,6 +47,7 @@ import { paperContext, questionAnchor, questionMark, usePaperQuestions, usePaper
 import { AskNoora } from './viewer/AskNoora';
 import { ExamTimer, TimeMeButton, TimeMeDialog, timedPaper, useEndAttempt, useTimeMe } from './viewer/ExamTimer';
 import { MetaPanel } from './viewer/MetaPanel';
+import { goBackTo, placeIn, type Place } from './viewer/place';
 import { Preview } from './viewer/Preview';
 import { toolbarLayout, toolbarRoom, type MoreAction } from './viewer/toolbar';
 import './FileViewerPage.css';
@@ -195,6 +196,9 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
   const timing = timer?.paper.id === item.id ? timer : null;
   const { close: closeTimer, score: scoreTimed, dialog: scoreDialog } = useEndAttempt({ end, stop });
   const [scoring, setScoring] = useState(false);
+  // Full screen (COM-431): the drawn pages over the rail, the bars and the details, for this file only.
+  const [fullFor, setFullFor] = useState<string | null>(null);
+  const place = useRef<Place | null>(null);
   const sittings = usePaperSittings(item.moduleId, { enabled: isPaper && item.examYear !== null });
   const report = paperContext(sittings.data?.sittings, item.id)?.reports[0] ?? null;
   // Opened at a tagged question (#q3, from a chapter's list or a thread): the paper marks where it starts.
@@ -254,17 +258,33 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
   const canManage = managesLibrary || (item.isMine && item.status === 'published' && !suspended);
   const status = statusInfo(item.status);
 
-  // Esc goes back to where the student came from.
+  // In and out of full screen at the same place in the paper: what scrolls the pages changes, so the page at the top
+  // is noted before and brought back after (the Preview stays mounted, with its zoom and ink).
+  const full = fullFor === item.id;
+  const toggleFull = useCallback(
+    (on: boolean) => {
+      place.current = placeIn(document.querySelector('.lib-viewer__canvas'));
+      setFullFor(on ? item.id : null);
+    },
+    [item.id],
+  );
+  useLayoutEffect(() => {
+    if (place.current) goBackTo(place.current);
+    place.current = null;
+  }, [full]);
+
+  // Esc leaves full screen, else goes back to where the student came from.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
       if (document.querySelector('[aria-modal="true"], [role="menu"]')) return;
       e.preventDefault();
-      navigate(backTo);
+      if (full) toggleFull(false);
+      else navigate(backTo);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, backTo]);
+  }, [navigate, backTo, full, toggleFull]);
 
   // The download is counted by the API: re-read the item a moment later (cached by id or by slug).
   const counted = () =>
@@ -373,7 +393,7 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
 
   return (
     <div
-      className={cx('lib-viewer', isDesktop ? 'is-app' : 'is-stacked')}
+      className={cx('lib-viewer', isDesktop ? 'is-app' : 'is-stacked', full && 'lib-viewer--full')}
       data-section="library"
       data-hub="file-viewer"
     >
@@ -506,6 +526,8 @@ function FileView({ item, page }: { item: LibraryItem; page: number | null }) {
             mark={mark}
             waitForMark={pointsAtQuestion && questions.isPending}
             pen={writable && !suspended}
+            full={full}
+            onFull={toggleFull}
           />
         </div>
         {metaOpen ? (

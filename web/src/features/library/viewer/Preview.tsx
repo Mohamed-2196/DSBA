@@ -131,7 +131,8 @@ function ImagePreview({ item, src }: { item: LibraryItem; src: string }) {
  * a card with Download or Open. `page` opens a PDF at that page (where a search found its words). `mark` opens it at a
  * tagged question and marks where the question starts: the Hub draws the pages then on every screen, as a browser's own
  * viewer can't be told to mark anything. On a device whose main input is touch, a PDF the student may write over gets
- * a pen on its drawn pages (pdfViewer); the ink goes into their note over it.
+ * a pen on its drawn pages (pdfViewer); the ink goes into their note over it. Drawn pages have a full-screen button
+ * (`onFull`); the page lays them over everything else while `full` is on.
  */
 export function Preview({
   item,
@@ -140,6 +141,8 @@ export function Preview({
   mark = null,
   waitForMark = false,
   pen = false,
+  full = false,
+  onFull,
 }: {
   item: LibraryItem;
   compact: boolean;
@@ -149,6 +152,9 @@ export function Preview({
   waitForMark?: boolean;
   /** the student may write over this PDF (as "Annotate in my notebook" does): a touch device gets a pen on it */
   pen?: boolean;
+  /** the drawn pages fill the screen (COM-431); the frame of the browser's own viewer has its own full screen */
+  full?: boolean;
+  onFull?: (on: boolean) => void;
 }) {
   const touchFirst = useMediaQuery(TOUCH_FIRST);
   const removed = item.status === 'removed';
@@ -216,6 +222,8 @@ export function Preview({
           href={(link.data?.url ?? src) + at}
           title={item.title}
           page={mark?.page ?? page}
+          full={full}
+          onFull={onFull}
           layer={
             mark
               ? (n, doc) => (n === mark.page ? <QuestionMarkBand doc={doc} n={n} mark={mark} ready /> : null)
@@ -229,7 +237,17 @@ export function Preview({
     // Phone browsers show one page of a PDF in a frame, or nothing: the Hub draws it instead, so the paper stays here
     // beside Time me. A question to mark is drawn by the Hub on every screen, and so is a PDF in a browser that can't
     // show one (in a frame, Chrome swaps it for a placeholder page the CSP's frame-src blocks).
-    return <PdfPages src={src} href={(link.data?.url ?? src) + at} title={item.title} page={page} mark={mark} />;
+    return (
+      <PdfPages
+        src={src}
+        href={(link.data?.url ?? src) + at}
+        title={item.title}
+        page={page}
+        mark={mark}
+        full={full}
+        onFull={onFull}
+      />
+    );
   }
 
   return (
