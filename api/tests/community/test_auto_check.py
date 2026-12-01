@@ -557,6 +557,34 @@ def test_a_flagged_reply_is_hidden_and_leaves_the_count(
     assert "Reason: Please keep it kind." in (hid.body or "")
 
 
+def test_swearing_between_friends_is_hidden_and_reaches_reports_as_profanity(
+    harness: Harness, client_for: Clients, student: User, classmate: User, moderator: User, db: Session
+) -> None:
+    thread = new_thread(client_for(student))
+    harness.stub.answers.append(answer("flag", "profanity", "It uses a swear word about an exam."))
+    reply = new_reply(client_for(classmate), thread["id"], body="5ara 3la hal exam 😂")
+
+    assert reply_row(db, reply["id"]).status == PostStatus.hidden  # the normal path: hidden until a rep looks
+    [report] = hub_reports(db)
+    assert (report.target_type, report.reason) == ("reply", "hub_flagged")
+    assert report.note == "Swearing or vulgar words: it uses a swear word about an exam."
+    assert check_of(db, reply["id"]).category == "profanity"
+    assert any(n.title == "Your reply is hidden for now" for n in notifications_for(db, classmate))
+
+
+def test_the_rules_flag_swearing_and_keep_banter_without_it() -> None:
+    assert "profanity" in checks.CATEGORIES
+    assert "profanity" in checks.SCHEMA["properties"]["category"]["enum"]
+    assert "profanity" not in checks.LEFT_UP  # a swear word is hidden like any other flag
+    assert "mild swearing" not in checks.SYSTEM
+    assert "even when they are mild, joking, between friends or aimed at nobody" in checks.SYSTEM
+    assert "would daytime TV bleep it" in checks.SYSTEM
+    assert "exclamations (wallah, ya rab, OMG)" in checks.SYSTEM
+    # COM-424: an emoji must not turn bullying into banter
+    assert "laughing emoji" not in checks.SYSTEM
+    assert "An emoji doesn't make an insult friendly" in checks.SYSTEM
+
+
 def test_a_post_that_couldnt_be_checked_stays_up_and_goes_to_reports(
     harness: Harness, client_for: Clients, student: User, classmate: User, moderator: User, db: Session
 ) -> None:
