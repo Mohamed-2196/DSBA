@@ -41,3 +41,13 @@ test('shows every service when the answer can’t be read', async ({ guest }) =>
   await expect(guest.getByText(/and files uploaded to the library while they wait/)).toBeVisible();
   await expect(guest.getByText(/if you connect one, the Hub gives it/)).toBeVisible();
 });
+
+test('sends people to “Report a bug”, with no email gap, and names Singapore once', async ({ guest }) => {
+  await flags(guest, { nooraAnswers: false, forumCheck: false, notesCheck: false, libraryCheck: false, aiApps: false });
+  await guest.goto('/privacy');
+  await expect(guest.getByText('[CONTACT EMAIL]')).toHaveCount(0);
+  await expect(guest.getByText(/keeps the Hub in Singapore\. Bahrain/)).toBeVisible();
+  await guest.getByRole('region', { name: 'Who’s responsible' }).getByRole('button', { name: 'Report a bug' }).click();
+  await expect(guest.getByRole('dialog')).toBeVisible();
+  await expect(guest.getByLabel('What happened?')).toBeVisible();
+});

@@ -6,6 +6,7 @@
 // the provider's name.
 import type { ReactNode } from 'react';
 import { Page, PageHeader, PageSection, SectionHeader } from '../../ui';
+import { openBugReport } from '../bugs/public';
 import { usePrivacyServices } from './api';
 import { PRIVACY_DETAILS, type PrivacyDetails } from './details';
 import { checkedSurfaces, listed, shownSections } from './privacy';
@@ -16,11 +17,15 @@ function Detail({ value, gap }: { value: string | null; gap: string }) {
   return value ? <>{value}</> : <span className="privacy__gap">[{gap}]</span>;
 }
 
-function ContactEmail({ details }: { details: PrivacyDetails }) {
+/** How to reach the founder: the contact email when there is one, otherwise the Hub's "Report a bug" form, which
+ * works signed out too and comes straight to the admins. */
+function Contact({ details }: { details: PrivacyDetails }) {
   return details.contactEmail ? (
     <a href={`mailto:${details.contactEmail}`}>{details.contactEmail}</a>
   ) : (
-    <span className="privacy__gap">[CONTACT EMAIL]</span>
+    <button type="button" className="privacy__ask" onClick={openBugReport}>
+      Report a bug
+    </button>
   );
 }
 
@@ -101,6 +106,8 @@ export default function PrivacyPage() {
   const checked = checkedSurfaces(shown);
   const d = PRIVACY_DETAILS;
   const region = <Detail value={d.bucketRegion} gap="BUCKET REGION" />;
+  // the servers are in Singapore too, so a Singapore bucket doesn't name the place twice (COM-430 finding 1)
+  const sameRegion = d.bucketRegion === 'Singapore';
   return (
     <Page width="narrow" className="privacy">
       <PageHeader
@@ -124,7 +131,16 @@ export default function PrivacyPage() {
         <p>
           <Detail value={d.fullName} gap="FULL NAME" />, built and run by one student.
           <br />
-          Email: <ContactEmail details={d} />.
+          {d.contactEmail ? (
+            <>
+              Email: <Contact details={d} />.
+            </>
+          ) : (
+            <>
+              To reach me, use the Hub’s <Contact details={d} /> form. It comes straight to me and works signed out too;
+              if you’re not signed in, say how I can reply.
+            </>
+          )}
         </p>
       </Section>
 
@@ -173,7 +189,8 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>Railway</strong> (railway.com) hosts the Hub: servers, database, file storage (Railway Buckets) and
-            daily backups. All your data is with Railway: servers in Singapore, files in {region}.
+            daily backups. All your data is with Railway:{' '}
+            {sameRegion ? 'servers and files in Singapore' : <>servers in Singapore, files in {region}</>}.
           </li>
           <li>
             <strong>Google</strong> does sign-in if you pick “Continue with Google”. It tells me your email and confirms
@@ -235,8 +252,9 @@ export default function PrivacyPage() {
           {shown.nooraAnswers || shown.forumCheck || shown.notesCheck || shown.libraryCheck
             ? 'Railway, Google, Apple, Mozilla, Microsoft and Anthropic'
             : 'Railway, Google, Apple, Mozilla and Microsoft'}{' '}
-          are US companies, and Railway keeps the Hub in Singapore and {region}. Bahrain’s Personal Data Protection
-          Authority lists these countries as giving adequate protection, so data may go there (Order No. 42 of 2022).
+          are US companies, and Railway keeps the Hub in {sameRegion ? 'Singapore' : <>Singapore and {region}</>}.
+          Bahrain’s Personal Data Protection Authority lists these countries as giving adequate protection, so data may
+          go there (Order No. 42 of 2022).
         </p>
       </Section>
 
@@ -278,8 +296,9 @@ export default function PrivacyPage() {
       <Section id="privacy-rights" title="Your rights">
         <ul>
           <li>
-            <strong>See your data:</strong> Your account › Download your data, any time. Or email{' '}
-            <ContactEmail details={d} /> and I’ll reply within 15 working days, free.
+            <strong>See your data:</strong> Your account › Download your data, any time. Or{' '}
+            {d.contactEmail ? 'email' : 'ask me through'} <Contact details={d} /> and I’ll reply within 15 working days,
+            free.
           </li>
           <li>
             <strong>Fix it:</strong> change your name and year in Your account, or ask me.
