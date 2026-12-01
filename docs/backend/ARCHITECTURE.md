@@ -614,8 +614,9 @@ re-chains them at merge.
     (Anthropic docs: `thinking#sampling-parameters`, `models/haiku-5-5/migration-guide#remove-sampling-parameters`,
     verified 2026-12-01). Low effort controls thinking depth and cost, not determinism; repeated evaluations
     measure consistency.
-    **After review (COM-474):** deliberate misspellings and letter/number swaps of a real swear word are
-    `profanity` again; an offer to sell or privately send an exam's questions or answers that names no past year
+    **After review (COM-474):** English swear words misspelt on purpose to get past a filter (fcuk, sh1t) are
+    `profanity` again, English only and with no general "swapped" clause, so Arabizi digits (5=خ) aren't read as
+    swaps of a swear word (COM-472's t81); an offer to sell or privately send an exam's questions or answers that names no past year
     or finished sitting is `exam_leak`. **Accepted gap:** the check can't tell whether a volunteered phone number
     or email really is the author's, so "text me on <number>" stays up even when the number is a classmate's; a
     student can report it.
