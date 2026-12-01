@@ -1,7 +1,7 @@
 // Career Navigator: turn the document's links and "close this gap" steps into real destinations. A lesson link is
 // looked up in the module's chapters (from the API) by the chapter's title, so a renamed chapter degrades to the
 // module's lessons instead of a dead link. A module's files are on its page's Files tab.
-import type { CareerDoc, CareerSkill, ModuleDetail } from '../../../api/types';
+import type { CareerSkill, ModuleDetail } from '../../../api/types';
 import { safeHref, safeInternalPath } from '../../../ui/safeHref';
 import { moduleFilesPath } from '../../../lib/modules';
 
@@ -38,10 +38,4 @@ export function libraryLink(moduleId: string): string {
 /** /forum/new with the title filled in. */
 export function askLink(title: string): string {
   return `/forum/new?title=${encodeURIComponent(title)}`;
-}
-
-/** What to do about a gap skill for a role: the role's own step for it, else the skill's. */
-export function resolveClose(data: CareerDoc, skillId: string, roleId: string): CloseStep | null {
-  const role = data.roles.find((r) => r.id === roleId);
-  return role?.close[skillId] ?? data.skills[skillId]?.close ?? null;
 }

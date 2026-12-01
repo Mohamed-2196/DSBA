@@ -31,8 +31,14 @@ Career Navigator was re-checked on 8 November 2026 (sources in `web/src/features
 brings a saved document up to the seed, and further study lists courses and scholarships with their dates
 (`furtherStudy.options`), which need re-checking every autumn. The CFA Research Challenge card came off on 29 November
 2026 (migration 0072 clears `featured` and the financial analyst's step to it where they still have the seed's words).
-Career Navigator is in tabs (`?part=`): Vacancies, Certificates, Build the skills, Before you apply, Rate my CV and
-Postgraduates, one shown at a time. Vacancies, Certificates and Postgraduates share one search layout (`BoardFilters`: a
+Career Navigator is in tabs (`?part=`): Careers (the default), Vacancies, Certificates, Before you apply, Rate my CV and
+Postgraduates, one shown at a time. Careers (COM-456, founder's card 62d56628, 1 Dec) shows the nine careers on a shelf;
+each career's character (cast-3 deskmates, named by role id) answers seven question chips from a fixed script, with no
+text box and no AI. The script is the Researcher's careers.json (COM-379, facts checked 30 Nov 2026), stored as each
+role's `guide` exactly as written; migration 0079 adds the guides to a saved document and applies the 1 Dec audit (six
+employers, five certificates, the intro, `checkedOn`), each only where the seed's words are still there. The guides
+can't be edited in Manage (an editor's save keeps them), and their postings date fast: re-check them every 4–6 weeks.
+`?part=skills` (Build the skills, now gone with its score ring) opens Careers and keeps `?role=`. Vacancies, Certificates and Postgraduates share one search layout (`BoardFilters`: a
 search, active filters and folding filter groups beside the results, with a count and a sort). Certificates have a field
 (45 since migration 0077: 37 of the 41 added on 12 November, in SOURCES.md; four retired or not for students were left
 out, COM-379) and postgraduate options a kind, a region and a closing day (0076). Rate my CV (`career.cv`; migration
@@ -40,7 +46,7 @@ out, COM-379) and postgraduate options a kind, a region and a closing day (0076)
 the server (`services/cv_rules.py`, no AI and no cost) and against a role's skills; the CV is kept for its owner only
 (upload purpose `cv`, deleted with the account), and the tab offers a message to copy into any AI chat to write or
 improve a CV. It came from the friend's PR #6 (COM-429) and was merged into `feature/backend` on 1 Dec (COM-452,
-review COM-453); 0075 follows 0074 (no names in the footer), so the chain is 0073 → 0074 → 0075 … 0078, one head.
+review COM-453); 0075 follows 0074 (no names in the footer), so the chain is 0073 → 0074 → 0075 … 0079, one head.
 The forum's automatic check (`forum.auto-check`, ARCHITECTURE D20) is built and switched off: with it on, Claude
 checks each new forum picture before others see it ("Picture being checked") and each thread and reply just after it
 is posted; what it flags is hidden and goes to Reports as a report from the Hub, where closing it shows or removes it.
