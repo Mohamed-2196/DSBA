@@ -383,6 +383,10 @@ test('on a 360 phone the bar holds still from “Saving…” to “Saved”; sh
     await penTouches(true);
     await touchLine(cdp, { x, y }, box.width * 0.5, 0);
     const state = page.locator('[data-hub="preview-pen-state"]');
+    // the line waits for the pen to rest: no "Saving…" until a save has been on its way a moment (COM-434)
+    await expect(state).toHaveText('Writing in your notebook');
+    const writing = { bar: await bar.boundingBox(), link: await link.boundingBox() };
+    await page.screenshot({ path: testInfo.outputPath('phone-360-writing.png') });
     await expect(state).toHaveText('Saving…', { timeout: 15_000 });
     const saving = { bar: await bar.boundingBox(), link: await link.boundingBox() };
     await page.screenshot({ path: testInfo.outputPath('phone-360-saving.png') });
@@ -390,7 +394,7 @@ test('on a 360 phone the bar holds still from “Saving…” to “Saved”; sh
     await expect(state).toHaveText('Saved in your notebook', { timeout: 15_000 });
     const saved = { bar: await bar.boundingBox(), link: await link.boundingBox() };
     await page.screenshot({ path: testInfo.outputPath('phone-360-saved.png') });
-    for (const at of [saving, saved]) {
+    for (const at of [writing, saving, saved]) {
       expect(at.bar?.height).toBe(before.bar?.height);
       expect(at.link?.x).toBe(before.link?.x);
       expect(at.link?.y).toBe(before.link?.y);

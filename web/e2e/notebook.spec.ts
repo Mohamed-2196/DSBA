@@ -1,9 +1,9 @@
 // The notebook: Sara writes a note with a picture in it, makes the picture smaller from its corner, moves it to the
 // right, and after a reload the text and the picture are where she left them. Notes are switched on for the spec
 // and put back as they were found.
-import type { CDPSession, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { api, makeFiles, personaContext, switchBack, switchOn } from './support';
+import { api, makeFiles, personaContext, simulatePen, switchBack, switchOn, touchesArePen, touchLine } from './support';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -368,18 +368,6 @@ test('a hovering pen shows a dot where it will land, and the pen’s eraser butt
   }
 });
 
-/** A line written with touches on the screen, through Chrome's own input path (CDP): the browser decides from
- *  `touch-action` whether it pans the page, and sends `pointercancel` when it does, as it does for an S Pen. */
-async function touchLine(cdp: CDPSession, from: { x: number; y: number }, dx: number, dy: number): Promise<void> {
-  const at = (i: number) => [{ x: from.x + (dx * i) / 12, y: from.y + (dy * i) / 12 + (i % 2) * 5 }];
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
-  for (let i = 1; i <= 12; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) });
-    await new Promise((r) => setTimeout(r, 16));
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
-
 test('an S Pen on a tablet writes every line, before and after the tablet remembers a stylus (COM-373)', async ({
   browser,
   run,
@@ -387,22 +375,11 @@ test('an S Pen on a tablet writes every line, before and after the tablet rememb
   // A Galaxy Tab in landscape. Chrome on Android sends the S Pen down the touch path, so touch-action applies to it:
   // here the screen's touches are reported as a pen (pointerType 'pen') while Chrome handles them as it would the pen.
   const ctx = await personaContext(browser, 'sara', { mobile: true });
-  await ctx.addInitScript(() => {
-    const own = Object.getOwnPropertyDescriptor(PointerEvent.prototype, 'pointerType')?.get;
-    if (!own) throw new Error('PointerEvent.prototype.pointerType has no getter, so the pen cannot be simulated');
-    Object.defineProperty(PointerEvent.prototype, 'pointerType', {
-      configurable: true,
-      get(this: PointerEvent): string {
-        const type = own.call(this) as string;
-        return type === 'touch' && (window as Window & { touchIsPen?: boolean }).touchIsPen ? 'pen' : type;
-      },
-    });
-  });
+  await simulatePen(ctx);
   const page = await ctx.newPage();
   await page.setViewportSize({ width: 1280, height: 800 });
   const cdp = await ctx.newCDPSession(page);
-  const penTouches = (on: boolean) =>
-    page.evaluate((v) => ((window as Window & { touchIsPen?: boolean }).touchIsPen = v), on);
+  const penTouches = (on: boolean) => touchesArePen(page, on);
   await page.goto('/notes');
   await page.locator('[data-hub="note-new"]').click();
   await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);

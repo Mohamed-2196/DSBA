@@ -32,6 +32,7 @@ import {
   type APIRequestContext,
   type Browser,
   type BrowserContext,
+  type CDPSession,
   type Page,
 } from '@playwright/test';
 
@@ -679,3 +680,44 @@ export function trackErrors(page: Page): string[] {
 
 /** A newsletter issue number no published issue has: the API refuses a number already out (ST-68). */
 export const freshIssueNumber = (): number => 10_000 + Math.floor(Math.random() * 89_000);
+
+// ── a pen on a tablet (COM-373) ──
+
+/** Lets the context's screen touches report as a pen (pointerType 'pen') while `touchesArePen` is on, so Chrome
+ *  handles them as it does an S Pen on Android: down the touch path, where `touch-action` applies. */
+export async function simulatePen(ctx: BrowserContext): Promise<void> {
+  await ctx.addInitScript(() => {
+    const own = Object.getOwnPropertyDescriptor(PointerEvent.prototype, 'pointerType')?.get;
+    if (!own) throw new Error('PointerEvent.prototype.pointerType has no getter, so the pen cannot be simulated');
+    Object.defineProperty(PointerEvent.prototype, 'pointerType', {
+      configurable: true,
+      get(this: PointerEvent): string {
+        const type = own.call(this) as string;
+        return type === 'touch' && (window as Window & { touchIsPen?: boolean }).touchIsPen ? 'pen' : type;
+      },
+    });
+  });
+}
+
+/** Whether the page's touches are the pen (on) or a finger (off). Needs `simulatePen` on its context. */
+export async function touchesArePen(page: Page, on: boolean): Promise<void> {
+  await page.evaluate((v) => ((window as Window & { touchIsPen?: boolean }).touchIsPen = v), on);
+}
+
+/** A line written with touches on the screen, through Chrome's own input path (CDP): the browser decides from
+ *  `touch-action` whether it pans the page, and sends `pointercancel` when it does, as it does for an S Pen. */
+export async function touchLine(
+  cdp: CDPSession,
+  from: { x: number; y: number },
+  dx: number,
+  dy: number,
+  steps = 12,
+): Promise<void> {
+  const at = (i: number) => [{ x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps + (i % 2) * 5 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) });
+    await new Promise((r) => setTimeout(r, 16));
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
