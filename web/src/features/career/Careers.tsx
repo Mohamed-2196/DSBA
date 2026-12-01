@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type CSSProperties,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -16,7 +17,7 @@ import { careerScreen } from './lib/screen';
 import type { CareerGuide, CareerRole } from '../../api/types';
 import { BREAKPOINTS, useMediaQuery } from '../../state';
 import { useModulesOptional } from '../../state/modules';
-import { Button, Deskmate, Icon, cx, glyph } from '../../ui';
+import { Badge, Button, Deskmate, Icon, cx, glyph } from '../../ui';
 import { careerMate, mateName, type CareerMateName } from '../../ui/deskmates/mates';
 import { scrollMotion } from '../../lib/motion';
 import { useCareerData } from './context';
@@ -55,7 +56,10 @@ function CareerMate({
   className?: string;
 }) {
   const mate = careerMate(roleId);
-  if (!mate) return <span className={cx('career-mate-blank', className)} style={{ width: size, height: size }} />;
+  if (!mate)
+    return (
+      <span className={cx('career-mate-blank', className)} style={{ '--mate-px': `${size}px` } as CSSProperties} />
+    );
   return <Deskmate<CareerMateName> mate={mate} state={pose} size={size} className={className} />;
 }
 
@@ -179,7 +183,7 @@ function GoLink({ children, onClick }: { children: ReactNode; onClick: () => voi
   );
 }
 
-function Block({ block }: { block: NonNullable<AnswerBlock> }) {
+function Block({ block, tools = [] }: { block: NonNullable<AnswerBlock>; tools?: readonly string[] }) {
   switch (block.kind) {
     case 'employers':
       return (
@@ -217,17 +221,32 @@ function Block({ block }: { block: NonNullable<AnswerBlock> }) {
       );
     case 'skills':
       return (
-        <ul role="list" className="career-rows__list career-skillrows">
-          {block.rows.map((s) => (
-            <li key={s.key} className="career-skillrow" data-hub="career-skill-row">
-              <span className="career-skillrow__name">{s.name}</span>
-              <span className={cx('career-skillrow__badge', `is-${s.tone}`)}>
-                {s.tone === 'covered' ? <Icon glyph={glyph.check} size={14} /> : null}
-                {s.badge}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul role="list" className="career-rows__list career-skillrows">
+            {block.rows.map((s) => (
+              <li key={s.key} className="career-skillrow" data-hub="career-skill-row">
+                <span className="career-skillrow__name">{s.name}</span>
+                <span className={cx('career-skillrow__badge', `is-${s.tone}`)}>
+                  {s.tone === 'covered' ? <Icon glyph={glyph.check} size={14} /> : null}
+                  {s.badge}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {/* the role's tools (edited in Manage), so the page still names them (COM-468) */}
+          {tools.length ? (
+            <div className="career-tools" data-hub="career-tools">
+              <p className="career-tools__label">Tools you will use</p>
+              <ul role="list" className="career-tools__list">
+                {tools.map((t) => (
+                  <li key={t}>
+                    <Badge tone="outline">{t}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </>
       );
     case 'certs':
       return (
@@ -288,6 +307,7 @@ function MateTurn({
   bubbles,
   shown,
   block,
+  tools,
   pose = 'idle',
 }: {
   roleId: string;
@@ -295,6 +315,7 @@ function MateTurn({
   bubbles: readonly string[];
   shown: number;
   block?: AnswerBlock;
+  tools?: readonly string[];
   pose?: 'idle' | 'happy';
 }) {
   return (
@@ -304,7 +325,7 @@ function MateTurn({
         {bubbles.slice(0, shown).map((text, i) => (
           <div key={i} className={cx('career-bubble', block && block.at === i && 'has-rows')} data-hub="career-bubble">
             <p className="career-bubble__text">{text}</p>
-            {block && block.at === i && block.kind !== 'sources' ? <Block block={block} /> : null}
+            {block && block.at === i && block.kind !== 'sources' ? <Block block={block} tools={tools} /> : null}
           </div>
         ))}
         {block?.kind === 'sources' && shown >= bubbles.length ? <Block block={block} /> : null}
@@ -526,6 +547,7 @@ export function CareerChat({
                       bubbles={a.bubbles.map((b) => b.text)}
                       shown={shownOf(i, a.bubbles.length)}
                       block={blocks[i] ?? null}
+                      tools={role.tools}
                     />
                   </div>
                 );

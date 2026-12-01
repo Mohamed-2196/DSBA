@@ -130,7 +130,7 @@ export function postingCity(ev: Evidence | undefined): string {
   const m = /\(([^()]+)\)\s*$/.exec(ev.title);
   const where = m ? ((m[1] as string).split(',')[0]?.trim() ?? '') : '';
   if (where) return REGION_NAMES[where] ?? where;
-  const lead = /^([A-Z]{4})\b/.exec(ev.title)?.[1];
+  const lead = /^([A-Z]+)\b/.exec(ev.title)?.[1];
   return (lead && REGION_NAMES[lead]) ?? '';
 }
 

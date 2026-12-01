@@ -129,7 +129,7 @@
 .career-chat__sticky {
   position: sticky;
   top: calc(var(--topbar-h) + 72px);
-  max-height: calc(100dvh - var(--topbar-h) - 88px);
+  max-height: calc(100dvh - var(--topbar-h) - 80px); /* its top (72px) and 8px below */
   overflow-y: auto;
   /* room for the focus rings, which overflow would clip */
   padding: 4px;
@@ -189,7 +189,7 @@
   font-weight: var(--fw-medium);
 }
 .career-chat__asked {
-  margin-top: var(--sp-20);
+  margin-top: var(--sp-16);
 }
 .career-chat__asked ul {
   display: grid;
@@ -539,6 +539,28 @@
 .career-mate-blank {
   display: inline-block;
   flex: none;
+  /* the same size rules as a drawn character (Deskmate.css), so a role without one keeps the layout */
+  width: var(--mate-size, var(--mate-px));
+  height: var(--mate-size, var(--mate-px));
+}
+
+/* The role's tools under the "Which skills?" rows. */
+.career-tools {
+  margin-top: var(--sp-16);
+}
+.career-tools__label {
+  margin: 0 0 var(--sp-8);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-bold);
+}
+.career-tools__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* ── Phone: the shelves, then a career's own screen. ── */

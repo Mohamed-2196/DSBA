@@ -202,6 +202,15 @@ test('?part=skills opens Careers and keeps ?role=', async ({ guest }) => {
   await expect(chat(guest)).toHaveAttribute('data-role-id', 'bi-developer');
 });
 
+test('"Which skills?" names the role’s tools, so they are on the page', async ({ guest }) => {
+  await guest.goto('/career?role=risk-analyst');
+  await expect(guest.locator('[data-hub="career-tools"]')).toHaveCount(0); // not before the question
+  await guest.getByRole('button', { name: 'Which skills?' }).click();
+  const tools = guest.locator('[data-hub="career-tools"]');
+  await expect(tools).toBeVisible();
+  await expect(tools.getByRole('listitem')).toHaveText(['Excel', 'SQL', 'Python or R', 'Reporting tools']);
+});
+
 test('a certificate with a card jumps to it; one without links to the issuer', async ({ guest }) => {
   await guest.goto('/career?role=data-analyst');
   await guest.getByRole('button', { name: 'Which certificates?' }).click();
@@ -241,7 +250,12 @@ test('layout: the name shows first and the sticky column fits a laptop screen, t
       expect((sticky?.y ?? 0) + (sticky?.height ?? 0), at).toBeLessThanOrEqual(size.height);
       const links = guest.getByRole('navigation', { name: 'In this conversation' }).getByRole('link');
       await expect(links).toHaveCount(7);
-      await expect(links.last(), at).toBeInViewport();
+      await expect(links.last(), at).toBeInViewport({ ratio: 1 });
+      // the sticky block fits without scrolling inside itself
+      const scrolls = await guest
+        .locator('[data-hub="career-chat-sticky"]')
+        .evaluate((el) => el.scrollHeight > el.clientHeight);
+      expect(scrolls, at).toBe(false);
       await guest.evaluate(() => sessionStorage.clear());
     }
   }
