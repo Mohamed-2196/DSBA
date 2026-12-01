@@ -152,25 +152,42 @@ test('keyboard only: arrows move along the shelf, Enter picks, and focus moves t
   await expect(shelf.getByRole('radio', { name: 'Consultant' })).toBeFocused();
 });
 
-test('on a 390 px phone the shelf opens each career on its own screen', async ({ guest }) => {
+test('on a 390 px phone the shelf opens each career on its own screen, and Back returns to it', async ({ guest }) => {
   await guest.setViewportSize({ width: 390, height: 844 });
+  await guest.goto('/');
   await guest.goto('/career');
   await expect(guest.getByText('Pick a career to meet.', { exact: false })).toBeVisible();
   await expect(chat(guest)).toHaveCount(0);
-  await guest.getByRole('radio', { name: 'Data analyst' }).click();
-  await expect(guest).toHaveURL(/role=data-analyst/);
+  await guest.getByRole('radio', { name: 'Consultant' }).click();
+  await expect(guest).toHaveURL(/role=consultant/);
   await expect(guest.getByRole('button', { name: 'All careers' })).toBeVisible();
   await expect(guest.getByRole('tablist')).toHaveCount(0); // its own screen
-  await expect(guest.getByRole('heading', { level: 2, name: 'Data analyst' })).toBeVisible();
+  await expect(guest.getByRole('heading', { level: 2, name: 'Consultant' })).toBeVisible();
   await guest.getByRole('button', { name: 'Who hires in Bahrain?' }).click();
   await expect(guest.locator('[data-hub="career-employer-row"]').first()).toBeVisible();
   const width = await guest.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390); // nothing scrolls sideways
+
+  // "All careers" is the same as Back: the shelf, with the keyboard on the career just left
   await guest.getByRole('button', { name: 'All careers' }).click();
+  await expect(guest).toHaveURL(/\/career$/);
   await expect(guest.getByRole('radiogroup', { name: 'Careers' })).toBeVisible();
-  await expect(guest.getByRole('radio', { name: 'Data analyst' })).toBeFocused();
-  await guest.goBack(); // the browser's Back returns to the career, with its answers
+  await expect(guest.getByRole('radio', { name: 'Consultant' })).toBeFocused();
+  await guest.goBack(); // leaves Career Navigator: no extra entry for the career
+  await expect(guest).toHaveURL(/\/$/);
+  await guest.goForward();
+  await guest.goForward(); // the career again, with its answer kept for the session
+  await expect(guest).toHaveURL(/role=consultant/);
   await expect(guest.locator('[data-hub="career-you"]')).toHaveCount(1);
+
+  // the system Back from a career also returns to the shelf
+  await guest.goBack();
+  await expect(guest.getByRole('radiogroup', { name: 'Careers' })).toBeVisible();
+  // a link straight to a career: "All careers" swaps in the shelf without leaving the page
+  await guest.goto('/career?role=risk-analyst');
+  await guest.getByRole('button', { name: 'All careers' }).click();
+  await expect(guest).toHaveURL(/\/career$/);
+  await expect(guest.getByRole('radio', { name: 'Risk analyst' })).toBeFocused();
 });
 
 test('?part=skills opens Careers and keeps ?role=', async ({ guest }) => {

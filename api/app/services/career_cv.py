@@ -45,7 +45,7 @@ def _role(doc: CareerDoc, role_id: str) -> tuple[str, list[cv_rules.Skill]]:
     """The role's title and its skills, most important first; 422 for a role the page doesn't show."""
     role = next((r for r in doc.roles if r.id == role_id), None)
     if role is None:
-        raise invalid("roleId", "Pick one of the roles in Build the skills.")
+        raise invalid("roleId", "Pick one of the careers on the page.")
     skills = [
         cv_rules.Skill(sid, doc.skills[sid].name, [t.module for t in doc.skills[sid].taught])
         for sid in role.skills

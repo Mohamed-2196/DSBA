@@ -572,8 +572,10 @@ export function Careers({
   };
   // Back on the shelf from a career's own screen (phone), the keyboard lands on the career just left.
   const returning = useRef(false);
+  const [leftId, setLeftId] = useState<string | null>(null);
   const back = () => {
     returning.current = true;
+    setLeftId(role.id);
     onPick(null);
   };
   useEffect(() => {
@@ -595,7 +597,7 @@ export function Careers({
       <CareerShelf
         roles={data.roles}
         current={phone ? null : role.id}
-        start={role.id}
+        start={picked ? role.id : (leftId ?? role.id)}
         onPick={onPick}
         shelfRef={shelfRef}
       />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { CareerDoc } from '../../api/types';
 import { BREAKPOINTS, useMediaQuery, useQueryParam, useSetQueryParams } from '../../state';
 import { Button, EmptyState, glyph, Icon, Page, PageHeader, Panel, QueryError, Skeleton } from '../../ui';
@@ -41,13 +42,27 @@ export function CareerBody({ data }: { data: CareerDoc }) {
   useEffect(() => {
     if (partParam === 'skills') setParams({ part: null }, { replace: true });
   }, [partParam, setParams]);
+  // A desktop swaps the career in place. A phone opens it on a screen of its own, as a new history entry, so the
+  // system Back returns to the shelf; "All careers" goes back the same way when the shelf opened it.
+  const navigate = useNavigate();
+  const location = useLocation();
+  const fromShelf = (location.state as { careerShelf?: boolean } | null)?.careerShelf === true;
   const pickRole = useCallback(
     (id: string | null) => {
-      // a phone opens the career on its own screen, so Back returns to the shelf; a desktop swaps it in place
-      setRoleParam(id, { replace: !phone });
-      if (phone) window.scrollTo({ top: 0 });
+      if (!phone) {
+        setRoleParam(id, { replace: true });
+        return;
+      }
+      window.scrollTo({ top: 0 });
+      if (id === null && fromShelf) navigate(-1);
+      else if (id === null) setRoleParam(null, { replace: true });
+      else {
+        const search = new URLSearchParams(location.search);
+        search.set('role', id);
+        navigate({ search: `?${search.toString()}` }, { state: { careerShelf: true } });
+      }
     },
-    [setRoleParam, phone],
+    [setRoleParam, phone, fromShelf, navigate, location.search],
   );
   // On a phone, a career's conversation is a screen of its own: no page title or tabs above it.
   const ownScreen = phone && part === 'careers' && roleParam !== null && role !== undefined;

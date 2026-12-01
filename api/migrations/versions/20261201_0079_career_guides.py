@@ -156,19 +156,29 @@ def _bare(value: Any) -> Any:
 
 
 def _swap(item: dict[str, Any], fields: dict[str, tuple[Any, Any]], what: str, back: bool) -> dict[str, Any]:
+    """The item with its fields' new words (back: the old ones). All or nothing: if an editor changed any of the
+    fields, the item stays as it is, so a card is never half old and half new, and the log says which field."""
+    edited = []
+    for key, (old, new) in fields.items():
+        if _bare(item.get(key)) not in (_bare(old), _bare(new)):
+            edited.append(key)
+    if edited:
+        if not back:
+            log.warning("Career Navigator: %s's %s was edited, so it stays", what, ", ".join(edited))
+        return item
     out = dict(item)
     for key, (old, new) in fields.items():
         before, after = (new, old) if back else (old, new)
         if _bare(out.get(key)) == _bare(before):
             out[key] = copy.deepcopy(after)
-        elif _bare(out.get(key)) != _bare(after) and not back:
-            log.warning("Career Navigator: %s's %s was edited, so it stays", what, key)
     return out
 
 
 def rechecked(doc: dict[str, Any], *, back: bool = False) -> dict[str, Any]:
     """The document with the guides and the 1 December fixes (back: without them). Safe to run twice."""
-    out = _swap(doc, PAGE, "the page", back)
+    out = dict(doc)
+    for key, change in PAGE.items():  # the page's two lines are separate fixes
+        out = _swap(out, {key: change}, "the page", back)
     out["employers"] = [
         _swap(e, EMPLOYERS[e.get("id", "")], str(e.get("id")), back) if e.get("id") in EMPLOYERS else e
         for e in doc.get("employers", [])

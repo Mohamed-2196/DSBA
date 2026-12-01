@@ -41,7 +41,7 @@ from app.services.storage import Storage, get_storage
 from app.services.uploads import IMAGE_CONTENT_TYPES, file_type_for
 
 CAREER_KEY = "career"
-MAX_BYTES = 512 * 1024  # as JSON; the starting document is about 40 KB
+MAX_BYTES = 512 * 1024  # as JSON; the starting document is about 230 KB, most of it the nine careers' guides
 CHANGED = "Someone saved Career Navigator after you opened it. Load it again, then make your changes."
 
 

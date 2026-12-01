@@ -908,7 +908,7 @@ def test_the_december_recheck_keeps_an_editors_changes_and_runs_once(caplog: pyt
     CareerDoc.model_validate(out)
     assert out["intro"] == "An editor's own intro."
     tableau = next(c for c in out["certs"] if c["id"] == "tableau")
-    assert (tableau["name"], tableau["short"]) == ("Tableau (editor)", "Tableau Desktop Foundations")
+    assert (tableau["name"], tableau["short"]) == ("Tableau (editor)", "Tableau")  # all or nothing: it stays
     assert next(r for r in out["roles"] if r["id"] == "data-analyst")["guide"]["summary"] == "An editor's own summary."
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 2
     caplog.clear()
