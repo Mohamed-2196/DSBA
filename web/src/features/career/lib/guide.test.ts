@@ -284,7 +284,7 @@ describe('answers', () => {
       { key: 'excel', name: 'Excel modelling', badge: 'Only an intro in ST2187', tone: 'gap' },
       {
         key: 'new:ai-assist',
-        name: 'Using AI to draft code, then checking it',
+        name: 'Using an AI assistant',
         badge: 'Partly in ST2195',
         tone: 'partly',
       },
@@ -298,19 +298,23 @@ describe('answers', () => {
     const code = (id: string) => moduleSeed.find((m) => m.id === id) ?? null;
     const rows = doc.roles.map((role) => {
       const ai = skillRows(role.guide!.skills, doc, code).find((row) => row.key === 'new:ai-assist');
-      if (ai) expect(ai.name).toBe('Using AI to draft code, then checking it');
-      return [role.id, ai?.badge ?? null];
+      return [role.id, ai?.name ?? null, ai?.badge ?? null];
     });
+    // only data analyst's 21-word name is shortened; the others keep the Researcher's own words
     expect(rows).toEqual([
-      ['data-analyst', 'Partly in ST2195'],
-      ['data-scientist', 'Partly in ST2195'],
-      ['business-analyst', 'Not in a module'],
-      ['bi-developer', 'Partly in ST2195'],
-      ['risk-analyst', null],
-      ['financial-analyst', 'Not in a module'],
-      ['ml-engineer', 'Partly in ST2195'],
-      ['product-analyst', 'Not in a module'],
-      ['consultant', 'Not in a module'],
+      ['data-analyst', 'Using AI to draft code, then checking it', 'Partly in ST2195'],
+      ['data-scientist', 'Using an AI assistant to write code, then testing it', 'Partly in ST2195'],
+      [
+        'business-analyst',
+        'Using AI to draft requirements and minutes, then checking them with the people involved',
+        'Not in a module',
+      ],
+      ['bi-developer', 'Checking AI-written DAX and SQL', 'Partly in ST2195'],
+      ['risk-analyst', null, null],
+      ['financial-analyst', 'Checking AI-drafted summaries and models against the source documents', 'Not in a module'],
+      ['ml-engineer', 'Reviewing code an AI assistant wrote', 'Partly in ST2195'],
+      ['product-analyst', 'Measuring AI features and checking AI-generated answers about metrics', 'Not in a module'],
+      ['consultant', 'Researching and drafting with AI, then checking every source', 'Not in a module'],
     ]);
   });
 

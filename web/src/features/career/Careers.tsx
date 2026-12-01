@@ -12,6 +12,7 @@ import {
   type Ref,
 } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { careerScreen } from './lib/screen';
 import type { CareerGuide, CareerRole } from '../../api/types';
 import { BREAKPOINTS, useMediaQuery } from '../../state';
 import { useModulesOptional } from '../../state/modules';
@@ -123,13 +124,12 @@ export function CareerShelf({
           </>
         );
         if (phone) {
-          const search = new URLSearchParams(location.search);
-          search.set('role', r.id);
+          const screen = careerScreen(location.search, r.id);
           return (
             <div key={r.id} role="listitem" className="career-shelf__linkwrap">
               <Link
-                to={{ search: `?${search.toString()}` }}
-                state={{ careerShelf: true }}
+                to={screen.to}
+                state={screen.state}
                 className="career-shelf__item"
                 data-tone={r.id}
                 data-role-id={r.id}
@@ -331,7 +331,7 @@ export function CareerChat({
   onMeetAnother: () => void;
 }) {
   const data = useCareerData();
-  const compact = useMediaQuery('(max-width: 1099px)');
+  const compact = !useMediaQuery(BREAKPOINTS.desktop);
   const modules = useModulesOptional();
   const guide = role.guide ?? null;
   const script = useMemo(() => guide?.script ?? [], [guide]);
@@ -613,7 +613,7 @@ export function Careers({
   const phone = useMediaQuery(BREAKPOINTS.mobile);
   const shelfRef = useRef<HTMLDivElement>(null);
   const focusShelf = () => {
-    const el = shelfRef.current?.querySelector<HTMLElement>(phone ? 'a' : '[tabindex="0"]');
+    const el = shelfRef.current?.querySelector<HTMLElement>('[tabindex="0"]');
     el?.focus({ preventScroll: true });
     shelfRef.current?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
   };

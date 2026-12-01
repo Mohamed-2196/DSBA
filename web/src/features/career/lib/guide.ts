@@ -213,10 +213,16 @@ function moduleBadge(moduleId: string, depth: number, code: ModuleCode): { badge
   return { badge: `Partly in ${m.unitCode}`, tone: 'partly' };
 }
 
+/** The Designer's short names for skills whose Researcher name is too long for a row (COM-464 I3). */
+const SHORT_SKILL_NAMES: Record<string, string> = {
+  'Using an AI assistant to draft SQL, DAX or Python, then checking every line against the data':
+    'Using AI to draft code, then checking it',
+};
+
 /**
  * The career's skills, once each: the page's own name and the deepest module that teaches it (skills[].taught). A
- * skill the page doesn't list yet uses the Researcher's modules. The Designer shortens ai-assist's name; the
- * programming module covers checking the code only (depth 2).
+ * skill the page doesn't list yet uses the Researcher's name (or the Designer's short one) and modules; for
+ * ai-assist, the programming module covers checking the code only (depth 2).
  */
 export function skillRows(skills: readonly GuideSkill[], doc: CareerDoc, code: ModuleCode): SkillRowData[] {
   const rows: SkillRowData[] = [];
@@ -237,8 +243,7 @@ export function skillRows(skills: readonly GuideSkill[], doc: CareerDoc, code: M
         });
     const deepest = [...taught].sort((a, b) => b.depth - a.depth)[0];
     const badge = deepest ? moduleBadge(deepest.module, deepest.depth, code) : null;
-    const name =
-      page?.name ?? (s.proposedSkillId === 'ai-assist' ? 'Using AI to draft code, then checking it' : s.name);
+    const name = page?.name ?? SHORT_SKILL_NAMES[s.name] ?? s.name;
     rows.push({ key, name, ...(badge ?? { badge: 'Not in a module', tone: 'gap' }) });
   }
   return rows;

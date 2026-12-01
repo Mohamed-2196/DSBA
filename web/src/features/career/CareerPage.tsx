@@ -8,6 +8,7 @@ import { AfterDsba } from './AfterDsba';
 import { Postgraduates } from './Postgraduates';
 import { useCareer } from './api';
 import { Careers } from './Careers';
+import { careerScreen, openedFromShelf } from './lib/screen';
 import { Certificates } from './Certificates';
 import { CareerContext } from './context';
 import { CareerPartPanel, CareerSections, type CareerPart } from './CareerSections';
@@ -46,7 +47,7 @@ export function CareerBody({ data }: { data: CareerDoc }) {
   // system Back returns to the shelf; "All careers" goes back the same way when the shelf opened it.
   const navigate = useNavigate();
   const location = useLocation();
-  const fromShelf = (location.state as { careerShelf?: boolean } | null)?.careerShelf === true;
+  const fromShelf = openedFromShelf(location.state);
   const pickRole = useCallback(
     (id: string | null) => {
       if (!phone) {
@@ -57,9 +58,8 @@ export function CareerBody({ data }: { data: CareerDoc }) {
       if (id === null && fromShelf) navigate(-1);
       else if (id === null) setRoleParam(null, { replace: true });
       else {
-        const search = new URLSearchParams(location.search);
-        search.set('role', id);
-        navigate({ search: `?${search.toString()}` }, { state: { careerShelf: true } });
+        const screen = careerScreen(location.search, id);
+        navigate(screen.to, { state: screen.state });
       }
     },
     [setRoleParam, phone, fromShelf, navigate, location.search],
