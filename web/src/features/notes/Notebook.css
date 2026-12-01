@@ -156,16 +156,20 @@ html:has(.nb--full) .noora {
   gap: 6px;
   min-width: 0;
 }
-.nb-saved > svg,
-.nb-saved > .ui-spinner {
+/* One box for every state's icon (spinner, pen, tick, notebook), so changing it moves nothing (COM-439). */
+.nb-saved__icon {
   flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
   font-size: 15px;
 }
 .nb-saved.is-saved {
   color: var(--success);
   font-weight: var(--fw-bold);
 }
-.nb-saved.is-saved > svg {
+.nb-saved.is-saved .nb-saved__icon > svg {
   stroke-width: 2.4;
 }
 .nb-saved.is-offline,
@@ -202,6 +206,24 @@ html:has(.nb--full) .noora {
 }
 .nb-saved__words > * {
   min-width: 0;
+}
+/* The calm states' verb takes the room of the widest one (the others drawn invisibly, bold), so "Writing in",
+   "Saving to" and "Saved in" leave the notebook's picker where it is (COM-439). */
+.nb-saved__words > .nb-saved__verb {
+  flex: none;
+  display: inline-grid;
+  justify-items: start;
+}
+.nb-saved__verb > * {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.nb-saved__ghost {
+  visibility: hidden;
+  font-weight: var(--fw-bold);
+}
+.nb-saved__ghost::before {
+  content: attr(data-verb);
 }
 .nb-saved__book {
   max-width: 100%;
