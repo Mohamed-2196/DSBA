@@ -37,7 +37,7 @@ def png(color: str = "red", size: tuple[int, int] = (40, 30)) -> bytes:
 
 
 def answer(verdict: str = "clear", category: str = "none", reason: str = "Nothing against the rules.") -> Message:
-    return message(json.dumps({"verdict": verdict, "category": category, "reason": reason}))
+    return message(json.dumps({"reason": reason, "category": category, "verdict": verdict}))  # SCHEMA's order
 
 
 def message(text: str, *, stop: str = "end_turn") -> Message:
@@ -604,6 +604,42 @@ def test_the_rules_protect_study_posts_and_omit_unsupported_sampling_params() ->
     req = checks.build_request(checks.text_content(None, "hello"), get_settings())
     for unsupported in ("temperature", "top_p", "top_k"):
         assert unsupported not in req
+
+
+def test_claude_gives_its_reason_before_its_verdict() -> None:
+    # COM-487: the hold-out's own phone and email were flagged while Claude's reason called them fine; with the
+    # verdict first, Claude decided before it reasoned.
+    assert list(checks.SCHEMA["properties"]) == ["reason", "category", "verdict"]
+    assert checks.SCHEMA["required"] == ["reason", "category", "verdict"]
+    assert '"reason" first, then "category", then "verdict"' in checks.SYSTEM
+    assert 'the category is "none" and the verdict is "clear"' in checks.SYSTEM
+    assert "Nothing against the rules." not in checks.SYSTEM  # a fixed clear reason would mean deciding first
+    req = checks.build_request(checks.text_content(None, "hello"), get_settings())
+    sent = json.dumps(req["output_config"])  # what goes to Anthropic asks for the reason before the verdict
+    assert sent.index('"reason"') < sent.index('"verdict"')
+
+
+def test_the_rules_separate_name_calling_from_gulf_swearing() -> None:
+    # COM-487 (b): friendly name-calling with no swear word stays up; (c) Gulf/Arabizi genital and excrement curses
+    # are profanity even aimed at a thing.
+    assert "calling a friend an animal or a fool with no swear word in it" in checks.SYSTEM
+    assert "slang that only means bad, lousy or rubbish" in checks.SYSTEM
+    assert "Any slang word for the genitals, the anus or the backside is vulgar" in checks.SYSTEM
+    assert "telling someone to eat excrement" in checks.SYSTEM
+    assert "Arabic script or Arabizi with digits, even with an emoji, between friends" in checks.SYSTEM
+    assert "even when they are mild, joking, between friends or aimed at nobody" in checks.SYSTEM
+
+
+def test_the_answer_is_read_whatever_order_its_fields_come_in() -> None:
+    for text in (
+        '{"reason": "A student shares their own number for a study group.", "category": "none", "verdict": "clear"}',
+        '{"verdict": "clear", "category": "none", "reason": "A student shares their own number for a study group."}',
+    ):
+        v = checks.verdict_of(message(text))
+        assert v.verdict == CheckVerdict.clear
+        assert v.category is None
+    flagged = checks.verdict_of(message('{"reason": "A vulgar word.", "category": "profanity", "verdict": "flag"}'))
+    assert (flagged.verdict, flagged.category, flagged.reason) == (CheckVerdict.flagged, "profanity", "A vulgar word.")
 
 
 def test_a_post_that_couldnt_be_checked_stays_up_and_goes_to_reports(

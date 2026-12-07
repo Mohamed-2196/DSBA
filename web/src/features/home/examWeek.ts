@@ -41,6 +41,11 @@ export function upNextDate(session: ExamSession | null, led: SessionEvent | null
   return led && session.next.id === led.id ? null : session.next;
 }
 
+/** The heading's word: "on now" while an exam over several days is under way, else its day (examDayWord). */
+export function examHeadingWord(exam: Pick<SessionEvent, 'days' | 'when' | 'started'>): string {
+  return exam.started ? 'on now' : examDayWord(exam.days, exam.when);
+}
+
 /** "today", "tomorrow", "Thursday" within the week, "3 Nov" after: the heading's day. */
 export function examDayWord(days: number, date: Date): string {
   if (days <= 0) return 'today';

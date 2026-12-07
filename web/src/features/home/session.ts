@@ -15,7 +15,7 @@ export interface SessionEvent extends CalendarEvent {
   when: Date;
   /** its last day (endDate, else its first) */
   last: Date;
-  /** it began before today and is still on: Up next says "On now" */
+  /** a date over several days that has begun (today or earlier) and is still on: Up next says "On now" */
   started: boolean;
 }
 
@@ -32,7 +32,7 @@ export interface ExamSession {
  * days (one "session"). Falls back to the next other date (break, deadline…) within 60 days. null when the calendar has nothing ahead.
  * Home counts down to confirmed dates only: sample dates (placeholders, `sample: true`) and programme events
  * stay on the Calendar page. A date that runs over several days (`endDate`) counts until its last day: while it is on,
- * it is 0 days away and `started` (COM-421).
+ * it is 0 days away and `started`, from its first day (COM-421, COM-488).
  */
 export function getExamSession(
   events: readonly CalendarEvent[],
@@ -57,7 +57,8 @@ export function getExamSession(
       const when = parseDay(e.date);
       const last = e.endDate ? parseDay(e.endDate) : when;
       const days = daysBetween(today, when);
-      const started = days < 0 && daysBetween(today, last) >= 0;
+      // On now: a date over several days, from its first day to its last (a one-day date on its day is "today").
+      const started = days <= 0 && daysBetween(today, last) >= 0 && daysBetween(when, last) > 0;
       return { ...e, days: started ? 0 : days, module: getModule(e.moduleId), when, last, started };
     })
     .filter((e) => e.days >= 0 && e.days <= horizon && daysBetween(today, e.last) >= 0)

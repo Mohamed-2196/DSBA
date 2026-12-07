@@ -5,6 +5,7 @@ import type { CalendarEvent } from '../calendar/public';
 import {
   ALL_EXAM_WEEK_PARTS,
   examDayWord,
+  examHeadingWord,
   examWeekExam,
   moduleDatesAhead,
   mostAskedChapter,
@@ -102,6 +103,14 @@ describe('examDayWord', () => {
     expect(examDayWord(1, thu)).toBe('tomorrow');
     expect(examDayWord(2, thu)).toBe('Thursday');
     expect(examDayWord(9, thu)).toBe('22 Oct');
+  });
+});
+
+describe('examHeadingWord', () => {
+  it('says "on now" while an exam over several days is under way, else the day', () => {
+    expect(examHeadingWord({ ...sessionEvent({}, 0), started: true })).toBe('on now');
+    expect(examHeadingWord(sessionEvent({}, 0))).toBe('today');
+    expect(examHeadingWord(sessionEvent({}, 1))).toBe('tomorrow');
   });
 });
 

@@ -4,13 +4,51 @@
 import { Link } from 'react-router-dom';
 import type { CohortYear } from '../../state';
 import { Deskmate, QueryError, Skeleton } from '../../ui';
-import { UpcomingEvents, typeLabel } from '../calendar/public';
+import { UpcomingEvents } from '../calendar/public';
 import { formatDay, formatLongDay } from '../../lib/dates';
 import { upNextDate } from './examWeek';
 import type { ExamSession, SessionEvent } from './session';
 import { numberWord } from './time';
+import { upNextLabel, upNextMate } from './upNext';
 
-const LABEL: Record<string, string> = { exam: 'Next exam', mock: 'Next mock exam' };
+/** The big word or number on the left ("On now", "12 days to go", "Tomorrow") and Blink beside it. */
+export function DayCount({ next }: { next: SessionEvent }) {
+  return (
+    <>
+      <p className="home-next__count" aria-hidden="true">
+        {next.started ? (
+          <span className="home-next__soon">On now</span>
+        ) : next.days > 1 ? (
+          <>
+            <span className="home-next__days u-display-num">{next.days}</span>
+            <span className="home-next__unit">days to go</span>
+          </>
+        ) : (
+          <span className="home-next__soon">{next.days === 1 ? 'Tomorrow' : 'Today'}</span>
+        )}
+      </p>
+      {/* Blink holds up the days left on its card; while the date is on, it rests with no number. */}
+      <Deskmate mate="blink" {...upNextMate(next)} size={80} className="home-next__mate" />
+    </>
+  );
+}
+
+/** The date's day, or while it is on, its last day ("Until Thursday 10 December"); with the count for screen readers. */
+export function DayWhen({ next }: { next: SessionEvent }) {
+  return next.started ? (
+    <p className="home-next__when">
+      <span className="visually-hidden">On now, </span>
+      Until <time dateTime={next.endDate ?? next.date}>{formatLongDay(next.last)}</time>
+    </p>
+  ) : (
+    <p className="home-next__when">
+      <time dateTime={next.date}>{formatLongDay(next.when)}</time>
+      <span className="visually-hidden">
+        , {next.days > 1 ? `in ${next.days} days` : next.days === 1 ? 'tomorrow' : 'today'}
+      </span>
+    </p>
+  );
+}
 
 /** What follows the next exam in the same session: 'Then five more exams, until 30 January.' */
 function restLine(session: ExamSession): string | null {
@@ -26,47 +64,21 @@ function restLine(session: ExamSession): string | null {
   return `Then ${parts.join(' and ')}, until ${formatDay(last.when, { year: false })}.`;
 }
 
-function NextDate({ next, session }: { next: SessionEvent; session: ExamSession }) {
+export function NextDate({ next, session }: { next: SessionEvent; session: ExamSession }) {
   const name = next.module ? next.module.name : next.title;
   const code = next.unitCode || next.module?.unitCode || null;
   const to = next.moduleId ? `/modules/${next.moduleId}` : `/calendar?event=${encodeURIComponent(next.id)}`;
   const rest = restLine(session);
   return (
     <div className={`home-next home-next--${next.type}`} data-hub="home-next-exam">
-      <p className="home-next__count" aria-hidden="true">
-        {next.started ? (
-          <span className="home-next__soon">On now</span>
-        ) : next.days > 1 ? (
-          <>
-            <span className="home-next__days u-display-num">{next.days}</span>
-            <span className="home-next__unit">days to go</span>
-          </>
-        ) : (
-          <span className="home-next__soon">{next.days === 1 ? 'Tomorrow' : 'Today'}</span>
-        )}
-      </p>
-      {/* Blink holds up the count: the days left on its card. */}
-      <Deskmate mate="blink" state="countdown" count={Math.max(0, next.days)} size={80} className="home-next__mate" />
+      <DayCount next={next} />
       <div className="home-next__text">
-        <p className="home-next__label">{next.resit ? 'Next resit' : (LABEL[next.type] ?? typeLabel(next.type))}</p>
+        <p className="home-next__label">{upNextLabel(next)}</p>
         <Link to={to} className="home-next__name">
           {code ? <span className="home-next__code u-code">{code}</span> : null}
           {name}
         </Link>
-        {next.started ? (
-          // A mock week under way (COM-421): its last day, not the first, which is behind.
-          <p className="home-next__when">
-            <span className="visually-hidden">On now, </span>
-            Until <time dateTime={next.endDate ?? next.date}>{formatLongDay(next.last)}</time>
-          </p>
-        ) : (
-          <p className="home-next__when">
-            <time dateTime={next.date}>{formatLongDay(next.when)}</time>
-            <span className="visually-hidden">
-              , {next.days > 1 ? `in ${next.days} days` : next.days === 1 ? 'tomorrow' : 'today'}
-            </span>
-          </p>
-        )}
+        <DayWhen next={next} />
         {rest ? <p className="home-next__rest">{rest}</p> : null}
       </div>
     </div>
