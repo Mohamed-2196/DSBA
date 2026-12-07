@@ -244,7 +244,7 @@ def own_connections(engine: Engine) -> Iterator[sessionmaker[Session]]:
 
 
 def test_two_first_sign_ins_at_once_share_one_salt(own_connections: sessionmaker[Session]) -> None:
-    """Right after migration 0080 (or a reset) the account has no salt; two browsers signing in at once must not
+    """Right after migration 0081 (or a reset) the account has no salt; two browsers signing in at once must not
     each make one, or the later commit voids the earlier browser's cookie."""
     user_id = uuid.uuid4()
     with own_connections() as setup:

@@ -323,7 +323,7 @@ The password and cover release passed both GitHub CI jobs. Railway's
 - Mohamed (7 Dec, on COM-249): "Do the standard please, I dont think locking make sense". Recorded under D4.
 - Every sign-in, step-up and password change makes the browser *known* to the account: an HttpOnly cookie
   (`dsba_browser`, `__Host-` in production) holding a keyed tag for the account, a nonce and an HMAC with
-  `users.browser_salt` (migration 0080), up to five accounts per browser, for a year (`services/known_browsers.py`). A
+  `users.browser_salt` (migration 0081), up to five accounts per browser, for a year (`services/known_browsers.py`). A
   known browser skips the address's back-off and keeps its per-network limits until its own wrong passwords (counted by
   a nonce of its own, `sign_in_attempts.browser`) reach the ten free ones: a copied cookie adds at most ten guesses a
   day per copy, and expires a year after it was made (the time is signed). Signing out takes that account out of the
