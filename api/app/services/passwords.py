@@ -7,22 +7,25 @@
 - Checking a password does the same work whether or not the account exists or has a password (a dummy hash stands
   in), and a failure answers the same: nothing tells whether an address has an account.
 - Limits (DSBA_SIGN_IN_*, DSBA_SIGN_UPS_*; decision D4), counted in sign_in_attempts under advisory locks, before
-  the password is checked: wrong passwords for an address from one network (an IP address, or an IPv6 /64), wrong
-  passwords for an address from anywhere, sign-in attempts from one network, and sign-ups from one network per hour
-  and per day. An address is counted by its rate-limit key (name+tag@ and Gmail's dots fold together), stored as a
-  keyed hash. The rows are swept after KEEP_ATTEMPTS."""
+  the password is checked: wrong passwords for an address from one network (an IP address, or an IPv6 /64), sign-in
+  attempts from one network, and sign-ups from one network per hour and per day. Wrong passwords for an address from
+  anywhere make a browser the account doesn't know back off (backoff_wait); a known browser (services/known_browsers.py)
+  skips that, so nobody can lock the owner out (SEC-67). An address is counted by its rate-limit key (name+tag@ and
+  Gmail's dots fold together), stored as a keyed hash, the same whether or not it has an account. The rows are swept
+  after KEEP_ATTEMPTS."""
 
 from __future__ import annotations
 
+import math
 import secrets
 import unicodedata
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
 from argon2 import PasswordHasher, profiles
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -111,10 +114,35 @@ def _wait(db: Session, where: list[ColumnElement[bool]], limit: int, window: tim
     return window_wait(db, SignInAttempt.created_at, where, limit=limit, window=window, now=utcnow())
 
 
-def check_sign_in(db: Session, email: str, ip: str | None) -> None:
+def backoff_wait(db: Session, key: str) -> int:
+    """Seconds a browser the account doesn't know waits before its next password for the address `key` (0: none). The
+    first DSBA_SIGN_IN_FREE_FAILURES_PER_ADDRESS wrong passwords in a day are free; after each one past them, the wait
+    from that failure starts at DSBA_SIGN_IN_BACKOFF_SECONDS and doubles, up to DSBA_SIGN_IN_BACKOFF_MAX_SECONDS. With
+    the defaults (10; 1 minute; 16 minutes) a guesser gets about 100 tries a day, as NIST SP 800-63B §5.2.2 asks."""
+    s = get_settings()
+    now = utcnow()
+    row = db.execute(
+        select(func.count(), func.max(SignInAttempt.created_at)).where(
+            SignInAttempt.kind == AttemptKind.sign_in_failed,
+            SignInAttempt.account_key == key,
+            SignInAttempt.created_at > now - DAY,
+        )
+    ).one()
+    count: int = row[0]
+    newest: datetime | None = row[1]
+    over = count - s.sign_in_free_failures_per_address
+    if newest is None or over < 0:
+        return 0
+    pause = min(s.sign_in_backoff_seconds * 2 ** min(over, 30), s.sign_in_backoff_max_seconds)
+    left = (newest + timedelta(seconds=pause) - now).total_seconds()
+    return max(0, math.ceil(left))
+
+
+def check_sign_in(db: Session, email: str, ip: str | None, *, known_browser: bool) -> None:
     """Before a password is checked for `email` (signing in, confirming it's you, changing it): 429 rate_limited
-    when this network tried too often, or too many wrong passwords were tried for the address. Takes the locks the
-    attempt's row is then added under (record())."""
+    when this network tried too often or too many wrong passwords for the address, or, for a browser the account
+    doesn't know (`known_browser` False, as for every address without an account), while it backs off. Takes the
+    locks the attempt's row is then added under (record())."""
     s = get_settings()
     key = account_key(email)
     lock(db, f"sign-in:{key}")
@@ -130,7 +158,7 @@ def check_sign_in(db: Session, email: str, ip: str | None) -> None:
             s.sign_in_failures_per_address_network_per_hour,
             HOUR,
         ),
-        _wait(db, [failed, SignInAttempt.account_key == key], s.sign_in_failures_per_address_per_hour, HOUR),
+        0 if known_browser else backoff_wait(db, key),
     )
     if wait:
         raise rate_limited(wait, TOO_MANY.format(human_wait(wait)))

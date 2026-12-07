@@ -55,7 +55,11 @@ def test_good_production_settings_start() -> None:
     assert s.problems() == []
     assert check(s) is s
     # safe by default in production
-    assert (s.session_cookie, s.csrf_cookie) == ("__Host-dsba_session", "__Host-dsba_csrf")
+    assert (s.session_cookie, s.csrf_cookie, s.browser_cookie) == (
+        "__Host-dsba_session",
+        "__Host-dsba_csrf",
+        "__Host-dsba_browser",
+    )
     assert s.cookie_secure is True
     assert s.s3_create_bucket is False
 
@@ -83,9 +87,12 @@ def test_good_production_settings_start() -> None:
             "DSBA_SIGN_IN_FAILURES_PER_ADDRESS_NETWORK_PER_HOUR is above its default (10)",
         ),
         (
-            {"sign_in_failures_per_address_per_hour": 51},
-            "DSBA_SIGN_IN_FAILURES_PER_ADDRESS_PER_HOUR is above its default (50)",
+            {"sign_in_free_failures_per_address": 11},
+            "DSBA_SIGN_IN_FREE_FAILURES_PER_ADDRESS is above its default (10)",
         ),
+        ({"sign_in_backoff_seconds": 59}, "DSBA_SIGN_IN_BACKOFF_SECONDS is below its default (60)"),
+        ({"sign_in_backoff_max_seconds": 900}, "DSBA_SIGN_IN_BACKOFF_MAX_SECONDS is below its default (960)"),
+        ({"browser_cookie": "dsba_browser"}, "DSBA_BROWSER_COOKIE must start with __Host-"),
         ({"smtp_starttls": False}, "DSBA_SMTP_STARTTLS must be true"),
         ({"session_days": 90}, "DSBA_SESSION_DAYS must be from 1 to 30"),
         ({"s3_bucket": ""}, "DSBA_S3_BUCKET is empty"),

@@ -26,7 +26,7 @@ from app.core.security import hash_token, new_token
 from app.core.time import utcnow
 from app.models import AiAppConnection, AttemptKind, CalendarPrefs, PasswordReset, User, UserSession
 from app.schemas.auth import PasswordChange, PasswordResetRequest, ResetLinkOut, SignInRequest, SignUpRequest
-from app.services import access, outbox, passwords, sessions
+from app.services import access, known_browsers, outbox, passwords, sessions
 from app.services.audit import record
 from app.services.google import GoogleFlowError, GoogleIdentity
 from app.services.identifiers import admin_identifiers, destination_hint, normalize_email
@@ -88,11 +88,13 @@ def _end_ai_apps(db: Session, user: User) -> None:
 
 def end_other_access(db: Session, user: User) -> None:
     """Ends the account's access that needs no session (SEC-66): the private calendar and widget links stop working
-    (the student can make new ones) and AI apps are disconnected. Sessions are the caller's. The caller commits.
+    (the student can make new ones), AI apps are disconnected, and no browser is known to the account any more (SEC-67:
+    its next sign-in makes that browser known). Sessions are the caller's. The caller commits.
 
     It takes the account's lock first, the one sessions.hold_live takes before making a link or connecting an app: a
     request already making one finishes before this clears it, and one that comes later finds its session ended."""
     sessions.lock_account(db, user.id)
+    known_browsers.forget_all(user)
     _end_ai_apps(db, user)
     db.execute(
         update(CalendarPrefs)
@@ -123,13 +125,13 @@ def sign_up(db: Session, body: SignUpRequest, ip: str | None) -> User:
     return user
 
 
-def sign_in(db: Session, body: SignInRequest, ip: str | None) -> User:
+def sign_in(db: Session, body: SignInRequest, ip: str | None, browser: str | None) -> User:
     """The account for this email address and password. An unknown address, an account without a password and a
-    wrong password answer the same, after the same work. Errors: invalid_email, invalid_credentials (422),
-    rate_limited (429)."""
+    wrong password answer the same, after the same work. `browser`: the request's known-browser cookie
+    (known_browsers.cookie). Errors: invalid_email, invalid_credentials (422), rate_limited (429)."""
     email = normalize_email(body.email)
-    passwords.check_sign_in(db, email, ip)
     user = find_user(db, email)
+    passwords.check_sign_in(db, email, ip, known_browser=known_browsers.is_known(user, browser))
     right = passwords.matches(user.password_hash if user is not None else None, body.password)  # the work, always
     if user is None or not right:
         passwords.record(db, AttemptKind.sign_in_failed, email, ip)
@@ -141,26 +143,33 @@ def sign_in(db: Session, body: SignInRequest, ip: str | None) -> User:
     return user
 
 
-def confirm_password(db: Session, user: User, password: str, ip: str | None, field: str = "password") -> None:
+def confirm_password(
+    db: Session, user: User, password: str, ip: str | None, browser: str | None, field: str = "password"
+) -> None:
     """Checks the signed-in account's own password (confirming it's you, changing it), under the same limits as
-    signing in. Errors: wrong_password (422 on `field`), rate_limited (429), forbidden (403: no password)."""
+    signing in (`browser`: the request's known-browser cookie). Errors: wrong_password (422 on `field`), rate_limited
+    (429), forbidden (403: no password)."""
     if user.password_hash is None:
         raise forbidden("Your account has no password. Continue with Google to confirm it's you.")
-    passwords.check_sign_in(db, user.email, ip)
+    passwords.check_sign_in(db, user.email, ip, known_browser=known_browsers.is_known(user, browser))
     if not passwords.matches(user.password_hash, password):
         passwords.record(db, AttemptKind.sign_in_failed, user.email, ip)
         db.commit()
         raise invalid(field, "That isn't your current password. Try again.", code="wrong_password")
 
 
-def set_password(db: Session, user: User, sess: UserSession | None, body: PasswordChange, ip: str | None) -> None:
-    """Adds or changes the account's password, then signs out its other sessions and sends a notice. Changing one
-    needs the current password; adding one (an account that signs in with Google) needs a recent sign-in. The caller
-    commits. Errors: step_up_required (403), wrong_password, weak_password (422), rate_limited (429)."""
+def set_password(
+    db: Session, user: User, sess: UserSession | None, body: PasswordChange, ip: str | None, browser: str | None
+) -> None:
+    """Adds or changes the account's password, then signs out its other sessions, ends their other access (known
+    browsers too) and sends a notice. Changing one needs the current password; adding one (an account that signs in
+    with Google) needs a recent sign-in. The caller commits and makes this browser known again
+    (known_browsers.remember). Errors: step_up_required (403), wrong_password, weak_password (422), rate_limited
+    (429)."""
     if user.password_hash is not None:
         if body.current_password is None:
             raise invalid("currentPassword", "Enter your current password.", code="wrong_password")
-        confirm_password(db, user, body.current_password, ip, field="currentPassword")
+        confirm_password(db, user, body.current_password, ip, browser, field="currentPassword")
     else:
         sessions.require_step_up(sess)
     passwords.check_new(body.new_password, user.email, field="newPassword")

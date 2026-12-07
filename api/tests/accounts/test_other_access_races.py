@@ -115,7 +115,7 @@ def race(own_connections: sessionmaker[Session]) -> Iterator[Race]:
 def _password_change(s: Session, r: Race) -> None:
     user = s.get_one(User, r.user_id)
     body = PasswordChange(current_password=PASSWORD, new_password=NEW_PASSWORD)
-    signin.set_password(s, user, s.get_one(UserSession, r.owner), body, None)
+    signin.set_password(s, user, s.get_one(UserSession, r.owner), body, None, None)
     s.commit()
 
 

@@ -22,7 +22,7 @@ from app.schemas.auth import (
     SignUpRequest,
 )
 from app.schemas.common import ErrorResponse
-from app.services import accounts, google, sessions, signin
+from app.services import accounts, google, known_browsers, sessions, signin
 from app.services.google import GoogleFlowError
 
 router = router_for("auth")
@@ -66,10 +66,11 @@ def sign_up(body: SignUpRequest, request: Request, response: Response, sess: Cur
 def sign_in(body: SignInRequest, request: Request, response: Response, sess: CurrentSession, db: DB) -> SignInResult:
     """Sign in with an email address and a password. A wrong password and an address without an account (or without a
     password) answer the same: invalid_credentials (422). This browser's previous session ends; read the CSRF cookie
-    again afterwards.
+    again afterwards. Every sign-in makes the browser known to the account (an HttpOnly cookie): wrong passwords for
+    the address from elsewhere make other browsers wait, never this one.
 
     Errors: invalid_email, invalid_credentials (422), rate_limited (429, with retryAfter)."""
-    user = signin.sign_in(db, body, client_ip(request))
+    user = signin.sign_in(db, body, client_ip(request), known_browsers.cookie(request))
     sessions.renew(db, user, sess, request, response)
     db.commit()
     return SignInResult(user=accounts.me_out(user), is_new_user=False)
@@ -142,11 +143,13 @@ def reset_password(
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(sess: CurrentSession, db: DB) -> Response:
-    """End this browser's session (no error when not signed in). The CSRF cookie is replaced too."""
+def logout(request: Request, sess: CurrentSession, db: DB) -> Response:
+    """End this browser's session (no error when not signed in), and this browser is no longer known to the account.
+    The CSRF cookie is replaced too."""
+    resp = Response(status_code=status.HTTP_204_NO_CONTENT)
     if sess is not None:
         sessions.revoke(sess)
         db.commit()
-    resp = Response(status_code=status.HTTP_204_NO_CONTENT)
+        known_browsers.forget(sess.user_id, request, resp)
     clear_session_cookie(resp)
     return resp

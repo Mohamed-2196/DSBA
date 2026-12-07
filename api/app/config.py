@@ -32,7 +32,7 @@ SMTPS_PORT = 465  # SMTP with TLS from the start (no STARTTLS)
 PRIVATE_RANGES = ("192.168.0.0/16", "172.16.0.0/12", "10.0.0.0/8", "127.0.0.0/8", "fd00::/8", "::1/128")
 RAISABLE_LIMITS = (
     "sign_in_failures_per_address_network_per_hour",
-    "sign_in_failures_per_address_per_hour",
+    "sign_in_free_failures_per_address",
     "sign_ins_per_network_per_hour",
     "sign_ups_per_network_per_hour",
     "sign_ups_per_network_per_day",
@@ -69,10 +69,11 @@ class Settings(BaseSettings):
     # (<web_base_url>/api/v1/auth/google/callback, which must reach the API on the app's own origin).
     web_base_url: str = "http://127.0.0.1:5173"
 
-    # Sessions. In production the cookies default to __Host-dsba_session and __Host-dsba_csrf, and Secure. The web
-    # app reads the CSRF cookie by name (VITE_CSRF_COOKIE when it is built), so the two must agree.
+    # Sessions. In production the cookies default to __Host-dsba_session, __Host-dsba_csrf and __Host-dsba_browser,
+    # and Secure. The web app reads the CSRF cookie by name (VITE_CSRF_COOKIE when it is built), so the two must agree.
     session_cookie: str = "dsba_session"
     csrf_cookie: str = "dsba_csrf"
+    browser_cookie: str = "dsba_browser"  # the known-browser cookie (services/known_browsers.py)
     session_days: int = 30
     cookie_secure: bool = False  # True behind HTTPS (the default in production)
     cookie_domain: str | None = None
@@ -82,11 +83,15 @@ class Settings(BaseSettings):
     # the Docker network). Empty (the default): the peer is the client.
     trusted_proxies: Annotated[list[IPNetwork], NoDecode] = Field(default_factory=list)
 
-    # Signing in with a password (services/passwords.py). A network is an IPv4 address or an IPv6 /64. Wrong passwords
-    # for an address from one network lock that pair out for the hour; from everywhere together they only slow the
-    # address down (decision D4). Every limit answers 429 with the wait.
+    # Signing in with a password (services/passwords.py; decision D4). A network is an IPv4 address or an IPv6 /64.
+    # Wrong passwords for an address from one network lock that pair out for the hour. From everywhere together, a
+    # browser that never signed in to the account backs off: the free failures in a day, then a wait after each one
+    # that starts at the backoff and doubles up to its max (about 100 guesses a day). A known browser skips the
+    # back-off. Every limit answers 429 with the wait.
     sign_in_failures_per_address_network_per_hour: int = 10
-    sign_in_failures_per_address_per_hour: int = 50
+    sign_in_free_failures_per_address: int = 10
+    sign_in_backoff_seconds: int = 60
+    sign_in_backoff_max_seconds: int = 960
     sign_ins_per_network_per_hour: int = 60  # attempts, right or wrong
     sign_ups_per_network_per_hour: int = 10
     sign_ups_per_network_per_day: int = 30
@@ -283,6 +288,8 @@ class Settings(BaseSettings):
                 self.session_cookie = f"{HOST_PREFIX}dsba_session"
             if "csrf_cookie" not in given:
                 self.csrf_cookie = f"{HOST_PREFIX}dsba_csrf"
+            if "browser_cookie" not in given:
+                self.browser_cookie = f"{HOST_PREFIX}dsba_browser"
             if "cookie_secure" not in given:
                 self.cookie_secure = True
             if "s3_create_bucket" not in given:
@@ -352,7 +359,12 @@ class Settings(BaseSettings):
         # Cookies, origins and addresses
         if not self.cookie_secure:
             add("DSBA_COOKIE_SECURE must be true: the session cookie must only travel over HTTPS.")
-        for name, value in (("DSBA_SESSION_COOKIE", self.session_cookie), ("DSBA_CSRF_COOKIE", self.csrf_cookie)):
+        cookies = (
+            ("DSBA_SESSION_COOKIE", self.session_cookie),
+            ("DSBA_CSRF_COOKIE", self.csrf_cookie),
+            ("DSBA_BROWSER_COOKIE", self.browser_cookie),
+        )
+        for name, value in cookies:
             if not value.startswith(HOST_PREFIX):
                 add(f"{name} must start with {HOST_PREFIX} (it is {value!r}), so that no other host can set it.")
         if not 1 <= self.session_days <= MAX_SESSION_DAYS:
@@ -381,6 +393,13 @@ class Settings(BaseSettings):
                 if getattr(self, name) > default:
                     add(
                         f"DSBA_{name.upper()} is above its default ({default}). Set DSBA_ALLOW_RAISED_LIMITS=true if "
+                        "that is on purpose."
+                    )
+            for name in ("sign_in_backoff_seconds", "sign_in_backoff_max_seconds"):
+                default = type(self).model_fields[name].default
+                if getattr(self, name) < default:
+                    add(
+                        f"DSBA_{name.upper()} is below its default ({default}). Set DSBA_ALLOW_RAISED_LIMITS=true if "
                         "that is on purpose."
                     )
 

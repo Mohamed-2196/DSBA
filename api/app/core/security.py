@@ -8,7 +8,8 @@ __Host-dsba_session and __Host-dsba_csrf: Secure, Path=/, no Domain, so no other
            HMAC(secret, "csrf:" + SHA-256(session token)), so a cookie planted by someone else fails (finding 14).
            Without one (signing in), any matching pair passes.
 CSRFMiddleware keeps the CSRF cookie in step: the bound token whenever a session cookie is sent or set (sign-in
-rotates it), a fresh random one when the session cookie is cleared (sign-out). Both are SameSite=Lax."""
+rotates it), a fresh random one when the session cookie is cleared (sign-out). Both are SameSite=Lax. A third,
+DSBA_BROWSER_COOKIE, marks a browser that signed in to an account before (services/known_browsers.py)."""
 
 from __future__ import annotations
 

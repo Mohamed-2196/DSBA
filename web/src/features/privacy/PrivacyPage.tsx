@@ -330,9 +330,11 @@ export default function PrivacyPage() {
 
       <Section id="privacy-cookies" title="Cookies and your browser">
         <p>
-          Just two cookies, both to keep you signed in safely: a session cookie and a security (CSRF) cookie. No ad or
-          tracking cookies. Your browser also remembers a few settings (theme, where Mini Noora sits, a guest’s year and
-          lesson progress). Signing out clears your personal ones, which matters on shared lab computers.
+          Three cookies, all to keep you signed in safely: a session cookie, a security (CSRF) cookie, and one that
+          remembers this browser signed in to your account before, so someone guessing your password elsewhere can’t
+          lock you out. It holds a code, not your name or email. No ad or tracking cookies. Your browser also remembers
+          a few settings (theme, where Mini Noora sits, a guest’s year and lesson progress). Signing out clears your
+          personal ones, which matters on shared lab computers.
         </p>
       </Section>
 

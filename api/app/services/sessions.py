@@ -24,6 +24,7 @@ from app.core.security import client_ip, hash_token, new_token, set_session_cook
 from app.core.time import utcnow
 from app.models import PushSubscription, User, UserSession
 from app.schemas.auth import SessionInfo
+from app.services import known_browsers
 
 USER_AGENT_MAX = 300
 MAX_LIVE = 20  # live sessions per user; the least recently used ones beyond that are revoked
@@ -52,7 +53,8 @@ def create(db: Session, user: User, request: Request, response: Response) -> Use
 
 def renew(db: Session, user: User, current: UserSession | None, request: Request, response: Response) -> UserSession:
     """Replaces this browser's session with a new one (sign-in, step-up): revokes the old row, creates the new one,
-    tidies up and keeps the user under MAX_LIVE sessions. The caller commits.
+    tidies up, keeps the user under MAX_LIVE sessions and makes the browser known to the account
+    (known_browsers.remember). The caller commits.
 
     The same person's browser keeps its notifications (web push, tied to the session): they move to the new session,
     as the page doesn't reload after a step-up to subscribe again. Signed in as someone else, they stay with the old
@@ -70,6 +72,7 @@ def renew(db: Session, user: User, current: UserSession | None, request: Request
             .values(session_id=sess.id)
         )
     cap(db, user.id)
+    known_browsers.remember(user, request, response)
     return sess
 
 

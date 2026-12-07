@@ -105,7 +105,8 @@ export interface paths {
          * Sign In
          * @description Sign in with an email address and a password. A wrong password and an address without an account (or without a
          *     password) answer the same: invalid_credentials (422). This browser's previous session ends; read the CSRF cookie
-         *     again afterwards.
+         *     again afterwards. Every sign-in makes the browser known to the account (an HttpOnly cookie): wrong passwords for
+         *     the address from elsewhere make other browsers wait, never this one.
          *
          *     Errors: invalid_email, invalid_credentials (422), rate_limited (429, with retryAfter).
          */
@@ -193,7 +194,8 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description End this browser's session (no error when not signed in). The CSRF cookie is replaced too.
+         * @description End this browser's session (no error when not signed in), and this browser is no longer known to the account.
+         *     The CSRF cookie is replaced too.
          */
         post: operations["logout_api_v1_auth_logout_post"];
         delete?: never;

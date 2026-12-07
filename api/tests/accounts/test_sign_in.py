@@ -240,8 +240,9 @@ def test_wrong_passwords_lock_the_address_from_one_network(
 def test_wrong_passwords_from_everywhere_slow_the_address(
     client_for: ClientFor, make_user: Callable[..., User], set_option: SetOption, from_ip: None
 ) -> None:
+    """For a browser that never signed in to the account; a known one isn't slowed (test_known_browser.py)."""
     make_user(email="spray@example.com", password=PASSWORD)
-    set_option("sign_in_failures_per_address_per_hour", 4)
+    set_option("sign_in_free_failures_per_address", 4)
     c = client_for()
     for i in range(4):
         body = {"email": "spray@example.com", "password": "guess guess guess"}

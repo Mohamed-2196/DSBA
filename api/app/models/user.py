@@ -46,6 +46,9 @@ class User(Base):
     email_confirmed_at: Mapped[datetime | None]
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)  # Google's id for the person
     password_hash: Mapped[str | None] = mapped_column(String(255))  # argon2id; None: signs in with Google only
+    # Signs this account's known-browser cookies (services/known_browsers.py). None: no browser is known; a takeover,
+    # a reset link and a password change clear it, so the cookies made before count for nothing.
+    browser_salt: Mapped[str | None] = mapped_column(String(32))
     display_name: Mapped[str | None] = mapped_column(String(60))  # None until the profile step
     year: Mapped[int | None] = mapped_column(SmallInteger)  # cohort 1-3; None = not a current student
     status: Mapped[UserStatus] = mapped_column(

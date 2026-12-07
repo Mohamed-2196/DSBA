@@ -28,7 +28,7 @@ from app.schemas.auth import (
     StepUpResult,
 )
 from app.schemas.common import ErrorResponse
-from app.services import accounts, google, sessions, signin
+from app.services import accounts, google, known_browsers, sessions, signin
 from app.services.storage import get_storage
 
 router = router_for("me")
@@ -110,20 +110,23 @@ def step_up(
     confirms by continuing with Google again (POST /auth/google), which signs this browser in afresh.
 
     Errors: wrong_password (422), rate_limited (429), forbidden (403: the account has no password)."""
-    signin.confirm_password(db, user, body.password, client_ip(request))
+    signin.confirm_password(db, user, body.password, client_ip(request), known_browsers.cookie(request))
     renewed = sessions.renew(db, user, sess, request, response)
     db.commit()
     return StepUpResult(expires_in=sessions.step_up_left(renewed))
 
 
 @router.put("/me/password", response_model=Me, responses=STEP_UP)
-def set_password(body: PasswordChange, request: Request, user: CurrentUser, sess: CurrentSession, db: DB) -> Me:
+def set_password(
+    body: PasswordChange, request: Request, response: Response, user: CurrentUser, sess: CurrentSession, db: DB
+) -> Me:
     """Change your password (with `currentPassword`), or add one to an account that signs in with Google (within ten
     minutes of signing in, else step_up_required). Every other browser signed in to the account is signed out.
 
     Errors: wrong_password (422 on currentPassword), weak_password (422 on newPassword), step_up_required (403),
     rate_limited (429)."""
-    signin.set_password(db, user, sess, body, client_ip(request))
+    signin.set_password(db, user, sess, body, client_ip(request), known_browsers.cookie(request))
+    known_browsers.remember(user, request, response)
     db.commit()
     return accounts.me_out(user)
 
