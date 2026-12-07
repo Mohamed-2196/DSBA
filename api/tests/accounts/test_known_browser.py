@@ -9,6 +9,7 @@ import time
 import uuid
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -196,9 +197,9 @@ def test_a_copied_cookie_backs_off_like_a_stranger(client_for: ClientFor, make_u
     assert _try(home, "copied@example.com", PASSWORD, _net(98)).status_code == 200
 
 
-def test_a_known_browser_signing_in_again_gets_a_fresh_budget(client_for: ClientFor, make_user: MakeUser) -> None:
-    """Typos on the owner's own browser use up its budget; the right password (from another network, so the
-    per-network limit doesn't stop it first) renews the cookie with a new nonce."""
+def test_a_known_browser_spends_its_own_budget(client_for: ClientFor, make_user: MakeUser) -> None:
+    """Ten typos on the owner's own browser use up its budget: then it backs off like everyone (the right password from
+    another network, so the per-network limit doesn't stop it first)."""
     make_user(email="typos@example.com", password=PASSWORD)
     owner = client_for()
     assert _try(owner, "typos@example.com", PASSWORD, _net(1)).status_code == 200
@@ -207,6 +208,32 @@ def test_a_known_browser_signing_in_again_gets_a_fresh_budget(client_for: Client
     assert _try(owner, "typos@example.com", PASSWORD, _net(3)).status_code == 429  # its budget is spent: back-off
     other = client_for()
     assert sign_in_with(other, "typos@example.com").status_code == 429  # the address backs off for strangers too
+
+
+def test_signing_in_again_gives_a_fresh_budget(client_for: ClientFor, make_user: MakeUser) -> None:
+    """The right password renews the cookie with a new nonce: its own ten free typos start again."""
+    make_user(email="again@example.com", password=PASSWORD)
+    owner = client_for()
+    assert _try(owner, "again@example.com", PASSWORD, _net(1)).status_code == 200
+    for i in range(9):
+        assert _try(owner, "again@example.com", GUESS, _net(10 + i % 3)).status_code == 422
+    assert _try(owner, "again@example.com", PASSWORD, _net(20)).status_code == 200
+    for i in range(10):
+        assert _try(owner, "again@example.com", GUESS, _net(30 + i % 3)).status_code == 422
+    assert _try(owner, "again@example.com", GUESS, _net(40)).status_code == 429
+
+
+def test_an_entry_older_than_a_year_is_refused(
+    client_for: ClientFor, make_user: MakeUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The time it was made is inside the HMAC, so a copy kept for over a year stops counting, whatever its Max-Age."""
+    make_user(email="old67@example.com", password=PASSWORD)
+    owner = client_for()
+    assert _try(owner, "old67@example.com", PASSWORD, _net(1)).status_code == 200
+    _spray(client_for, "old67@example.com")
+    later = time.time() + known_browsers.MAX_AGE.total_seconds() + 60
+    monkeypatch.setattr(known_browsers, "time", SimpleNamespace(time=lambda: later))
+    assert _try(owner, "old67@example.com", PASSWORD, _net(99)).status_code == 429
 
 
 @pytest.fixture

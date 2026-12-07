@@ -11,7 +11,7 @@
   attempts from one network, and sign-ups from one network per hour and per day. Wrong passwords for an address from
   anywhere make a browser the account doesn't know back off (backoff_wait); a known browser (services/known_browsers.py)
   skips that until its own wrong passwords use up the same free budget, so nobody can lock the owner out (SEC-67) and
-  a copied cookie guesses no faster than anyone. An address is counted by its rate-limit key (name+tag@ and
+  a copied cookie adds at most ten guesses a day per copy. An address is counted by its rate-limit key (name+tag@ and
   Gmail's dots fold together), stored as a keyed hash, the same whether or not it has an account. The rows are swept
   after KEEP_ATTEMPTS."""
 

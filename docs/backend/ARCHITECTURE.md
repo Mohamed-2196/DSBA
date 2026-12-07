@@ -466,9 +466,10 @@ questions they raised:
   known browser skips the per-address count and keeps its per-network limits, until its own wrong passwords in a day
   reach the ten everyone gets free (OWASP: the device cookie goes into lockout, not the account). Every other browser
   backs off after ten wrong passwords for the address in a day: a wait after each further one, from 1 minute doubling to
-  16 minutes, so a guesser gets about 100 tries a day from any number of networks, a copied cookie included. Addresses
-  without an account back off the same way (D19). A takeover, a reset link and a password change rotate the account's
-  salt, so old known browsers count for nothing. The same rules guard confirming it's you and changing the password.
+  16 minutes, so a guesser gets about 100 tries a day from any number of networks, plus at most ten per copied cookie. A
+  cookie's entry is refused a year after it was made (the time is inside the HMAC). Addresses without an account back
+  off the same way (D19). A takeover, a reset link and a password change rotate the account's salt, so old known
+  browsers count for nothing. The same rules guard confirming it's you and changing the password.
 - **D5 The newsletter editor is a form.** Sections and their blocks get real schemas, and reps edit them
   with fields, not JSON. It must work on a phone.
 - **D6 Contribute means upload.** "Contribute" opens the library upload (sign-in first for guests). GitHub stays

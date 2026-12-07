@@ -319,8 +319,9 @@ The password and cover release passed both GitHub CI jobs. Railway's
   (`dsba_browser`, `__Host-` in production) holding a keyed tag for the account, a nonce and an HMAC with
   `users.browser_salt` (migration 0080), up to five accounts per browser, for a year (`services/known_browsers.py`). A
   known browser skips the address's back-off and keeps its per-network limits until its own wrong passwords (counted by
-  a nonce of its own, `sign_in_attempts.browser`) reach the ten free ones: a copied cookie guesses no faster than
-  anyone. Signing out takes that account out of the cookie.
+  a nonce of its own, `sign_in_attempts.browser`) reach the ten free ones: a copied cookie adds at most ten guesses a
+  day per copy, and expires a year after it was made (the time is signed). Signing out takes that account out of the
+  cookie.
 - Every other browser backs off (`passwords.backoff_wait`): 10 wrong passwords a day for the address are free, then a
   wait after each further one, 1 minute doubling to 16 minutes (about 100 guesses a day). Settings
   `DSBA_SIGN_IN_FREE_FAILURES_PER_ADDRESS`, `DSBA_SIGN_IN_BACKOFF_SECONDS`, `DSBA_SIGN_IN_BACKOFF_MAX_SECONDS`; the
