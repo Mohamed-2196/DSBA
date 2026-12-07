@@ -4,13 +4,12 @@
 import { Link } from 'react-router-dom';
 import type { CohortYear } from '../../state';
 import { Deskmate, QueryError, Skeleton } from '../../ui';
-import { UpcomingEvents, typeLabel } from '../calendar/public';
+import { UpcomingEvents } from '../calendar/public';
 import { formatDay, formatLongDay } from '../../lib/dates';
 import { upNextDate } from './examWeek';
 import type { ExamSession, SessionEvent } from './session';
 import { numberWord } from './time';
-
-const LABEL: Record<string, string> = { exam: 'Next exam', mock: 'Next mock exam' };
+import { upNextLabel, upNextMate } from './upNext';
 
 /** What follows the next exam in the same session: 'Then five more exams, until 30 January.' */
 function restLine(session: ExamSession): string | null {
@@ -26,7 +25,7 @@ function restLine(session: ExamSession): string | null {
   return `Then ${parts.join(' and ')}, until ${formatDay(last.when, { year: false })}.`;
 }
 
-function NextDate({ next, session }: { next: SessionEvent; session: ExamSession }) {
+export function NextDate({ next, session }: { next: SessionEvent; session: ExamSession }) {
   const name = next.module ? next.module.name : next.title;
   const code = next.unitCode || next.module?.unitCode || null;
   const to = next.moduleId ? `/modules/${next.moduleId}` : `/calendar?event=${encodeURIComponent(next.id)}`;
@@ -45,10 +44,10 @@ function NextDate({ next, session }: { next: SessionEvent; session: ExamSession 
           <span className="home-next__soon">{next.days === 1 ? 'Tomorrow' : 'Today'}</span>
         )}
       </p>
-      {/* Blink holds up the count: the days left on its card. */}
-      <Deskmate mate="blink" state="countdown" count={Math.max(0, next.days)} size={80} className="home-next__mate" />
+      {/* Blink holds up the days left on its card; while the date is on, it rests with no number. */}
+      <Deskmate mate="blink" {...upNextMate(next)} size={80} className="home-next__mate" />
       <div className="home-next__text">
-        <p className="home-next__label">{next.resit ? 'Next resit' : (LABEL[next.type] ?? typeLabel(next.type))}</p>
+        <p className="home-next__label">{upNextLabel(next)}</p>
         <Link to={to} className="home-next__name">
           {code ? <span className="home-next__code u-code">{code}</span> : null}
           {name}
