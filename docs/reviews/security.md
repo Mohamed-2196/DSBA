@@ -41,17 +41,17 @@ exact attack the takeover exists to defeat.
 | ID | Severity | Owner | Title |
 |---|---|---|---|
 | SEC-66 | **major** | accounts (`services/signin.py:159`, `:298`; `sessions.py:87`) | Feeds and AI apps survive a takeover, a reset link and a password change: the squatter keeps reading the owner's calendar |
-| SEC-67 | minor (D4 trade-off) | sign-in (`services/passwords.py:133`; `config.py:88`) | Anyone can lock a password-only student out for an hour, again and again; the same limit allows 1,200 guesses a day per account |
+| SEC-67 | minor (D4 trade-off; **fixed**, COM-490) | sign-in (`services/passwords.py:133`; `config.py:88`) | Anyone can lock a password-only student out for an hour, again and again; the same limit allows 1,200 guesses a day per account |
 | SEC-68 | minor (unverified) | Google (`services/signin.py:200`; `google.py:312`) | Any Google account with a verified email takes over an unconfirmed account, even where Google doesn't own the address |
 | SEC-69 | minor (unverified) | sign-in (`config.py:89-91`; `google.py:51`) | A shared campus network gets 30 sign-ups a day and 60 sign-ins an hour for everyone on it |
 | SEC-70 | minor | deployment (go-live B9; DEPLOYMENT.md §5) | The SEC-50 check on Railway doesn't test a forged `X-Forwarded-For` |
-| SEC-71 | nit (D19 trade-off) | sign-up (`services/signin.py:93`) | Sign-up tells whether an address has an account |
+| SEC-71 | nit (D19 trade-off; **kept**, founder 7 Dec) | sign-up (`services/signin.py:93`) | Sign-up tells whether an address has an account |
 
 Status on `com-265-signin-fixes` (`e605b7a1`, and the code review's race fixed after it): **SEC-66 fixed** and **SEC-68
 fixed** in code, with regression tests;
 **SEC-69 decided**: launch-fortnight values in DEPLOYMENT.md section 13, set on Railway for launch day and put back
-on Mon 14 Dec. **SEC-70** is a deployment step (go-live checklist B9). **SEC-67** and **SEC-71** stay open, after
-launch; Mohamed is asked on the final yes.
+on Mon 14 Dec. **SEC-70** is a deployment step (go-live checklist B9). After launch (Mohamed, 7 Dec 2026): **SEC-67
+fixed** on `com-490-signin-backoff` (COM-490: a known-browser cookie and a back-off, D4) and **SEC-71 kept** (D19).
 
 Top three things to do:
 1. **SEC-66:** on a takeover, a reset link and a password change, also rotate both feed salts and delete the
@@ -106,7 +106,19 @@ Top three things to do:
 
 ### SEC-67. Anyone can lock a password-only student out for an hour, again and again; the same limit allows 1,200 guesses a day per account (minor; D4 trade-off)
 
-- **Status:** open, after launch (D4 trade-off; Mohamed is asked on the final yes).
+- **Status: fixed** (COM-490, branch `com-490-signin-backoff`; Mohamed on 7 Dec 2026: "Do the standard please, I
+  dont think locking make sense"). The standard fix, recorded under D4: every sign-in, step-up and password change
+  gives the browser a known-browser cookie (`services/known_browsers.py`: HttpOnly, SameSite=Lax, Secure behind
+  HTTPS, a year; the account's id and an HMAC of it with `users.browser_salt` under the server secret; up to five
+  accounts per browser). A known browser skips the per-address count and keeps its per-network limits. Every other
+  browser backs off (`passwords.backoff_wait`): ten wrong passwords a day for the address are free, then a wait after
+  each one, 1 minute doubling to 16 minutes, about 100 guesses a day (the old 50 an hour, 1,200 a day, is gone).
+  Addresses without an account back off the same way (D19). `signin.end_other_access` (a takeover, a reset link, a
+  password change) clears the salt, so old cookies count for nothing. `confirm_password` (step-up, password change)
+  follows the same rules. Regression: `api/tests/accounts/test_known_browser.py` (the proof below answers 200; the
+  back-off with an address with and without an account; about 100 a day with the defaults; the password change,
+  the reset link and ending other access retiring old cookies; a made-up or another account's cookie; five
+  accounts on a shared browser; a known browser keeping its per-network limit; step-up during an attack).
 - **Owner:** sign-in. **Where:** `api/app/services/passwords.py:133` (wrong passwords for an address "from anywhere"),
   `config.py:87-88` (10 per address per network, 50 per address in all, per hour). `check_sign_in` runs before the
   password is checked, and also guards `confirm_password` (step-up and password change, `signin.py:122`).
@@ -193,7 +205,7 @@ Top three things to do:
 
 ### SEC-71. Sign-up tells whether an address has an account (nit; D19 trade-off)
 
-- **Status:** open, after launch (D19 trade-off; Mohamed is asked on the final yes).
+- **Status: kept, founder 7 Dec** (Mohamed called it standard on COM-249; recorded under D19).
 - **Where:** `api/app/services/signin.py:93`: 409 `email_taken` "An account already uses this email address".
 - **What happens:** sign-in hides whether an account exists, but sign-up shows it. Within the sign-up limit (10 an
   hour per network, more with many addresses), anyone can check which addresses have Hub accounts. For about 160

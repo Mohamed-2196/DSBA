@@ -312,6 +312,21 @@ The password and cover release passed both GitHub CI jobs. Railway's
 - The deployment check now fails when storage is unhealthy, so broken file access cannot pass the health check
   as a warning. Recovery instructions are in DEPLOYMENT section 12.
 
+### No sign-in lockout: known browsers and a back-off, 2026-12-07 (COM-490, SEC-67, branch `com-490-signin-backoff`)
+
+- Mohamed (7 Dec, on COM-249): "Do the standard please, I dont think locking make sense". Recorded under D4.
+- Every sign-in, step-up and password change makes the browser *known* to the account: an HttpOnly cookie
+  (`dsba_browser`, `__Host-` in production) holding a keyed tag for the account and an HMAC with `users.browser_salt`
+  (migration 0080), up to five accounts per browser, for a year (`services/known_browsers.py`). A known browser
+  skips the address's back-off and keeps its per-network limits. Signing out takes that account out of the cookie.
+- Every other browser backs off (`passwords.backoff_wait`): 10 wrong passwords a day for the address are free, then a
+  wait after each further one, 1 minute doubling to 16 minutes (about 100 guesses a day). Settings
+  `DSBA_SIGN_IN_FREE_FAILURES_PER_ADDRESS`, `DSBA_SIGN_IN_BACKOFF_SECONDS`, `DSBA_SIGN_IN_BACKOFF_MAX_SECONDS`; the
+  old `DSBA_SIGN_IN_FAILURES_PER_ADDRESS_PER_HOUR` is gone (ignored if still set).
+- A takeover, a reset link and a password change (`signin.end_other_access`) clear the salt: old cookies count for
+  nothing. The privacy notice now names three cookies; its "Last updated" date changes when this reaches production.
+- Tests: `api/tests/accounts/test_known_browser.py`.
+
 ### Full screen for the library's PDF preview, 2026-12-01 (COM-431)
 
 The founder asked for full screen on COM-371's retest: on a 1280×800 tablet the PDF had about 37% of the screen.
@@ -560,8 +575,8 @@ removed blocks). The e2e specs were updated but not run (they need Docker).
 2. Then, when Mohamed says go: a student test of round 17 (resits, topics, Quick Look, the new sign-in), Quick Look
    in the sittings table and Cmd-K. The security review of the new sign-in is done (`docs/reviews/security.md`, round
    17): SEC-66 and SEC-68 are fixed on `com-265-signin-fixes`; SEC-69's launch-fortnight limits are in DEPLOYMENT.md
-   section 13 (set them on Railway for 30 Nov, put them back on 14 Dec); SEC-70 is go-live check B9; SEC-67 and
-   SEC-71 are after launch. Follow-up: after a takeover, the squatter's display name and posts stay on the account.
+   section 13 (set them on Railway for 30 Nov, put them back on 14 Dec); SEC-70 is go-live check B9; SEC-67 is fixed
+   (COM-490, below) and SEC-71 kept (Mohamed, 7 Dec). Follow-up: after a takeover, the squatter's display name and posts stay on the account.
 3. Still open from earlier reviews: CQ-20; SEC-14; the standards review's S-1, S-3, S-4 and S-5 to S-7.
 
 ## Waiting on Mohamed

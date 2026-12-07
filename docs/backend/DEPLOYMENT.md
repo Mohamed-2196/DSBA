@@ -50,7 +50,7 @@ What production refuses (`app/config.py`, `Settings.production_problems`):
 | `DSBA_SESSION_COOKIE`, `DSBA_CSRF_COOKIE` | start with `__Host-` (the defaults in production are `__Host-dsba_session` and `__Host-dsba_csrf`); `DSBA_COOKIE_DOMAIN` empty |
 | `DSBA_WEB_ORIGINS`, `DSBA_WEB_BASE_URL` | `https://` only; `*` is refused in every environment |
 | `DSBA_TRUSTED_PROXIES` | set (the reverse proxy's address, or `127.0.0.1/32` with no proxy), never `0.0.0.0/0` or `::/0` |
-| `DSBA_SIGN_IN_FAILURES_PER_*`, `DSBA_SIGN_INS_PER_NETWORK_PER_HOUR`, `DSBA_SIGN_UPS_PER_NETWORK_PER_*`, `DSBA_GOOGLE_STARTS_PER_NETWORK_PER_HOUR` | at their defaults or lower, unless `DSBA_ALLOW_RAISED_LIMITS=true` says a higher one is on purpose (the launch fortnight, section 13) |
+| `DSBA_SIGN_IN_FAILURES_PER_ADDRESS_NETWORK_PER_HOUR`, `DSBA_SIGN_IN_FREE_FAILURES_PER_ADDRESS`, `DSBA_SIGN_INS_PER_NETWORK_PER_HOUR`, `DSBA_SIGN_UPS_PER_NETWORK_PER_*`, `DSBA_GOOGLE_STARTS_PER_NETWORK_PER_HOUR`; `DSBA_SIGN_IN_BACKOFF_SECONDS`, `DSBA_SIGN_IN_BACKOFF_MAX_SECONDS` | the first ones at their defaults or lower, the two waits at their defaults or longer, unless `DSBA_ALLOW_RAISED_LIMITS=true` says otherwise is on purpose (the launch fortnight, section 13) |
 | `DSBA_GOOGLE_CLIENT_ID`, `DSBA_GOOGLE_CLIENT_SECRET` | set together or not at all (in every environment); both empty turns "Continue with Google" off |
 | `DSBA_S3_*` | bucket and keys set, not the development keys; the endpoint set explicitly (empty for AWS S3); what browsers use (`DSBA_S3_PUBLIC_ENDPOINT_URL`, else `DSBA_S3_ENDPOINT_URL`) is `https://`; `DSBA_S3_CREATE_BUCKET` false (the default in production) |
 | `DSBA_EMAIL_BACKEND` | `smtp`, with `DSBA_SMTP_HOST` set and `DSBA_EMAIL_FROM` on your own domain; `DSBA_SMTP_STARTTLS` true, unless `DSBA_SMTP_PORT` is 465 (TLS from the start). Or `off`: no email, and no SMTP setting is checked (section 4, "Running without email") |
@@ -525,11 +525,12 @@ add it to the service's `environment` first. The defaults suit development; sect
 | `DSBA_DATABASE_URL` | the local `dsba` database | PostgreSQL, `postgresql+psycopg://…` |
 | `DSBA_WEB_ORIGINS` | `http://127.0.0.1:5173,http://localhost:5173` | the app's origins, comma-separated (CORS, CSRF) |
 | `DSBA_WEB_BASE_URL` | `http://127.0.0.1:5173` | the app's address: in emails, in reset links, and Google's redirect URI (`<it>/api/v1/auth/google/callback`, section 14) |
-| `DSBA_SESSION_COOKIE`, `DSBA_CSRF_COOKIE` | `dsba_session`, `dsba_csrf` (`__Host-` ones in production) | cookie names; the web app's `VITE_CSRF_COOKIE` must match the second |
+| `DSBA_SESSION_COOKIE`, `DSBA_CSRF_COOKIE`, `DSBA_BROWSER_COOKIE` | `dsba_session`, `dsba_csrf`, `dsba_browser` (`__Host-` ones in production) | cookie names; the web app's `VITE_CSRF_COOKIE` must match the second; the third marks a known browser (SEC-67) |
 | `DSBA_SESSION_DAYS` | `30` | how long a session lasts at most |
 | `DSBA_COOKIE_SECURE`, `DSBA_COOKIE_DOMAIN` | false (true in production), none | cookies only over HTTPS; a cookie domain (empty in production) |
 | `DSBA_TRUSTED_PROXIES` | none | addresses or CIDRs whose `X-Forwarded-For` is read (section 5) |
-| `DSBA_SIGN_IN_FAILURES_PER_ADDRESS_NETWORK_PER_HOUR`, `DSBA_SIGN_IN_FAILURES_PER_ADDRESS_PER_HOUR` | `10`, `50` | wrong passwords for one address from one network (an IPv4 address, or an IPv6 /64), and from everywhere together, before signing in to it waits (decision D4) |
+| `DSBA_SIGN_IN_FAILURES_PER_ADDRESS_NETWORK_PER_HOUR` | `10` | wrong passwords for one address from one network (an IPv4 address, or an IPv6 /64) before that pair waits out the hour (decision D4) |
+| `DSBA_SIGN_IN_FREE_FAILURES_PER_ADDRESS`, `DSBA_SIGN_IN_BACKOFF_SECONDS`, `DSBA_SIGN_IN_BACKOFF_MAX_SECONDS` | `10`, `60`, `960` | wrong passwords for one address from everywhere in a day before a browser the account doesn't know backs off; the first wait after each further one, doubling up to the max (about 100 guesses a day). A browser that signed in to the account before (the known-browser cookie) skips the back-off (D4, SEC-67) |
 | `DSBA_SIGN_INS_PER_NETWORK_PER_HOUR` | `60` | password sign-ins from one network, right or wrong |
 | `DSBA_SIGN_UPS_PER_NETWORK_PER_HOUR`, `DSBA_SIGN_UPS_PER_NETWORK_PER_DAY` | `10`, `30` | new accounts (tries included) from one network |
 | `DSBA_GOOGLE_STARTS_PER_NETWORK_PER_HOUR` | `60` | "Continue with Google" started from one network, finished or not |
@@ -629,7 +630,8 @@ to the end of the fortnight (Sun 13 Dec):
 | `DSBA_GOOGLE_STARTS_PER_NETWORK_PER_HOUR` | `60` | `600` | the same for "Continue with Google" |
 | `DSBA_ALLOW_RAISED_LIMITS` | false | `true` | production refuses to start with raised limits without it |
 
-The limits on wrong passwords for one address (`DSBA_SIGN_IN_FAILURES_PER_*`) stay at their defaults: they are per
+The limits on wrong passwords for one address (`DSBA_SIGN_IN_FAILURES_PER_ADDRESS_NETWORK_PER_HOUR` and the
+back-off, `DSBA_SIGN_IN_FREE_FAILURES_PER_ADDRESS` and `DSBA_SIGN_IN_BACKOFF_*`) stay at their defaults: they are per
 student, not per network, so the campus doesn't share them.
 
 What it costs: someone on campus can make up to 400 accounts a day. Each one starts as a Student with an unconfirmed

@@ -375,7 +375,9 @@ every feature added since arrives off (`python -m app.cli enable-features` turns
   different characters. Sign-in answers the same `invalid_credentials` for an unknown address, an account without a
   password and a wrong password, after the same work (a stand-in hash). Limits (decision D4): wrong passwords per
   address and network (an IPv4 address or an IPv6 /64) lock that pair for the hour; per address from everywhere they
-  only slow down; attempts per network; sign-ups per network per hour and day, each try counted. The rows hold a
+  make browsers the account doesn't know back off (ten free a day, then doubling waits up to 16 minutes), while a
+  known browser (`services/known_browsers.py`: an HttpOnly cookie with an HMAC of the account's id and its salt, given
+  at every sign-in, void after a takeover, a reset link or a password change) skips the back-off; attempts per network; sign-ups per network per hour and day, each try counted. The rows hold a
   keyed hash of the address's rate-limit key, never the address, so a deleted account refills nothing. No email
   verification: an address is confirmed only by Google.
 - Google (`services/google.py`): OpenID Connect code flow with PKCE (S256), a state that is single use, expires in
@@ -456,8 +458,15 @@ questions they raised:
 - **D3 Hidden threads stay visible to their author.** The author can still open a hidden thread, with a banner
   saying a student rep hid it, and is notified when it is hidden. Everyone else gets a 404, as before;
   moderators see it with the hidden marker. No schema change: the reason travels in the notification.
-- **D4 Sign-in lockout:** wrong-password lockouts apply to the pair of address and network (IP, or /64 for IPv6);
-  per-address limits only slow down, never for more than the hour.
+- **D4 Sign-in lockout:** wrong-password lockouts apply to the pair of address and network (IP, or /64 for IPv6).
+  Nothing locks the owner out from everywhere (SEC-67; Mohamed, 7 Dec 2026: "Do the standard please, I dont think
+  locking make sense"). The standard is OWASP's device-cookie pattern with NIST SP 800-63B §5.2.2's throttling: every
+  sign-in makes the browser *known* to the account (a signed, HttpOnly cookie for a year); a known browser skips the
+  per-address count and keeps only its per-network limits. Every other browser backs off after ten wrong passwords
+  for the address in a day: a wait after each further one, from 1 minute doubling to 16 minutes, so a guesser gets
+  about 100 tries a day from any number of networks. Addresses without an account back off the same way (D19).
+  A takeover, a reset link and a password change rotate the account's salt, so old known browsers count for
+  nothing. The same rules guard confirming it's you and changing the password.
 - **D5 The newsletter editor is a form.** Sections and their blocks get real schemas, and reps edit them
   with fields, not JSON. It must work on a phone.
 - **D6 Contribute means upload.** "Contribute" opens the library upload (sign-in first for guests). GitHub stays
@@ -530,6 +539,9 @@ re-chains them at merge.
   and a password, with no email check, or continue with Google; codes, texts and phone numbers are gone. Only Google
   confirms an address: staff roles and the admin bootstrap need it, and Google takes over an unconfirmed account
   with its address. A forgotten password: Google, or an admin's one-time reset link (the hub sends no email for it).
+  Sign-in never tells whether an address has an account (the same answer, the same work, the same back-off, D4);
+  sign-up does, with a clear "An account already uses this email address" (SEC-71, kept: Mohamed, 7 Dec 2026, called
+  it standard).
 
 - **D20 Claude checks forum pictures and posts** (Mohamed, 2026-11-08; `services/forum/checks.py`, switch
   `forum.auto-check`, stored off). With the switch on, Claude Haiku 5.5 checks each new forum picture before anyone but
