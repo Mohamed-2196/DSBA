@@ -584,11 +584,18 @@ def _postgrad_filled() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
 
 CFA_OFF = "20261130_0072_career_cfa_off.py"
 GUIDES = "20261201_0079_career_guides.py"
+VACANCIES = "20261207_0080_bahrain_vacancies.py"
+
+
+def _seed_before_0080() -> dict[str, Any]:
+    """The seed as it was before the 7 December openings (0080 run backwards on it)."""
+    doc: dict[str, Any] = _migration(VACANCIES).updated(read("career"), back=True)
+    return doc
 
 
 def _seed_before_0079() -> dict[str, Any]:
     """The seed as it was before the guides and the 1 December re-check (0079 run backwards on it)."""
-    doc: dict[str, Any] = _migration(GUIDES).rechecked(read("career"), back=True)
+    doc: dict[str, Any] = _migration(GUIDES).rechecked(_seed_before_0080(), back=True)
     return doc
 
 
@@ -883,7 +890,7 @@ def test_a_saved_career_document_gets_its_guides_and_the_december_recheck(scratc
     for rid, guide in guides.items():
         assert roles[rid]["guide"] == guide, rid
     assert roles["own-role"]["guide"] is None
-    expected = read("career")
+    expected = _seed_before_0080()
     next(e for e in expected["employers"] if e["id"] == "sgb")["why"] = "An editor's own words."
     expected["roles"].append({**old["roles"][-1]})
     assert doc == CareerDoc.model_validate(expected)
@@ -917,10 +924,62 @@ def test_the_december_recheck_keeps_an_editors_changes_and_runs_once(caplog: pyt
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 2  # still the editor's, still said
 
     plain = m.rechecked(_seed_before_0079())
-    assert CareerDoc.model_validate(plain) == CareerDoc.model_validate(read("career"))
+    assert CareerDoc.model_validate(plain) == CareerDoc.model_validate(_seed_before_0080())
     assert m.rechecked(copy.deepcopy(plain)) == plain
     # dev's real path, from before the November re-check through every career migration to the seed
     path = _migration(CFA_OFF).retire(_career_refresh()(_seed_before_0062()))
     path = _postgrad_filled()(path) or path
     path = m.rechecked(_notes_shortened(_more_certificates()(path) or path))
+    path = _migration(VACANCIES).updated(path)
     assert CareerDoc.model_validate(path) == CareerDoc.model_validate(read("career"))
+
+
+def test_a_saved_career_document_gets_the_december_openings(scratch: tuple[Config, Engine]) -> None:
+    """0080 on a document saved before it: Bank ABC, EY and Citi get their new words, Arig and Grant Thornton come in
+    after the others, an editor's own card stays, and the version goes up. Going back takes it all off again."""
+    cfg, engine = scratch
+    command.upgrade(cfg, _before(cfg, "0080"))
+    old = CareerDoc.model_validate(_seed_before_0080()).model_dump(mode="json", by_alias=True)  # as dev stores it
+    next(e for e in old["employers"] if e["id"] == "ey")["why"] = "An editor's own words."
+    with engine.begin() as c:
+        c.execute(
+            text("INSERT INTO content_docs (key, data, version) VALUES ('career', CAST(:data AS jsonb), 7)"),
+            {"data": json.dumps(old)},
+        )
+    command.upgrade(cfg, "0080")
+    with engine.connect() as c:
+        data, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
+    assert version == 8
+    expected = read("career")
+    ey = next(e for e in expected["employers"] if e["id"] == "ey")
+    ey.update(next(e for e in old["employers"] if e["id"] == "ey"))  # all or nothing: the editor's card stays
+    assert CareerDoc.model_validate(data) == CareerDoc.model_validate(expected)
+    assert [e["id"] for e in data["employers"]][-2:] == ["arig", "grant-thornton"]
+
+    command.downgrade(cfg, _before(cfg, "0080"))
+    with engine.connect() as c:
+        back = c.scalar(text("SELECT data FROM content_docs WHERE key = 'career'"))
+    assert CareerDoc.model_validate(back) == CareerDoc.model_validate(old)
+
+
+def test_the_december_openings_come_in_once(caplog: pytest.LogCaptureFixture) -> None:
+    """0080 changes nothing the second time, adds a new employer only when neither its id nor its page is there, and
+    logs a card an editor changed."""
+    m = _migration(VACANCIES)
+    seed = read("career")
+    assert m.updated(copy.deepcopy(seed)) == seed
+
+    before = _seed_before_0080()
+    own_gt = {**m.NEW[1], "id": "own-gt", "name": "Added in Manage"}  # same page as Grant Thornton's
+    before["employers"].append(own_gt)
+    abc = next(e for e in before["employers"] if e["id"] == "bank-abc")
+    abc["cta"] = "programme"  # an editor's own choice
+    with caplog.at_level(logging.INFO):
+        out = m.updated(before)
+    CareerDoc.model_validate(out)
+    ids = [e["id"] for e in out["employers"]]
+    assert ids.count("arig") == 1
+    assert "grant-thornton" not in ids
+    assert next(e for e in out["employers"] if e["id"] == "bank-abc") == abc
+    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1
+    assert m.updated(out, back=True)["employers"] == before["employers"]
