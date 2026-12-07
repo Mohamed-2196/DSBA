@@ -545,7 +545,9 @@ re-chains them at merge.
     picture links in it are `/api/v1/media/<upload id>`). A picture over 40 million pixels (or its frames together
     over 160 million) isn't decoded at all: it counts as "couldn't be checked". Never the
     author's name, email or account id, the file's name, or the thread's other posts.
-  - **Its answer:** a fixed JSON shape, `{verdict: clear | flag, category, reason}`; categories `sexual`,
+  - **Its answer:** a fixed JSON shape, `{reason, category, verdict: clear | flag}`, reason first so Claude says what
+    it saw before it decides (COM-487: with the verdict first, it flagged a student's own phone and email while its
+    reason called them fine); categories `sexual`,
     `violence`, `self_harm`, `harassment`, `personal_data`, `exam_leak`, `other`.
   - **Stored:** a `content_checks` row per picture, thread or reply: verdict, category, Claude's short reason (300
     characters at most), the model, the cost and the times. The reason is also the note of the Hub's report. The
@@ -620,3 +622,9 @@ re-chains them at merge.
     or finished sitting is `exam_leak`. **Accepted gap:** the check can't tell whether a volunteered phone number
     or email really is the author's, so "text me on <number>" stays up even when the number is a classmate's; a
     student can report it.
+    **Round 3 (COM-487):** `SCHEMA` asks for `reason`, then `category`, then `verdict`, so the decision follows the
+    stated reason (round 2 flagged an own phone and email every run while the reason called them fine). Friendly
+    name-calling with no swear word (an animal, a fool) and slang that only means "bad" stay up; Gulf/Arabizi slang
+    for the genitals, anus or backside (alone, as an exclamation or put "on" a thing) and curse formulas built on
+    them or on excrement are `profanity` in any spelling. The rules quote no test item; COM-486's blind set was
+    written after this rule commit without seeing the rules.
