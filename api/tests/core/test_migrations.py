@@ -585,11 +585,18 @@ def _postgrad_filled() -> Callable[[dict[str, Any]], dict[str, Any] | None]:
 CFA_OFF = "20261130_0072_career_cfa_off.py"
 GUIDES = "20261201_0079_career_guides.py"
 VACANCIES = "20261207_0080_bahrain_vacancies.py"
+REFRESH = "20261208_0081_career_guides_refresh.py"
+
+
+def _seed_before_0081() -> dict[str, Any]:
+    """The seed as it was before the 8 December guides (0081 run backwards on it)."""
+    doc: dict[str, Any] = _migration(REFRESH).refreshed(read("career"), back=True)
+    return doc
 
 
 def _seed_before_0080() -> dict[str, Any]:
     """The seed as it was before the 7 December openings (0080 run backwards on it)."""
-    doc: dict[str, Any] = _migration(VACANCIES).updated(read("career"), back=True)
+    doc: dict[str, Any] = _migration(VACANCIES).updated(_seed_before_0081(), back=True)
     return doc
 
 
@@ -930,7 +937,7 @@ def test_the_december_recheck_keeps_an_editors_changes_and_runs_once(caplog: pyt
     path = _migration(CFA_OFF).retire(_career_refresh()(_seed_before_0062()))
     path = _postgrad_filled()(path) or path
     path = m.rechecked(_notes_shortened(_more_certificates()(path) or path))
-    path = _migration(VACANCIES).updated(path)
+    path = _migration(REFRESH).refreshed(_migration(VACANCIES).updated(path))
     assert CareerDoc.model_validate(path) == CareerDoc.model_validate(read("career"))
 
 
@@ -950,7 +957,7 @@ def test_a_saved_career_document_gets_the_december_openings(scratch: tuple[Confi
     with engine.connect() as c:
         data, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
     assert version == 8
-    expected = read("career")
+    expected = _seed_before_0081()
     ey = next(e for e in expected["employers"] if e["id"] == "ey")
     ey.update(next(e for e in old["employers"] if e["id"] == "ey"))  # all or nothing: the editor's card stays
     assert CareerDoc.model_validate(data) == CareerDoc.model_validate(expected)
@@ -975,7 +982,7 @@ def test_the_december_openings_come_in_once(caplog: pytest.LogCaptureFixture) ->
     """0080 changes nothing the second time, adds a new employer only when neither its id nor its page is there, and
     logs a card an editor changed."""
     m = _migration(VACANCIES)
-    seed = read("career")
+    seed = _seed_before_0081()
     assert m.updated(copy.deepcopy(seed)) == seed
 
     before = _seed_before_0080()
@@ -992,3 +999,82 @@ def test_the_december_openings_come_in_once(caplog: pytest.LogCaptureFixture) ->
     assert next(e for e in out["employers"] if e["id"] == "bank-abc") == abc
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1
     assert m.updated(out, back=True)["employers"] == before["employers"]
+
+
+def test_a_saved_career_document_gets_the_december_8_guides(scratch: tuple[Config, Engine]) -> None:
+    """0081 on a document saved before it (as dev stores it): each of the nine roles whose guide is still 0079's gets
+    the Researcher's 8 December guide, word for word; a guide an editor changed and a role the editor added stay. The
+    version goes up, the result is the seed plus the editor's changes, and running it again changes nothing. Going
+    back puts 0079's guides back."""
+    cfg, engine = scratch
+    m = _migration(REFRESH)
+    command.upgrade(cfg, _before(cfg, "0081"))
+    old = CareerDoc.model_validate(_seed_before_0081()).model_dump(mode="json", by_alias=True)
+    assert {r["id"]: r["guide"] for r in old["roles"]} == m.old_guides()
+    own = next(r for r in old["roles"] if r["id"] == "risk-analyst")
+    own["guide"]["summary"] = "An editor's own summary."
+    old["roles"].append({**old["roles"][0], "id": "own-role", "label": "Own role", "guide": None})
+    with engine.begin() as c:
+        c.execute(
+            text("INSERT INTO content_docs (key, data, version) VALUES ('career', CAST(:data AS jsonb), 9)"),
+            {"data": json.dumps(old)},
+        )
+    command.upgrade(cfg, "0081")
+    with engine.connect() as c:
+        data, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
+    assert version == 10
+    roles = {r["id"]: r for r in data["roles"]}
+    for rid, guide in m.new_guides().items():
+        if rid != "risk-analyst":
+            assert roles[rid]["guide"] == guide, rid
+    assert roles["risk-analyst"]["guide"] == own["guide"]  # the editor's guide stays
+    assert roles["own-role"]["guide"] is None
+    expected = read("career")
+    next(r for r in expected["roles"] if r["id"] == "risk-analyst")["guide"] = own["guide"]
+    expected["roles"].append(old["roles"][-1])
+    assert CareerDoc.model_validate(data) == CareerDoc.model_validate(expected)
+    text_ = json.dumps(data)
+    assert text_.count("is open now") == 0
+    assert "open until 5 December 2026" not in text_
+
+    # run again, as a second deploy would: nothing changes, and the version stays
+    command.downgrade(cfg, _before(cfg, "0081"))
+    with engine.connect() as c:
+        back, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
+    assert CareerDoc.model_validate(back) == CareerDoc.model_validate(old)
+    assert version == 11
+    command.upgrade(cfg, "0081")
+    with engine.begin() as c:
+        c.execute(text("UPDATE alembic_version SET version_num = '0080'"))  # the same migration, a second time
+    command.upgrade(cfg, "0081")
+    with engine.connect() as c:
+        again, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
+    assert again == data
+    assert version == 12
+
+
+def test_the_december_8_guides_keep_an_editors_guide_and_run_once(caplog: pytest.LogCaptureFixture) -> None:
+    """0081 leaves a guide an editor changed (logging its role), a role with no guide and a role it has no guide for,
+    and changes nothing the second time, either way."""
+    m = _migration(REFRESH)
+    old = _seed_before_0081()
+    analyst = next(r for r in old["roles"] if r["id"] == "data-analyst")
+    analyst["guide"] = {**analyst["guide"], "summary": "An editor's own summary."}
+    del next(r for r in old["roles"] if r["id"] == "consultant")["guide"]
+    old["roles"].append({**old["roles"][1], "id": "own-role"})  # 0079's data scientist guide, under its own id
+    with caplog.at_level(logging.INFO):
+        out = m.refreshed(copy.deepcopy(old))
+    CareerDoc.model_validate(out)
+    roles = {r["id"]: r for r in out["roles"]}
+    assert roles["data-analyst"] == analyst
+    assert "guide" not in roles["consultant"]
+    assert roles["own-role"]["guide"] == m.old_guides()["data-scientist"]
+    assert roles["data-scientist"]["guide"] == m.new_guides()["data-scientist"]
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert warnings == ["Career Navigator: the data-analyst guide was edited, so it stays"]
+    assert m.refreshed(copy.deepcopy(out)) == out
+    assert m.refreshed(m.refreshed(copy.deepcopy(out), back=True), back=True) == old
+
+    seed = read("career")
+    assert m.refreshed(copy.deepcopy(seed)) == seed
+    assert m.refreshed(_seed_before_0081()) == seed
