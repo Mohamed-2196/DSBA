@@ -956,6 +956,15 @@ def test_a_saved_career_document_gets_the_december_openings(scratch: tuple[Confi
     assert CareerDoc.model_validate(data) == CareerDoc.model_validate(expected)
     assert [e["id"] for e in data["employers"]][-2:] == ["arig", "grant-thornton"]
 
+    # an admin saves in Manage, which writes every field ("hidden": false, "logo": null); going back still works
+    saved = CareerDoc.model_validate(data).model_dump(mode="json", by_alias=True)
+    assert next(e for e in saved["employers"] if e["id"] == "arig")["hidden"] is False
+    with engine.begin() as c:
+        c.execute(
+            text("UPDATE content_docs SET data = CAST(:data AS jsonb) WHERE key = 'career'"),
+            {"data": json.dumps(saved)},
+        )
+
     command.downgrade(cfg, _before(cfg, "0080"))
     with engine.connect() as c:
         back = c.scalar(text("SELECT data FROM content_docs WHERE key = 'career'"))

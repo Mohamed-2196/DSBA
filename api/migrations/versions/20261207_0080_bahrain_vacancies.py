@@ -10,14 +10,17 @@ on the employer's own site that day (web/src/features/career/SOURCES.md, "Added 
 Navigator document (content_docs 'career') gets:
 
 - three employers' new words: Bank ABC's fresh graduate pool, EY's Audit Graduate Opportunity and Citi's Summer
-  Analyst internship (its button now opens that posting: the Full Time Analyst posting's page was gone that day). As in 0079, an employer changes only while every one of these fields still has the seed's old
-  or new words; if an editor changed any of them, the whole card stays as it is, and the log says which field;
+  Analyst internship. Citi's 2027 Full Time Analyst posting was gone that day, so the card no longer offers it, and
+  its button opens Citi's early careers page instead of a single posting. As in 0079, an employer changes only while
+  every one of these fields still has the seed's old or new words; if an editor changed any of them, the whole card
+  stays as it is, and the log says which field;
 - two new employers after the others, Arab Insurance Group (Arig) and Grant Thornton Bahrain, each once: not when its
   id or its page is there already.
 
 The version goes up, so an editor with the old one open is asked to load it again. The seed
 (app/seed/data/career.json) already has all of this for a new install. Going back puts the old words back where a
-card still has the new ones, and takes off a new employer that is still as this migration added it.
+card still has the new ones, and takes off a new employer that is still as this migration added it (a save in Manage,
+which only fills in the defaults, doesn't count as a change).
 """
 
 from __future__ import annotations
@@ -75,10 +78,7 @@ EMPLOYERS: dict[str, dict[str, tuple[Any, Any]]] = {
     "citi": {
         "offers": (
             [{"type": "graduate", "name": "Full Time Analyst, Bahrain - Seef 2027"}],
-            [
-                {"type": "internship", "name": "Summer Analyst, Bahrain 2027"},
-                {"type": "graduate", "name": "Full Time Analyst, Bahrain - Seef 2027"},
-            ],
+            [{"type": "internship", "name": "Summer Analyst, Bahrain 2027"}],
         ),
         "why": (
             "Citi’s 2027 Full Time Analyst programme in Seef is open. Graduate analysts join its technology hub to "
@@ -87,13 +87,15 @@ EMPLOYERS: dict[str, dict[str, tuple[Any, Any]]] = {
             "computing, IT and MIS degrees. Its 2027 Full Time Analyst posting for graduates closed in December 2026. "
             "Analysts build software, with exposure to cloud and data analytics.",
         ),
-        # the Full Time Analyst posting's page was gone on 7 Dec 2026 ("The page you are looking for doesn't exist")
+        # The Full Time Analyst posting's page was gone on 7 Dec 2026 ("The page you are looking for doesn't exist"),
+        # and the Summer Analyst posting closes on 14 Dec 2026, so the button opens Citi's early careers page, which
+        # stays up from one year's postings to the next.
         "url": (
             "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/"
             "Technology---Application-Development--Full-Time-Analyst--Bahrain---Seef-2027_261005223",
-            "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/"
-            "Technology---Application-Development--Summer-Analyst--Bahrain-2027_261005063",
+            "https://jobs.citi.com/early-career-programs",
         ),
+        "cta": ("apply", "programme"),
     },
 }
 
@@ -138,6 +140,12 @@ def _bare(value: Any) -> Any:
     return value
 
 
+def _as_added(employer: dict[str, Any]) -> Any:
+    """The employer compared the way this migration added it: a save in Manage writes every field, so `"hidden":
+    false` (the default) and `"logo": null` don't count as an editor's change."""
+    return _bare({"hidden": False, **employer})
+
+
 def _swap(item: dict[str, Any], fields: dict[str, tuple[Any, Any]], back: bool) -> dict[str, Any]:
     """The employer with its fields' new words (back: the old ones). All or nothing: if an editor changed any of the
     fields, the card stays as it is, and the log says which field."""
@@ -159,7 +167,8 @@ def updated(doc: dict[str, Any], *, back: bool = False) -> dict[str, Any]:
         for e in doc.get("employers", [])
     ]
     if back:
-        employers = [e for e in employers if _bare(e) not in [_bare(n) for n in NEW]]
+        added = [_as_added(n) for n in NEW]
+        employers = [e for e in employers if not isinstance(e, dict) or _as_added(e) not in added]
     else:
         ids = {e.get("id") for e in employers if isinstance(e, dict)}
         urls = {e.get("url") for e in employers if isinstance(e, dict)}
