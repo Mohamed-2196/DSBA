@@ -94,7 +94,12 @@ export function Deskmate<M extends MateName>({
       >
         {drawing}
       </svg>
-      {count != null ? <span className="ui-mate__count">{count}</span> : null}
+      {/* drawn, not read, unless the deskmate is labelled: the text beside it already says the number */}
+      {count != null ? (
+        <span className="ui-mate__count" aria-hidden={name ? undefined : true}>
+          {count}
+        </span>
+      ) : null}
     </span>
   );
 }

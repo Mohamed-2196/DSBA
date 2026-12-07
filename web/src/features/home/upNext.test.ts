@@ -6,6 +6,7 @@ import { readSeed } from '../../testing/seed';
 import { parseDay } from '../../lib/dates';
 import type { CalendarEvent } from '../calendar/public';
 import { NextDate } from './ComingUp';
+import { Countdown } from './ExamWeekLead';
 import { getExamSession, type SessionEvent } from './session';
 import { upNextLabel, upNextMate } from './upNext';
 
@@ -43,12 +44,17 @@ function card(day: string) {
   const html = renderToStaticMarkup(
     createElement(MemoryRouter, null, createElement(NextDate, { next: session.next, session })),
   );
-  const read = html
+  return { html, read: spoken(html) };
+}
+
+/** What a screen reader gets from server-rendered markup: aria-hidden parts left out, tags as spaces. */
+function spoken(html: string) {
+  return html
     .replace(/<([a-z]+)[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/\1>/g, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/ ,/g, ',')
     .trim();
-  return { html, read };
 }
 
 describe('Up next’s label and Blink while a date is on (COM-427 I1, M1)', () => {
@@ -70,16 +76,14 @@ describe('Up next’s label and Blink while a date is on (COM-427 I1, M1)', () =
 });
 
 describe('Up next through BIBF’s 6–10 Dec mock week (COM-488)', () => {
-  it('first day (6 Dec): still the countdown, "Next mock exam", today', () => {
-    const { html, read } = card('2026-12-06');
-    expect(html).toContain('Next mock exam');
+  it('the day before (5 Dec): "Next mock exam", tomorrow, Blink holding 1 (said once, not twice)', () => {
+    const { html, read } = card('2026-12-05');
     expect(html).toContain('ui-mate--countdown');
-    expect(read).toContain('BIBF mid-year mock exams');
-    expect(read).not.toContain('On now');
+    expect(read).toBe('Next mock exam BIBF mid-year mock exams Sunday 6 December, tomorrow');
   });
 
-  it.each(['2026-12-08', '2026-12-10'])(
-    'a middle day and the last day (%s): "Mock exams", on now, idle Blink',
+  it.each(['2026-12-06', '2026-12-08', '2026-12-10'])(
+    'the first day, a middle day and the last day (%s): "Mock exams", on now, idle Blink',
     (day) => {
       const { html, read } = card(day);
       expect(html).toContain('>Mock exams<');
@@ -96,8 +100,41 @@ describe('Up next through BIBF’s 6–10 Dec mock week (COM-488)', () => {
     const { html, read } = card('2026-12-11');
     expect(html).toContain('Next mock exam');
     expect(html).toContain('ui-mate--countdown');
-    expect(html).toContain('<span class="ui-mate__count">114</span>');
-    expect(read).not.toContain('On now');
-    expect(read).not.toContain('mid-year');
+    expect(html).toContain('>114</span>');
+    // Blink's 114 is drawn, not read: the text already says it
+    expect(read).toBe('Next mock exam BIBF final mock exams Sunday 4 April, in 114 days');
+  });
+});
+
+describe('Exam week’s countdown on a phone, for an exam that runs over several days (COM-493 minor 1)', () => {
+  const exam = (day: string): SessionEvent => {
+    const multi: CalendarEvent = {
+      ...(SEED[0] as CalendarEvent),
+      id: 'multi',
+      title: 'Programming exams',
+      unitCode: null,
+      type: 'exam',
+      date: '2026-12-20',
+      endDate: '2026-12-22',
+    };
+    const next = getExamSession([multi], 1, noModule, parseDay(day))?.next;
+    if (!next) throw new Error(`no exam on ${day}`);
+    return next;
+  };
+  const shown = (day: string) =>
+    renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Countdown, { exam: exam(day) })));
+
+  it('counts down before it starts', () => {
+    const html = shown('2026-12-17');
+    expect(html).toContain('ui-mate--countdown');
+    expect(spoken(html)).toBe('Programming exams Sunday 20 December, in 3 days Time and place not set yet.');
+  });
+
+  it.each(['2026-12-20', '2026-12-22'])('on %s: on now, until its last day, Blink idle with no number', (day) => {
+    const html = shown(day);
+    expect(html).toContain('On now');
+    expect(html).toContain('ui-mate--idle');
+    expect(html).not.toContain('ui-mate__count');
+    expect(spoken(html)).toBe('Programming exams On now, Until Tuesday 22 December Time and place not set yet.');
   });
 });

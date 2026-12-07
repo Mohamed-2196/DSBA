@@ -52,6 +52,18 @@ describe('Up next on the hub’s own calendar, in launch week (COM-416)', () => 
     expect(nextExamFor(SEED, { year: 1, today: '2026-11-30' })).toBeNull();
   });
 
+  it('a one-day date is never on now: on its day it is today, at 0', () => {
+    const day: CalendarEvent = {
+      ...(SEED[0] as CalendarEvent),
+      id: 'one',
+      type: 'exam',
+      date: '2026-12-20',
+      endDate: null,
+    };
+    const next = getExamSession([day], 1, noModule, parseDay('2026-12-20'))?.next;
+    expect(next).toMatchObject({ id: 'one', days: 0, started: false });
+  });
+
   it('a mock week leads Up next until its last day, as on now; then the next mocks do', () => {
     // A date counts until its last day (endDate): on 7 and 10 Dec students are sitting the 6-10 Dec mocks.
     for (const day of ['2026-12-07', '2026-12-10']) {
@@ -59,8 +71,10 @@ describe('Up next on the hub’s own calendar, in launch week (COM-416)', () => 
       expect(session?.next).toMatchObject({ id: '2026-12-06-event', type: 'mock', days: 0, started: true });
       expect(session?.next.last).toEqual(parseDay('2026-12-10'));
     }
-    // Its first day is today, not on now.
-    expect(getExamSession(SEED, 1, noModule, parseDay('2026-12-06'))?.next).toMatchObject({ days: 0, started: false });
+    // On from its first day too (COM-494 M2): a week that starts today is under way, not a countdown at 0.
+    expect(getExamSession(SEED, 1, noModule, parseDay('2026-12-06'))?.next).toMatchObject({ days: 0, started: true });
+    // The day before, it is still ahead.
+    expect(getExamSession(SEED, 1, noModule, parseDay('2026-12-05'))?.next).toMatchObject({ days: 1, started: false });
     // From 11 Dec the week is behind: the final mocks lead, 114 days ahead.
     const after = getExamSession(SEED, 1, noModule, parseDay('2026-12-11'));
     expect(after?.next).toMatchObject({ id: '2027-04-04-event', days: 114, started: false });

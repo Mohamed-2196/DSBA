@@ -6,8 +6,8 @@ import { useMemo, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../auth';
-import { daysUntil, formatDay, formatLongDay, parseDay } from '../../lib/dates';
-import { Button, Deskmate, Icon, QueryError, Skeleton, countOf, cx, glyph } from '../../ui';
+import { daysUntil, formatDay, parseDay } from '../../lib/dates';
+import { Button, Icon, QueryError, Skeleton, countOf, cx, glyph } from '../../ui';
 import { dateLabel, type CalendarEvent } from '../calendar/public';
 import {
   SittingsTable,
@@ -17,6 +17,7 @@ import {
   usePaperSittings,
 } from '../library/public';
 import { lessonHref, moduleDetailQuery } from '../modules/public';
+import { DayCount, DayWhen } from './ComingUp';
 import { examDayWord, moduleDatesAhead, mostAskedChapter, practiceLinks, type ExamWeekPart } from './examWeek';
 import type { SessionEvent } from './session';
 
@@ -47,35 +48,20 @@ function Loading({ title }: { title: string }) {
   );
 }
 
-function Countdown({ exam }: { exam: SessionEvent }) {
+export function Countdown({ exam }: { exam: SessionEvent }) {
   const name = exam.module ? exam.module.name : exam.title;
   const code = exam.unitCode || exam.module?.unitCode || null;
   const to = exam.moduleId ? `/modules/${exam.moduleId}` : `/calendar?event=${encodeURIComponent(exam.id)}`;
   const where = [exam.time, exam.place].filter(Boolean).join(', ');
   return (
     <div className="home-next home-next--exam home-exam__count" data-hub="home-exam-countdown">
-      <p className="home-next__count" aria-hidden="true">
-        {exam.days > 1 ? (
-          <>
-            <span className="home-next__days u-display-num">{exam.days}</span>
-            <span className="home-next__unit">days to go</span>
-          </>
-        ) : (
-          <span className="home-next__soon">{exam.days === 1 ? 'Tomorrow' : 'Today'}</span>
-        )}
-      </p>
-      <Deskmate mate="blink" state="countdown" count={Math.max(0, exam.days)} size={80} className="home-next__mate" />
+      <DayCount next={exam} />
       <div className="home-next__text">
         <Link to={to} className="home-next__name">
           {code ? <span className="home-next__code u-code">{code}</span> : null}
           {name}
         </Link>
-        <p className="home-next__when">
-          <time dateTime={exam.date}>{formatLongDay(exam.when)}</time>
-          <span className="visually-hidden">
-            , {exam.days > 1 ? `in ${exam.days} days` : exam.days === 1 ? 'tomorrow' : 'today'}
-          </span>
-        </p>
+        <DayWhen next={exam} />
         <p className="home-next__rest">{where || 'Time and place not set yet.'}</p>
       </div>
     </div>
@@ -263,7 +249,7 @@ export function ExamWeekLead({
           Exam week<span className="visually-hidden">:</span>
         </span>
         {code} {exam.resit ? 'resit ' : ''}
-        {examDayWord(exam.days, exam.when)}
+        {exam.started ? 'on now' : examDayWord(exam.days, exam.when)}
       </h2>
       {lead.map(part)}
     </section>
