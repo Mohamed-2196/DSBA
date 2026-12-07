@@ -373,6 +373,14 @@ carry `via: cli`, so the Activity log names the Hub. The 20 retire rows dev got 
 next, Home has no next exam (`HomePage` `nextExam`, `home.next_exam`). From mid-January to 4 Apr that would hide the
 May exams' countdown and the daily question's module (COM-421 finding 3; COM-426).
 
+COM-488 (design check COM-427; reviews COM-493/494/498/499): a date over several days is on from its **first** day
+(`session.ts` `started`). While it is on, Up next's label drops "Next" ("Mock exams", "Exam", "Resit") and Blink
+rests (idle, no number); exam week's phone card does the same through the shared `DayCount`/`DayWhen` and says
+"<code> on now". Blink's number is `aria-hidden` unless the deskmate is labelled, so screen readers hear the days
+once. Rules and the four-date render test: `web/src/features/home/upNext.ts`, `upNext.test.ts`. **Open:** the phone
+widget (`api/app/services/widget.py` `_next_exam`) still says "… today" on a mock week's first day and "on now" from
+its second; Home now says "on now" from the first.
+
 ### The calendar's made-up dates gone, 2026-11-29 (COM-374)
 
 The seed's calendar holds checked dates only: v1's (Dec 2024 to 6 Nov 2026) and BIBF's Speech Day, 46 in all. The
