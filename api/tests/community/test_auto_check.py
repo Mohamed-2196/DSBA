@@ -615,7 +615,8 @@ def test_claude_gives_its_reason_before_its_verdict() -> None:
     assert 'the category is "none" and the verdict is "clear"' in checks.SYSTEM
     assert "Nothing against the rules." not in checks.SYSTEM  # a fixed clear reason would mean deciding first
     req = checks.build_request(checks.text_content(None, "hello"), get_settings())
-    assert next(iter(req["output_config"]["format"]["schema"]["properties"])) == "reason"
+    sent = json.dumps(req["output_config"])  # what goes to Anthropic asks for the reason before the verdict
+    assert sent.index('"reason"') < sent.index('"verdict"')
 
 
 def test_the_rules_separate_name_calling_from_gulf_swearing() -> None:
