@@ -3,14 +3,21 @@ the owner out.
 
 Every sign-in (password, Google, a reset link, confirming it's you) and every password change gives the browser a
 cookie that says it signed in to the account: a tag for the account (a keyed hash of its id, so the cookie names
-nobody) and an HMAC of its id with the account's salt (users.browser_salt), both under the server's secret. A
-browser holding one for the account skips the address's back-off (services/passwords.py) and keeps only its
-per-network limits. One cookie holds the newest MAX_ACCOUNTS accounts signed in on that browser, for a shared laptop.
-It is HttpOnly, SameSite=Lax and Secure behind HTTPS, and lasts MAX_AGE from the last sign-in. Signing out on the
-browser takes that account out of it (forget()): a shared lab computer doesn't stay known to everyone who used it.
+nobody), a random nonce of this browser's own, and an HMAC of the id, the account's salt (users.browser_salt) and the
+nonce, all under the server's secret. A browser holding a valid one skips the address's back-off
+(services/passwords.py) and keeps its per-network limits, until it has had as many wrong passwords of its own in a day
+as everyone gets free (its failures are counted by browser_id(), on sign_in_attempts.browser): then it backs off like
+any other. So a copied cookie (a lab computer left signed in) gets no more guesses than a stranger, and can't lock
+out the owner's other browsers, which have nonces of their own.
+
+One cookie holds the newest MAX_ACCOUNTS accounts signed in on that browser, for a shared laptop. It is HttpOnly,
+SameSite=Lax and Secure behind HTTPS, and lasts MAX_AGE from the last sign-in. Signing out on the browser takes that
+account out of it (forget()). A session that only expired leaves the entry there until a password change, a reset
+link or a takeover, or for a year; with its own failure budget, a copy of it is worth no more than a stranger's
+guesses.
 
 signin.end_other_access (a takeover, a reset link, a password change) clears the salt, so every cookie made before
-counts for nothing; the next sign-in makes a new salt."""
+counts for nothing; the next sign-in makes a new salt (atomically: two first sign-ins at once share one)."""
 
 from __future__ import annotations
 
@@ -19,8 +26,12 @@ import hmac
 import secrets
 import uuid
 from datetime import timedelta
+from typing import NamedTuple
 
 from fastapi import Request, Response
+from sqlalchemy import func, update
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.config import get_settings
 from app.models import User
@@ -28,7 +39,13 @@ from app.models import User
 MAX_ACCOUNTS = 5
 MAX_AGE = timedelta(days=365)
 _JOIN = "~"  # between accounts
-_SPLIT = "."  # between an account's tag and its HMAC
+_SPLIT = "."  # between an account's tag, the browser's nonce and the HMAC
+
+
+class _Entry(NamedTuple):
+    tag: str
+    nonce: str
+    mac: str
 
 
 def _hmac(message: str) -> str:
@@ -37,66 +54,87 @@ def _hmac(message: str) -> str:
 
 
 def _tag(user_id: uuid.UUID) -> str:
-    """Which account a pair is for, without saying whose it is (the cookie outlives signing in on a shared computer)."""
+    """Which account an entry is for, without saying whose it is (the cookie outlives signing in on a shared
+    computer)."""
     return _hmac(f"known-browser-account:{user_id.hex}")[:32]
 
 
-def _mac(user: User, salt: str) -> str:
-    return _hmac(f"known-browser:{user.id.hex}:{salt}")
+def _mac(user_id: uuid.UUID, salt: str, nonce: str) -> str:
+    return _hmac(f"known-browser:{user_id.hex}:{salt}:{nonce}")
 
 
-def _entries(raw: str | None) -> list[tuple[str, str]]:
-    """The (account tag, HMAC) pairs in a cookie's value, newest first; anything malformed is left out."""
-    pairs = []
+def _entries(raw: str | None) -> list[_Entry]:
+    """The entries in a cookie's value, newest first; anything malformed is left out."""
+    entries = []
     for part in (raw or "").split(_JOIN)[:MAX_ACCOUNTS]:
-        uid, _, mac = part.partition(_SPLIT)
-        if uid and mac:
-            pairs.append((uid, mac))
-    return pairs
+        bits = part.split(_SPLIT)
+        if len(bits) == 3 and all(bits):
+            entries.append(_Entry(*bits))
+    return entries
 
 
-def is_known(user: User | None, raw: str | None) -> bool:
-    """Whether the cookie's value `raw` says this browser signed in to `user` since its salt last changed."""
+def browser_id(user: User | None, raw: str | None) -> str | None:
+    """This browser's id for `user` when the cookie's value `raw` says it signed in to the account since its salt last
+    changed, else None (every address without an account). The id is a keyed hash of the browser's nonce: what
+    sign_in_attempts.browser holds."""
     if user is None or user.browser_salt is None:
-        return False
-    want = _mac(user, user.browser_salt)
+        return None
     tag = _tag(user.id)
-    return any(t == tag and hmac.compare_digest(mac, want) for t, mac in _entries(raw))
+    for entry in _entries(raw):
+        if entry.tag == tag and hmac.compare_digest(entry.mac, _mac(user.id, user.browser_salt, entry.nonce)):
+            return _hmac(f"known-browser-id:{entry.nonce}")[:32]
+    return None
 
 
 def cookie(request: Request) -> str | None:
-    """The request's known-browser cookie, for is_known()."""
+    """The request's known-browser cookie, for browser_id()."""
     return request.cookies.get(get_settings().browser_cookie)
 
 
-def remember(user: User, request: Request, response: Response) -> None:
-    """Marks this browser as known to `user` (making the account's salt when it has none), keeping the other accounts
-    it knows, newest first. The caller commits."""
-    if user.browser_salt is None:
-        user.browser_salt = secrets.token_hex(16)
+def _salt(db: Session, user: User) -> str:
+    """The account's salt, made now when it has none. In one statement, so two first sign-ins at once share one salt
+    instead of the later one voiding the earlier one's cookie."""
+    db.flush()  # a salt end_other_access cleared in this transaction is cleared in the row first
+    salt = db.scalar(
+        update(User)
+        .where(User.id == user.id)
+        .values(browser_salt=func.coalesce(User.browser_salt, secrets.token_hex(16)))
+        .returning(User.browser_salt)
+        .execution_options(synchronize_session=False)
+    )
+    if salt is None:
+        raise RuntimeError(f"user {user.id} is gone")
+    set_committed_value(user, "browser_salt", salt)
+    return salt
+
+
+def remember(db: Session, user: User, request: Request, response: Response) -> None:
+    """Marks this browser as known to `user`, with a new nonce (a fresh budget of its own: the password was just
+    right), keeping the other accounts it knows, newest first. The caller commits."""
+    nonce = secrets.token_hex(16)
     tag = _tag(user.id)
-    others = [pair for pair in _entries(cookie(request)) if pair[0] != tag]
-    _set(response, [(tag, _mac(user, user.browser_salt)), *others][:MAX_ACCOUNTS])
+    others = [entry for entry in _entries(cookie(request)) if entry.tag != tag]
+    _set(response, [_Entry(tag, nonce, _mac(user.id, _salt(db, user), nonce)), *others][:MAX_ACCOUNTS])
 
 
 def forget(user_id: uuid.UUID, request: Request, response: Response) -> None:
     """Signing out on this browser: it is no longer known to that account (a shared computer), still to the others."""
     tag = _tag(user_id)
-    pairs = _entries(cookie(request))
-    if any(t == tag for t, _ in pairs):
-        _set(response, [pair for pair in pairs if pair[0] != tag])
+    entries = _entries(cookie(request))
+    if any(entry.tag == tag for entry in entries):
+        _set(response, [entry for entry in entries if entry.tag != tag])
 
 
-def _set(response: Response, pairs: list[tuple[str, str]]) -> None:
+def _set(response: Response, entries: list[_Entry]) -> None:
     s = get_settings()
-    if not pairs:
+    if not entries:
         response.delete_cookie(
             s.browser_cookie, path="/", domain=s.cookie_domain, secure=s.cookie_secure, httponly=True, samesite="lax"
         )
         return
     response.set_cookie(
         s.browser_cookie,
-        _JOIN.join(f"{tag}{_SPLIT}{mac}" for tag, mac in pairs),
+        _JOIN.join(_SPLIT.join(entry) for entry in entries),
         max_age=int(MAX_AGE.total_seconds()),
         httponly=True,
         secure=s.cookie_secure,

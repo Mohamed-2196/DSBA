@@ -72,7 +72,7 @@ def renew(db: Session, user: User, current: UserSession | None, request: Request
             .values(session_id=sess.id)
         )
     cap(db, user.id)
-    known_browsers.remember(user, request, response)
+    known_browsers.remember(db, user, request, response)
     return sess
 
 

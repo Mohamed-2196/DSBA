@@ -10,7 +10,8 @@
   the password is checked: wrong passwords for an address from one network (an IP address, or an IPv6 /64), sign-in
   attempts from one network, and sign-ups from one network per hour and per day. Wrong passwords for an address from
   anywhere make a browser the account doesn't know back off (backoff_wait); a known browser (services/known_browsers.py)
-  skips that, so nobody can lock the owner out (SEC-67). An address is counted by its rate-limit key (name+tag@ and
+  skips that until its own wrong passwords use up the same free budget, so nobody can lock the owner out (SEC-67) and
+  a copied cookie guesses no faster than anyone. An address is counted by its rate-limit key (name+tag@ and
   Gmail's dots fold together), stored as a keyed hash, the same whether or not it has an account. The rows are swept
   after KEEP_ATTEMPTS."""
 
@@ -138,11 +139,26 @@ def backoff_wait(db: Session, key: str) -> int:
     return max(0, math.ceil(left))
 
 
-def check_sign_in(db: Session, email: str, ip: str | None, *, known_browser: bool) -> None:
+def _known_and_trusted(db: Session, browser: str | None) -> bool:
+    """A known browser skips the address's back-off while its own wrong passwords in a day are fewer than the free
+    ones everyone gets (OWASP: the device cookie, not the account, goes into lockout)."""
+    if browser is None:
+        return False
+    own = db.scalar(
+        select(func.count()).where(
+            SignInAttempt.kind == AttemptKind.sign_in_failed,
+            SignInAttempt.browser == browser,
+            SignInAttempt.created_at > utcnow() - DAY,
+        )
+    )
+    return (own or 0) < get_settings().sign_in_free_failures_per_address
+
+
+def check_sign_in(db: Session, email: str, ip: str | None, *, browser: str | None) -> None:
     """Before a password is checked for `email` (signing in, confirming it's you, changing it): 429 rate_limited
     when this network tried too often or too many wrong passwords for the address, or, for a browser the account
-    doesn't know (`known_browser` False, as for every address without an account), while it backs off. Takes the
-    locks the attempt's row is then added under (record())."""
+    doesn't know (`browser` None, as for every address without an account) or a known one that used up its own
+    budget, while it backs off. Takes the locks the attempt's row is then added under (record())."""
     s = get_settings()
     key = account_key(email)
     lock(db, f"sign-in:{key}")
@@ -158,7 +174,7 @@ def check_sign_in(db: Session, email: str, ip: str | None, *, known_browser: boo
             s.sign_in_failures_per_address_network_per_hour,
             HOUR,
         ),
-        0 if known_browser else backoff_wait(db, key),
+        0 if _known_and_trusted(db, browser) else backoff_wait(db, key),
     )
     if wait:
         raise rate_limited(wait, TOO_MANY.format(human_wait(wait)))
@@ -186,6 +202,8 @@ def check_reset(db: Session, ip: str | None) -> None:
         raise rate_limited(wait, f"Too many tries. Try again in {human_wait(wait)}.")
 
 
-def record(db: Session, kind: AttemptKind, email: str | None, ip: str | None) -> None:
-    """Adds an attempt for the limits to count (the caller commits)."""
-    db.add(SignInAttempt(kind=kind, account_key=account_key(email) if email else None, ip=ip, created_at=utcnow()))
+def record(db: Session, kind: AttemptKind, email: str | None, ip: str | None, browser: str | None = None) -> None:
+    """Adds an attempt for the limits to count (the caller commits). `browser`: a known browser's id, on its own wrong
+    passwords."""
+    key = account_key(email) if email else None
+    db.add(SignInAttempt(kind=kind, account_key=key, ip=ip, browser=browser, created_at=utcnow()))

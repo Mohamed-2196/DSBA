@@ -316,9 +316,11 @@ The password and cover release passed both GitHub CI jobs. Railway's
 
 - Mohamed (7 Dec, on COM-249): "Do the standard please, I dont think locking make sense". Recorded under D4.
 - Every sign-in, step-up and password change makes the browser *known* to the account: an HttpOnly cookie
-  (`dsba_browser`, `__Host-` in production) holding a keyed tag for the account and an HMAC with `users.browser_salt`
-  (migration 0080), up to five accounts per browser, for a year (`services/known_browsers.py`). A known browser
-  skips the address's back-off and keeps its per-network limits. Signing out takes that account out of the cookie.
+  (`dsba_browser`, `__Host-` in production) holding a keyed tag for the account, a nonce and an HMAC with
+  `users.browser_salt` (migration 0080), up to five accounts per browser, for a year (`services/known_browsers.py`). A
+  known browser skips the address's back-off and keeps its per-network limits until its own wrong passwords (counted by
+  a nonce of its own, `sign_in_attempts.browser`) reach the ten free ones: a copied cookie guesses no faster than
+  anyone. Signing out takes that account out of the cookie.
 - Every other browser backs off (`passwords.backoff_wait`): 10 wrong passwords a day for the address are free, then a
   wait after each further one, 1 minute doubling to 16 minutes (about 100 guesses a day). Settings
   `DSBA_SIGN_IN_FREE_FAILURES_PER_ADDRESS`, `DSBA_SIGN_IN_BACKOFF_SECONDS`, `DSBA_SIGN_IN_BACKOFF_MAX_SECONDS`; the
@@ -572,11 +574,12 @@ removed blocks). The e2e specs were updated but not run (they need Docker).
 
 1. The chapters the retag found missing are in (2026-11-02), and EC2020 follows its guide. Still worth a look: any
    other module whose outlines came from notes rather than its guide, or folds guide chapters together.
-2. Then, when Mohamed says go: a student test of round 17 (resits, topics, Quick Look, the new sign-in), Quick Look
-   in the sittings table and Cmd-K. The security review of the new sign-in is done (`docs/reviews/security.md`, round
-   17): SEC-66 and SEC-68 are fixed on `com-265-signin-fixes`; SEC-69's launch-fortnight limits are in DEPLOYMENT.md
-   section 13 (set them on Railway for 30 Nov, put them back on 14 Dec); SEC-70 is go-live check B9; SEC-67 is fixed
-   (COM-490, below) and SEC-71 kept (Mohamed, 7 Dec). Follow-up: after a takeover, the squatter's display name and posts stay on the account.
+2. Then, when Mohamed says go: a student test of round 17 (resits, topics, Quick Look, the new sign-in), Quick Look in
+   the sittings table and Cmd-K. The security review of the new sign-in is done (`docs/reviews/security.md`, round 17):
+   SEC-66 and SEC-68 are fixed on `com-265-signin-fixes`; SEC-69's launch-fortnight limits are in DEPLOYMENT.md section
+   13 (set them on Railway for 30 Nov, put them back on 14 Dec); SEC-70 is go-live check B9; SEC-67 is fixed (COM-490,
+   below) and SEC-71 kept (Mohamed, 7 Dec). Follow-up: after a takeover, the squatter's display name and posts stay on
+   the account.
 3. Still open from earlier reviews: CQ-20; SEC-14; the standards review's S-1, S-3, S-4 and S-5 to S-7.
 
 ## Waiting on Mohamed

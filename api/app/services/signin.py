@@ -131,10 +131,11 @@ def sign_in(db: Session, body: SignInRequest, ip: str | None, browser: str | Non
     (known_browsers.cookie). Errors: invalid_email, invalid_credentials (422), rate_limited (429)."""
     email = normalize_email(body.email)
     user = find_user(db, email)
-    passwords.check_sign_in(db, email, ip, known_browser=known_browsers.is_known(user, browser))
+    known = known_browsers.browser_id(user, browser)
+    passwords.check_sign_in(db, email, ip, browser=known)
     right = passwords.matches(user.password_hash if user is not None else None, body.password)  # the work, always
     if user is None or not right:
-        passwords.record(db, AttemptKind.sign_in_failed, email, ip)
+        passwords.record(db, AttemptKind.sign_in_failed, email, ip, known)
         db.commit()  # the failure counts, whatever happens next
         message = "This email address and password don't match. Try again, or continue with Google."
         raise ApiError(422, "invalid_credentials", message)
@@ -151,9 +152,10 @@ def confirm_password(
     (429), forbidden (403: no password)."""
     if user.password_hash is None:
         raise forbidden("Your account has no password. Continue with Google to confirm it's you.")
-    passwords.check_sign_in(db, user.email, ip, known_browser=known_browsers.is_known(user, browser))
+    known = known_browsers.browser_id(user, browser)
+    passwords.check_sign_in(db, user.email, ip, browser=known)
     if not passwords.matches(user.password_hash, password):
-        passwords.record(db, AttemptKind.sign_in_failed, user.email, ip)
+        passwords.record(db, AttemptKind.sign_in_failed, user.email, ip, known)
         db.commit()
         raise invalid(field, "That isn't your current password. Try again.", code="wrong_password")
 

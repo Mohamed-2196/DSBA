@@ -370,16 +370,17 @@ every feature added since arrives off (`python -m app.cli enable-features` turns
 
 ## Security baseline (builders apply it from the start; the security reviewer checks it)
 
-- Passwords (`services/passwords.py`): argon2id (argon2-cffi's RFC 9106 low-memory defaults), NFKC first; at least
-  8 characters, not one of the 1,000 most common (`services/common_passwords.txt`), not the address, more than two
+- Passwords (`services/passwords.py`): argon2id (argon2-cffi's RFC 9106 low-memory defaults), NFKC first; at least 8
+  characters, not one of the 1,000 most common (`services/common_passwords.txt`), not the address, more than two
   different characters. Sign-in answers the same `invalid_credentials` for an unknown address, an account without a
   password and a wrong password, after the same work (a stand-in hash). Limits (decision D4): wrong passwords per
   address and network (an IPv4 address or an IPv6 /64) lock that pair for the hour; per address from everywhere they
-  make browsers the account doesn't know back off (ten free a day, then doubling waits up to 16 minutes), while a
-  known browser (`services/known_browsers.py`: an HttpOnly cookie with an HMAC of the account's id and its salt, given
-  at every sign-in, void after a takeover, a reset link or a password change) skips the back-off; attempts per network; sign-ups per network per hour and day, each try counted. The rows hold a
-  keyed hash of the address's rate-limit key, never the address, so a deleted account refills nothing. No email
-  verification: an address is confirmed only by Google.
+  make browsers the account doesn't know back off (ten free a day, then doubling waits up to 16 minutes), while a known
+  browser (`services/known_browsers.py`: an HttpOnly cookie with a nonce of its own and an HMAC of the account's id, its
+  salt and the nonce, given at every sign-in, void after a takeover, a reset link or a password change) skips the
+  back-off until its own wrong passwords use up the same ten; attempts per network; sign-ups per network per hour and
+  day, each try counted. The rows hold a keyed hash of the address's rate-limit key, never the address, so a deleted
+  account refills nothing. No email verification: an address is confirmed only by Google.
 - Google (`services/google.py`): OpenID Connect code flow with PKCE (S256), a state that is single use, expires in
   ten minutes and must match a cookie of the browser that started it (no login CSRF), and a nonce. The ID token is
   checked against Google's JWKS (RS256 only), `iss`, `aud`, `exp`, `iat`, the nonce and `email_verified`. It returns
@@ -461,12 +462,13 @@ questions they raised:
 - **D4 Sign-in lockout:** wrong-password lockouts apply to the pair of address and network (IP, or /64 for IPv6).
   Nothing locks the owner out from everywhere (SEC-67; Mohamed, 7 Dec 2026: "Do the standard please, I dont think
   locking make sense"). The standard is OWASP's device-cookie pattern with NIST SP 800-63B §5.2.2's throttling: every
-  sign-in makes the browser *known* to the account (a signed, HttpOnly cookie for a year); a known browser skips the
-  per-address count and keeps only its per-network limits. Every other browser backs off after ten wrong passwords
-  for the address in a day: a wait after each further one, from 1 minute doubling to 16 minutes, so a guesser gets
-  about 100 tries a day from any number of networks. Addresses without an account back off the same way (D19).
-  A takeover, a reset link and a password change rotate the account's salt, so old known browsers count for
-  nothing. The same rules guard confirming it's you and changing the password.
+  sign-in makes the browser *known* to the account (a signed, HttpOnly cookie for a year, with a nonce of its own); a
+  known browser skips the per-address count and keeps its per-network limits, until its own wrong passwords in a day
+  reach the ten everyone gets free (OWASP: the device cookie goes into lockout, not the account). Every other browser
+  backs off after ten wrong passwords for the address in a day: a wait after each further one, from 1 minute doubling to
+  16 minutes, so a guesser gets about 100 tries a day from any number of networks, a copied cookie included. Addresses
+  without an account back off the same way (D19). A takeover, a reset link and a password change rotate the account's
+  salt, so old known browsers count for nothing. The same rules guard confirming it's you and changing the password.
 - **D5 The newsletter editor is a form.** Sections and their blocks get real schemas, and reps edit them
   with fields, not JSON. It must work on a phone.
 - **D6 Contribute means upload.** "Contribute" opens the library upload (sign-in first for guests). GitHub stays

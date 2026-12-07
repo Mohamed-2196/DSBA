@@ -126,7 +126,7 @@ def set_password(
     Errors: wrong_password (422 on currentPassword), weak_password (422 on newPassword), step_up_required (403),
     rate_limited (429)."""
     signin.set_password(db, user, sess, body, client_ip(request), known_browsers.cookie(request))
-    known_browsers.remember(user, request, response)
+    known_browsers.remember(db, user, request, response)
     db.commit()
     return accounts.me_out(user)
 

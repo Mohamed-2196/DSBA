@@ -109,8 +109,11 @@ Top three things to do:
 - **Status: fixed** (COM-490, branch `com-490-signin-backoff`; Mohamed on 7 Dec 2026: "Do the standard please, I
   dont think locking make sense"). The standard fix, recorded under D4: every sign-in, step-up and password change
   gives the browser a known-browser cookie (`services/known_browsers.py`: HttpOnly, SameSite=Lax, Secure behind
-  HTTPS, a year; the account's id and an HMAC of it with `users.browser_salt` under the server secret; up to five
-  accounts per browser). A known browser skips the per-address count and keeps its per-network limits. Every other
+  HTTPS, a year; a keyed tag for the account, a nonce of the browser's own and an HMAC of the id, `users.browser_salt`
+  and the nonce under the server secret; up to five accounts per browser). A known browser skips the per-address
+  count and keeps its per-network limits until its own wrong passwords (`sign_in_attempts.browser`) reach the ten
+  free ones; then it backs off like a stranger, so a copied cookie gets no extra guesses (code review COM-495, I1).
+  A first salt is made in one statement, so two first sign-ins at once share it (COM-495, M2). Every other
   browser backs off (`passwords.backoff_wait`): ten wrong passwords a day for the address are free, then a wait after
   each one, 1 minute doubling to 16 minutes, about 100 guesses a day (the old 50 an hour, 1,200 a day, is gone).
   Addresses without an account back off the same way (D19). `signin.end_other_access` (a takeover, a reset link, a
@@ -118,7 +121,8 @@ Top three things to do:
   follows the same rules. Regression: `api/tests/accounts/test_known_browser.py` (the proof below answers 200; the
   back-off with an address with and without an account; about 100 a day with the defaults; the password change,
   the reset link and ending other access retiring old cookies; a made-up or another account's cookie; five
-  accounts on a shared browser; a known browser keeping its per-network limit; step-up during an attack).
+  accounts on a shared browser; a known browser keeping its per-network limit; step-up during an attack; a copied
+  cookie backing off after ten while the owner's other browser signs in; two first sign-ins sharing one salt).
 - **Owner:** sign-in. **Where:** `api/app/services/passwords.py:133` (wrong passwords for an address "from anywhere"),
   `config.py:87-88` (10 per address per network, 50 per address in all, per hour). `check_sign_in` runs before the
   password is checked, and also guards `confirm_password` (step-up and password change, `signin.py:122`).

@@ -75,12 +75,15 @@ class SignInAttempt(Base):
     __table_args__ = (
         Index("ix_sign_in_attempts_key_created", "kind", "account_key", "created_at"),
         Index("ix_sign_in_attempts_ip_created", "kind", "ip", "created_at"),
+        Index("ix_sign_in_attempts_browser_created", "kind", "browser", "created_at"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     kind: Mapped[AttemptKind] = mapped_column(str_enum(AttemptKind))
     account_key: Mapped[str | None] = mapped_column(String(64))
     ip: Mapped[str | None] = mapped_column(INET)
+    # A known browser's id (services/known_browsers.browser_id) on its own wrong passwords: its failure budget.
+    browser: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = created_ts()
 
 

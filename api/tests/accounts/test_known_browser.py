@@ -5,18 +5,24 @@ link and a password change make the account's old known-browser cookies count fo
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import time
+import uuid
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
+from sqlalchemy import Engine, create_engine, delete
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
+from app.core.time import utcnow
 from app.models import User
 from app.routers import auth as auth_router
 from app.routers import me as me_router
-from app.services import signin
+from app.services import known_browsers, signin
 from tests.accounts.conftest import API, PASSWORD, logout, sign_in_with, sync_csrf
 
 ClientFor = Callable[..., TestClient]
@@ -171,6 +177,65 @@ def test_step_up_from_a_known_browser_during_an_attack(client_for: ClientFor, ma
     assert other_session.post(f"{API}/me/step-up", json={"password": PASSWORD}).status_code == 429
     change = {"currentPassword": PASSWORD, "newPassword": NEW_PASSWORD}
     assert owner.put(f"{API}/me/password", json=change).status_code == 200
+
+
+def test_a_copied_cookie_backs_off_like_a_stranger(client_for: ClientFor, make_user: MakeUser) -> None:
+    """A lab computer left signed in: whoever copies its cookie gets the same ten free guesses as anyone, then backs
+    off from every network, and the owner's own browser at home still signs in (each browser has its own nonce)."""
+    make_user(email="copied@example.com", password=PASSWORD)
+    lab, home = client_for(), client_for()
+    assert sign_in_with(lab, "copied@example.com").status_code == 200
+    assert sign_in_with(home, "copied@example.com").status_code == 200
+    copy = client_for()
+    copy.cookies.set("dsba_browser", lab.cookies["dsba_browser"])
+
+    codes = [_try(copy, "copied@example.com", GUESS, _net(i % 30)).status_code for i in range(300)]
+    assert codes.count(422) == 10
+    assert codes[10:] == [429] * 290
+    assert _try(copy, "copied@example.com", PASSWORD, _net(99)).status_code == 429
+    assert _try(home, "copied@example.com", PASSWORD, _net(98)).status_code == 200
+
+
+def test_a_known_browser_signing_in_again_gets_a_fresh_budget(client_for: ClientFor, make_user: MakeUser) -> None:
+    """Typos on the owner's own browser use up its budget; the right password (from another network, so the
+    per-network limit doesn't stop it first) renews the cookie with a new nonce."""
+    make_user(email="typos@example.com", password=PASSWORD)
+    owner = client_for()
+    assert _try(owner, "typos@example.com", PASSWORD, _net(1)).status_code == 200
+    for i in range(10):
+        assert _try(owner, "typos@example.com", GUESS, _net(i % 2)).status_code == 422
+    assert _try(owner, "typos@example.com", PASSWORD, _net(3)).status_code == 429  # its budget is spent: back-off
+    other = client_for()
+    assert sign_in_with(other, "typos@example.com").status_code == 429  # the address backs off for strangers too
+
+
+@pytest.fixture
+def own_connections(engine: Engine) -> Iterator[sessionmaker[Session]]:
+    separate = create_engine(engine.url.render_as_string(hide_password=False), poolclass=NullPool)
+    yield sessionmaker(bind=separate, expire_on_commit=False, autoflush=False)
+    separate.dispose()
+
+
+def test_two_first_sign_ins_at_once_share_one_salt(own_connections: sessionmaker[Session]) -> None:
+    """Right after migration 0080 (or a reset) the account has no salt; two browsers signing in at once must not
+    each make one, or the later commit voids the earlier browser's cookie."""
+    user_id = uuid.uuid4()
+    with own_connections() as setup:
+        setup.add(User(id=user_id, email="twice67@example.com", preferences={}, created_at=utcnow()))
+        setup.commit()
+    try:
+        with own_connections() as first, own_connections() as second, ThreadPoolExecutor(1) as pool:
+            salt = known_browsers._salt(first, first.get_one(User, user_id))
+            later = pool.submit(lambda: known_browsers._salt(second, second.get_one(User, user_id)))
+            time.sleep(0.3)
+            assert not later.done()  # it waits for the first one's row
+            first.commit()
+            assert later.result(timeout=5) == salt
+            second.commit()
+    finally:
+        with own_connections() as cleanup:
+            cleanup.execute(delete(User).where(User.id == user_id))
+            cleanup.commit()
 
 
 # ── unknown browsers back off ───────────────────────────────────────────────────────────────
