@@ -78,10 +78,13 @@ def test_the_page_shows_the_ten_audit_updates(client_for: Clients, db: Session) 
     employers, certs = by_id(data["employers"]), by_id(data["certs"])
 
     citi = employers["citi"]
-    assert "a 2027 Full Time Analyst programme for graduates" in citi["why"]
-    # 0080 adds the Summer Analyst internship after it (7 Dec 2026)
-    assert citi["offers"][0] == {"type": "graduate", "name": "Full Time Analyst, Bahrain - Seef 2027"}
-    assert "Seef-2027" in citi["url"]
+    # 0080 (7 Dec 2026): the Full Time Analyst posting closed, so the Summer Analyst internship comes first
+    assert "Its 2027 Full Time Analyst posting for graduates closed" in citi["why"]
+    assert citi["offers"] == [
+        {"type": "internship", "name": "Summer Analyst, Bahrain 2027"},
+        {"type": "graduate", "name": "Full Time Analyst, Bahrain - Seef 2027"},
+    ]
+    assert "Summer-Analyst--Bahrain-2027" in citi["url"]
     assert "for third- and fourth-year students" in employers["benefit"]["why"]
     assert employers["zain-bahrain"]["offers"] == [{"type": "graduate", "name": "Generation Z trainee roles"}]
     assert employers["kfh-bahrain"]["why"] == "Ran a summer internship in 2025; check its page for the next one."

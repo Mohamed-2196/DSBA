@@ -10,7 +10,7 @@ on the employer's own site that day (web/src/features/career/SOURCES.md, "Added 
 Navigator document (content_docs 'career') gets:
 
 - three employers' new words: Bank ABC's fresh graduate pool, EY's Audit Graduate Opportunity and Citi's Summer
-  Analyst internship. As in 0079, an employer changes only while every one of these fields still has the seed's old
+  Analyst internship (its button now opens that posting: the Full Time Analyst posting's page was gone that day). As in 0079, an employer changes only while every one of these fields still has the seed's old
   or new words; if an editor changed any of them, the whole card stays as it is, and the log says which field;
 - two new employers after the others, Arab Insurance Group (Arig) and Grant Thornton Bahrain, each once: not when its
   id or its page is there already.
@@ -76,16 +76,23 @@ EMPLOYERS: dict[str, dict[str, tuple[Any, Any]]] = {
         "offers": (
             [{"type": "graduate", "name": "Full Time Analyst, Bahrain - Seef 2027"}],
             [
-                {"type": "graduate", "name": "Full Time Analyst, Bahrain - Seef 2027"},
                 {"type": "internship", "name": "Summer Analyst, Bahrain 2027"},
+                {"type": "graduate", "name": "Full Time Analyst, Bahrain - Seef 2027"},
             ],
         ),
         "why": (
             "Citi’s 2027 Full Time Analyst programme in Seef is open. Graduate analysts join its technology hub to "
             "build software, with exposure to cloud and data analytics.",
-            "Citi’s technology hub in Seef has a 2027 Full Time Analyst programme for graduates and a 10-week Summer "
-            "Analyst internship in June 2027, both for computing and MIS students. Analysts build software, with "
-            "exposure to cloud and data analytics.",
+            "Citi’s technology hub in Seef takes students on a 10-week Summer Analyst internship from June 2027, for "
+            "computing, IT and MIS degrees. Its 2027 Full Time Analyst posting for graduates closed in December 2026. "
+            "Analysts build software, with exposure to cloud and data analytics.",
+        ),
+        # the Full Time Analyst posting's page was gone on 7 Dec 2026 ("The page you are looking for doesn't exist")
+        "url": (
+            "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/"
+            "Technology---Application-Development--Full-Time-Analyst--Bahrain---Seef-2027_261005223",
+            "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/"
+            "Technology---Application-Development--Summer-Analyst--Bahrain-2027_261005063",
         ),
     },
 }
@@ -114,8 +121,8 @@ NEW: list[dict[str, Any]] = [
         "sector": "Audit & consulting",
         "offers": [{"type": "graduate", "name": "Trainee – Audit and Assurance"}],
         "tracks": ["consulting", "business"],
-        "why": "Trainee roles in audit and assurance in Seef for accounting or finance graduates with a GPA of 3.0 or "
-        "more and good Excel: audit fieldwork, drafting financial statements and meeting clients.",
+        "why": "Trainee roles in audit and assurance in Seef for graduates in accounting, finance or a related field, "
+        "with a GPA of 3.0 or more and good Excel: audit fieldwork, drafting financial statements and meeting clients.",
         "url": "https://careers-page.com/grant-thornton-bahrain",
         "cta": "roles",
     },

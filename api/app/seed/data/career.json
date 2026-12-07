@@ -121,20 +121,20 @@
       "sector": "Bank",
       "offers": [
         {
-          "type": "graduate",
-          "name": "Full Time Analyst, Bahrain - Seef 2027"
-        },
-        {
           "type": "internship",
           "name": "Summer Analyst, Bahrain 2027"
+        },
+        {
+          "type": "graduate",
+          "name": "Full Time Analyst, Bahrain - Seef 2027"
         }
       ],
       "tracks": [
         "tech",
         "data"
       ],
-      "why": "Citi’s technology hub in Seef has a 2027 Full Time Analyst programme for graduates and a 10-week Summer Analyst internship in June 2027, both for computing and MIS students. Analysts build software, with exposure to cloud and data analytics.",
-      "url": "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/Technology---Application-Development--Full-Time-Analyst--Bahrain---Seef-2027_261005223",
+      "why": "Citi’s technology hub in Seef takes students on a 10-week Summer Analyst internship from June 2027, for computing, IT and MIS degrees. Its 2027 Full Time Analyst posting for graduates closed in December 2026. Analysts build software, with exposure to cloud and data analytics.",
+      "url": "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/Technology---Application-Development--Summer-Analyst--Bahrain-2027_261005063",
       "cta": "apply"
     },
     {
@@ -695,7 +695,7 @@
         "consulting",
         "business"
       ],
-      "why": "Trainee roles in audit and assurance in Seef for accounting or finance graduates with a GPA of 3.0 or more and good Excel: audit fieldwork, drafting financial statements and meeting clients.",
+      "why": "Trainee roles in audit and assurance in Seef for graduates in accounting, finance or a related field, with a GPA of 3.0 or more and good Excel: audit fieldwork, drafting financial statements and meeting clients.",
       "url": "https://careers-page.com/grant-thornton-bahrain",
       "cta": "roles"
     }
