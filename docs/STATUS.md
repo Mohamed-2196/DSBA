@@ -47,11 +47,12 @@ the server (`services/cv_rules.py`, no AI and no cost) and against a role's skil
 (upload purpose `cv`, deleted with the account), and the tab offers a message to copy into any AI chat to write or
 improve a CV. It came from the friend's PR #6 (COM-429) and was merged into `feature/backend` on 1 Dec (COM-452,
 review COM-453); 0075 follows 0074 (no names in the footer), so the chain is 0073 → 0074 → 0075 … 0079, one head.
-Vacancies has 31 employers since migration 0080 (7 Dec 2026, from the friend's PR #9, COM-489): Arab Insurance Group
-(Arig) and Grant Thornton Bahrain are new; Bank ABC and EY name an opening each; Citi offers its Summer Analyst 2027
-internship, its card says the 2027 Full Time Analyst posting closed, and its button opens Citi's early careers page. All
-from a list of Bahrain openings checked on the employers' own sites that day (SOURCES.md, "Added on 7 December 2026",
-with what was left off and why); 0080 follows 0079 and changes a card only where the seed's words are still there.
+Vacancies has 31 employers since migration 0080 (7 Dec 2026, from the friend's PR #9, review COM-489): Arab Insurance
+Group (Arig) and Grant Thornton Bahrain are new; Bank ABC and EY name an opening each; Citi offers its Summer Analyst
+2027 internship, its card says the 2027 Full Time Analyst posting closed, and its button opens Citi's early careers
+page. All from a list of Bahrain openings checked on the employers' own sites that day (SOURCES.md, "Added on 7 December
+2026", with what was left off and why); 0080 follows 0079 and changes a card only where the seed's words are still
+there.
 The forum's automatic check (`forum.auto-check`, ARCHITECTURE D20) is built and switched off: with it on, Claude
 checks each new forum picture before others see it ("Picture being checked") and each thread and reply just after it
 is posted; what it flags is hidden and goes to Reports as a report from the Hub, where closing it shows or removes it.
