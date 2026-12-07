@@ -18,7 +18,7 @@ import {
 } from '../library/public';
 import { lessonHref, moduleDetailQuery } from '../modules/public';
 import { DayCount, DayWhen } from './ComingUp';
-import { examDayWord, moduleDatesAhead, mostAskedChapter, practiceLinks, type ExamWeekPart } from './examWeek';
+import { examHeadingWord, moduleDatesAhead, mostAskedChapter, practiceLinks, type ExamWeekPart } from './examWeek';
 import type { SessionEvent } from './session';
 
 const SITTINGS = 2;
@@ -249,7 +249,7 @@ export function ExamWeekLead({
           Exam week<span className="visually-hidden">:</span>
         </span>
         {code} {exam.resit ? 'resit ' : ''}
-        {exam.started ? 'on now' : examDayWord(exam.days, exam.when)}
+        {examHeadingWord(exam)}
       </h2>
       {lead.map(part)}
     </section>

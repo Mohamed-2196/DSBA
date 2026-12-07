@@ -11,7 +11,6 @@ import type { ExamSession, SessionEvent } from './session';
 import { numberWord } from './time';
 import { upNextLabel, upNextMate } from './upNext';
 
-/** What follows the next exam in the same session: 'Then five more exams, until 30 January.' */
 /** The big word or number on the left ("On now", "12 days to go", "Tomorrow") and Blink beside it. */
 export function DayCount({ next }: { next: SessionEvent }) {
   return (
@@ -51,6 +50,7 @@ export function DayWhen({ next }: { next: SessionEvent }) {
   );
 }
 
+/** What follows the next exam in the same session: 'Then five more exams, until 30 January.' */
 function restLine(session: ExamSession): string | null {
   const rest = session.exams.slice(1);
   const last = rest[rest.length - 1];
