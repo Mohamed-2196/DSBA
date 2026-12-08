@@ -178,7 +178,8 @@ def updated(doc: dict[str, Any], *, back: bool = False) -> dict[str, Any]:
 
 def _apply(back: bool) -> None:
     db = op.get_bind()
-    row = db.execute(sa.text("SELECT data FROM content_docs WHERE key = 'career'")).first()
+    # FOR UPDATE: first runs on production in the same deploy as 0082, so a Manage save in progress lands first (COM-506).
+    row = db.execute(sa.text("SELECT data FROM content_docs WHERE key = 'career' FOR UPDATE")).first()
     if row is None or not isinstance(row[0], dict):
         return  # a new install loads the seed, which has all of it
     data = updated(row[0], back=back)

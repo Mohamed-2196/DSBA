@@ -1084,7 +1084,7 @@ def test_the_december_8_guides_wait_for_a_manage_save_in_progress(scratch: tuple
         worker = threading.Thread(target=migrate)
         worker.start()
         with engine.connect() as watch:  # wait until the migration is queued behind the editor's lock
-            for _ in range(200):
+            for _ in range(600):
                 waiting = watch.execute(
                     text(
                         "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
@@ -1094,7 +1094,7 @@ def test_the_december_8_guides_wait_for_a_manage_save_in_progress(scratch: tuple
                 if waiting or not worker.is_alive():
                     break
                 time.sleep(0.05)
-        assert waiting == 1, "the migration never waited for the editor's lock"
+        assert waiting == 1, errors or "the migration never waited for the editor's lock"
     worker.join(30)
     assert not worker.is_alive()
     assert not errors, errors
