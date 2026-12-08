@@ -1,6 +1,6 @@
 """Career Navigator's guides (the Careers tab): each career's character script, loaded unchanged from the Researcher's
-careers.json, and the 1 December re-check (COM-456). The reference copy of careers.json is the file migration 0081
-loads (migrations/versions/20261208_0081_career_guides_refresh.json, the Researcher's 8 December re-check, COM-502),
+careers.json, and the 1 December re-check (COM-456). The reference copy of careers.json is the file migration 0082
+loads (migrations/versions/20261208_0082_career_guides_refresh.json, the Researcher's 8 December re-check, COM-502),
 so the seed, the migration and the page agree."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from tests.content.conftest import API
 Clients = Callable[..., TestClient]
 CAREER = f"{API}/career"
 EDIT = f"{API}/career/edit"
-CAREERS_JSON = Path(__file__).resolve().parents[2] / "migrations/versions/20261208_0081_career_guides_refresh.json"
+CAREERS_JSON = Path(__file__).resolve().parents[2] / "migrations/versions/20261208_0082_career_guides_refresh.json"
 ROLES = [
     "data-analyst",
     "data-scientist",

@@ -1,6 +1,6 @@
 // Career Navigator's Careers tab (COM-456): the shelf of nine careers and the scripted conversation with each one's
 // character. Every bubble on the page is checked word for word against the Researcher's careers.json (the copy that
-// migration 0081 loads), for all nine careers.
+// migration 0082 loads), for all nine careers.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,7 @@ const CAREERS = JSON.parse(
   readFileSync(
     join(
       dirname(fileURLToPath(import.meta.url)),
-      '../../api/migrations/versions/20261208_0081_career_guides_refresh.json',
+      '../../api/migrations/versions/20261208_0082_career_guides_refresh.json',
     ),
     'utf8',
   ),

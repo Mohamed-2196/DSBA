@@ -36,10 +36,10 @@ Postgraduates, one shown at a time. Careers (COM-456, founder's card 62d56628, 1
 each career's character (cast-3 deskmates, named by role id) answers seven question chips from a fixed script, with no
 text box and no AI. The script is the Researcher's careers.json (COM-379, facts checked 30 Nov 2026), stored as each
 role's `guide` exactly as written; migration 0079 adds the guides to a saved document and applies the 1 Dec audit (six
-employers, five certificates, the intro, `checkedOn`), each only where the seed's words are still there. Migration 0081
+employers, five certificates, the intro, `checkedOn`), each only where the seed's words are still there. Migration 0082
 (COM-503) loads the Researcher's 8 Dec re-check (COM-502: Citi's 2027 Full Time Analyst posting closed, 32 closed rows
 marked, time-bound lines dated) in place of a guide that is still 0079's, word for word; an edited guide stays and is
-logged. The reference copy is `migrations/versions/20261208_0081_career_guides_refresh.json`, which the word-for-word
+logged. The reference copy is `migrations/versions/20261208_0082_career_guides_refresh.json`, which the word-for-word
 tests (`careers.spec.ts`, `test_career_guides.py`) read. The guides
 can't be edited in Manage (an editor's save keeps them), and their postings date fast: re-check them every 4–6 weeks.
 `?part=skills` (Build the skills, now gone with its score ring) opens Careers and keeps `?role=`. Vacancies, Certificates and Postgraduates share one search layout (`BoardFilters`: a
