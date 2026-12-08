@@ -1639,7 +1639,7 @@
       "guide": {
         "id": "data-analyst",
         "label": "Data analyst",
-        "checkedOn": "2026-11-30",
+        "checkedOn": "2026-12-08",
         "summary": "Hiring for data analysts in Bahrain is real but mostly in telecoms, aviation, delivery apps and a few multinationals. None of the big local banks had a posting titled data analyst that we could open. In the GCC, the banks, telcos, retail groups and the Saudi tax authority all post analytics roles. AI tools (Copilot in Power BI, Databricks Genie) already draft queries, measures and summaries, so the job is moving toward checking AI output, preparing clean data and explaining results. Young workers in AI-exposed jobs are where the early losses show up.",
         "employers": [
           {
@@ -1714,12 +1714,12 @@
             "careersUrl": "https://careers.talabat.com/",
             "note": "Manama. Builds data visualisation and analysis tools on delivery data.",
             "source": "https://careers.deliveryhero.com/job/sr-analyst-logistics-performance-in-manama-bahrain-jid-10193",
-            "checkedOn": "2026-11-29",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Sr. Analyst Logistics Performance",
                 "url": "https://careers.deliveryhero.com/job/sr-analyst-logistics-performance-in-manama-bahrain-jid-10193",
-                "date": "released 2026-11-02 (SmartRecruiters API)",
+                "date": "released 2026-11-02 (SmartRecruiters API); expired by 2026-12-08",
                 "kind": "posting (senior)",
                 "how": "API"
               }
@@ -1923,12 +1923,12 @@
             "careersUrl": "https://jobs.citi.com/",
             "note": null,
             "source": "https://citi.wd5.myworkdayjobs.com/2/job/Bangalore-Karnataka-India/Data-Analyst_26987238",
-            "checkedOn": "2026-11-29",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Data Analyst (Bangalore)",
                 "url": "https://citi.wd5.myworkdayjobs.com/2/job/Bangalore-Karnataka-India/Data-Analyst_26987238",
-                "date": "posted about 2026-11-10 (\"19 days ago\" on 29 Nov)",
+                "date": "posted about 2026-11-10 (\"19 days ago\" on 29 Nov); removed by 2026-12-08 (gone from the employer's Workday feed)",
                 "kind": "posting",
                 "how": "API"
               }
@@ -2233,7 +2233,7 @@
             "q": "Who hires in Bahrain?",
             "bubbles": [
               {
-                "text": "Zain Bahrain, Gulf Air, talabat and Marsh have all posted data and analytics jobs in the past year.",
+                "text": "Zain Bahrain, Gulf Air, talabat and Marsh all posted data and analytics jobs in 2026.",
                 "src": [
                   "bh-zain",
                   "bh-gulf-air",
@@ -2428,8 +2428,8 @@
       "guide": {
         "id": "data-scientist",
         "label": "Data scientist",
-        "checkedOn": "2026-11-30",
-        "summary": "Bahrain has few data scientist postings that name the employer: Marsh, Beyon Money and Zain had recent ones, and iGA runs an AI training programme. The GCC is busier (Aramco, talabat, stc, Emirates NBD, Careem), and many roles now say 'AI & ML' or ask for LLM skills. Two cloud data-science certificates have just been retired. The early-career squeeze shows up in AI-exposed jobs, so a portfolio that shows judgement matters more.",
+        "checkedOn": "2026-12-08",
+        "summary": "Bahrain has few data scientist postings that name the employer: Marsh, Beyon Money and Zain posted them in 2025 and 2026, and iGA runs an AI training programme. The GCC is busier (Aramco, talabat, stc, Emirates NBD, Careem), and many roles now say 'AI & ML' or ask for LLM skills. Two cloud data-science certificates have just been retired. The early-career squeeze shows up in AI-exposed jobs, so a portfolio that shows judgement matters more.",
         "employers": [
           {
             "key": "bh-marsh",
@@ -2686,12 +2686,12 @@
             "careersUrl": "https://corporate.visa.com/en/jobs/",
             "note": "",
             "source": "https://visa.wd5.myworkdayjobs.com/Visa/job/IN---Bengaluru-India/Staff-Data-Scientist_REF090422W-2",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Staff Data Scientist (Bengaluru)",
                 "url": "https://visa.wd5.myworkdayjobs.com/Visa/job/IN---Bengaluru-India/Staff-Data-Scientist_REF090422W-2",
-                "date": "posted about 2026-11-20",
+                "date": "posted about 2026-11-20; removed by 2026-12-08 (gone from the employer's Workday feed)",
                 "kind": "posting",
                 "how": "API"
               }
@@ -3014,7 +3014,7 @@
             "q": "Who hires in Bahrain?",
             "bubbles": [
               {
-                "text": "Marsh, Beyon Money and Zain Bahrain have posted data science work in the past year.",
+                "text": "Marsh, Beyon Money and Zain Bahrain posted data science work in 2025 and 2026.",
                 "src": [
                   "bh-marsh",
                   "bh-beyon-money",
@@ -3193,8 +3193,8 @@
       "guide": {
         "id": "business-analyst",
         "label": "Business analyst",
-        "checkedOn": "2026-11-30",
-        "summary": "Business analyst jobs in Bahrain are clearest at Citi's Seef hub, Zain (a trainee route) and through IT firms that serve the banks. In the GCC, GIB, stc, Amazon and Citi post them, often for nationals. AI now drafts documents and summaries, so the human part (asking the right questions and getting people to agree) matters more.",
+        "checkedOn": "2026-12-08",
+        "summary": "Business analyst jobs in Bahrain are clearest at Citi's Seef tech hub, Zain (a trainee route) and through IT firms that serve the banks. In the GCC, GIB, stc, Amazon and Citi have posted them since 2025, often for nationals. AI now drafts documents and summaries, so the human part (asking the right questions and getting people to agree) matters more.",
         "employers": [
           {
             "key": "bh-citi",
@@ -3202,14 +3202,28 @@
             "region": "bahrain",
             "country": "Bahrain",
             "careersUrl": "https://jobs.citi.com/",
-            "note": "Seef technology hub. The 2027 graduate programme is open now; the two business analyst postings are older (index only).",
-            "source": "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/Technology---Application-Development--Full-Time-Analyst--Bahrain---Seef-2027_261005223",
-            "checkedOn": "2026-11-30",
+            "note": "Seef technology hub. Its 2026 business analyst postings have closed. In late 2026 it advertised two 2027 technology programmes: Full Time Analyst (9 Nov to 5 Dec) and Summer Analyst (30 Nov to 14 Dec, for tech degrees including MIS, with the right to work in Bahrain). Each round is open for a few weeks, so the early careers page is the place to watch.",
+            "source": "https://jobs.citi.com/early-career-programs",
+            "checkedOn": "2026-12-08",
             "evidence": [
+              {
+                "title": "Early Career programmes (Citi Careers)",
+                "url": "https://jobs.citi.com/early-career-programs",
+                "date": "page read 2026-12-08",
+                "kind": "early-careers page (lists Citi's internships and analyst programmes)",
+                "how": "loaded"
+              },
+              {
+                "title": "Technology - Application Development, Summer Analyst, Bahrain 2027",
+                "url": "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/Technology---Application-Development--Summer-Analyst--Bahrain-2027_261005063",
+                "date": "posted 2026-11-30; closes 2026-12-14",
+                "kind": "summer programme (10 weeks from June 2027; tech degrees incl. MIS; graduating Dec 2027 to Jul 2028; Bahrain work rights)",
+                "how": "API"
+              },
               {
                 "title": "Technology - Application Development, Full Time Analyst, Bahrain - Seef 2027",
                 "url": "https://citi.wd5.myworkdayjobs.com/2/job/Seef--Bahrain/Technology---Application-Development--Full-Time-Analyst--Bahrain---Seef-2027_261005223",
-                "date": "posted 2026-11-09; open to 2026-12-05",
+                "date": "posted 2026-11-09; closed 2026-12-05; removed by 2026-12-07 (Workday returns 403)",
                 "kind": "graduate programme",
                 "how": "API"
               },
@@ -3275,12 +3289,12 @@
             "careersUrl": "https://jobs.smartrecruiters.com/VAMSystems",
             "note": "A recruiter-style employer; the client bank isn't named.",
             "source": "https://jobs.smartrecruiters.com/VAMSystems/744000120931187-business-analyst-",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Business Analyst",
                 "url": "https://jobs.smartrecruiters.com/VAMSystems/744000120931187-business-analyst-",
-                "date": "2026 (date not shown)",
+                "date": "2026 (date not shown); expired by 2026-12-08",
                 "kind": "posting",
                 "how": "index only"
               }
@@ -3351,12 +3365,12 @@
             "careersUrl": "https://jobs.citi.com/",
             "note": "Dubai.",
             "source": "https://citi.wd5.myworkdayjobs.com/2/job/Dubai-United-Arab-Emirates/Business-Analyst---Planning-and-Coordination--UAE-Nationals-Only----DUBAI_26995086",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Business Analyst - Planning and Coordination (UAE Nationals Only) - DUBAI",
                 "url": "https://citi.wd5.myworkdayjobs.com/2/job/Dubai-United-Arab-Emirates/Business-Analyst---Planning-and-Coordination--UAE-Nationals-Only----DUBAI_26995086",
-                "date": "posted 30+ days before 2026-11-29",
+                "date": "posted 30+ days before 2026-11-29; removed by 2026-12-08 (gone from the employer's Workday feed)",
                 "kind": "posting (UAE nationals)",
                 "how": "API"
               }
@@ -3370,12 +3384,12 @@
             "careersUrl": "https://www.emiratesnbd.com/en/careers",
             "note": "Dubai.",
             "source": "https://www.talentmate.com/jobs/uae/dubai/business-analyst-uae-national-dubai/2605-1886-479",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Business Analyst (UAE National), digital banking channels",
                 "url": "https://www.talentmate.com/jobs/uae/dubai/business-analyst-uae-national-dubai/2605-1886-479",
-                "date": "2026 (date not confirmed)",
+                "date": "posted 2026-05-10; closed by 2026-12-08 (no longer accepting applications)",
                 "kind": "posting (UAE nationals)",
                 "how": "index only"
               }
@@ -3427,12 +3441,12 @@
             "careersUrl": "https://jobs.citi.com/",
             "note": "",
             "source": "https://citi.wd5.myworkdayjobs.com/2/job/Warsaw--Poland/Senior-Business-Analyst_26989205-1",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Senior Business Analyst (Warsaw)",
                 "url": "https://citi.wd5.myworkdayjobs.com/2/job/Warsaw--Poland/Senior-Business-Analyst_26989205-1",
-                "date": "posted 30+ days before 2026-11-29",
+                "date": "posted 2026-10-26 (Workday feed, read 2026-12-08)",
                 "kind": "posting",
                 "how": "API"
               }
@@ -3465,12 +3479,12 @@
             "careersUrl": "https://careers.deliveryhero.com/",
             "note": "",
             "source": "https://jobs.smartrecruiters.com/DeliveryHero/744000161287931",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Sr. Business Analyst - AI & Analytics (Barcelona)",
                 "url": "https://jobs.smartrecruiters.com/DeliveryHero/744000161287931",
-                "date": "released 2026-11-12",
+                "date": "released 2026-11-12; expired by 2026-12-08",
                 "kind": "posting",
                 "how": "API"
               }
@@ -3703,7 +3717,7 @@
             "q": "Who hires in Bahrain?",
             "bubbles": [
               {
-                "text": "Citi's Seef hub has posted business analyst jobs this year. Its 2027 analyst programme is open until 5 December 2026.",
+                "text": "Citi's Seef tech hub posted business analyst jobs in 2026, and 2027 analyst programmes for tech students in November. Each round is open for only a few weeks, so watch Citi's early careers page.",
                 "src": [
                   "bh-citi"
                 ]
@@ -3727,7 +3741,7 @@
             "q": "And in the GCC?",
             "bubbles": [
               {
-                "text": "GIB, stc and Amazon in Saudi Arabia, and Citi and Emirates NBD in Dubai, hire business analysts.",
+                "text": "GIB, stc and Amazon in Saudi Arabia, and Citi and Emirates NBD in Dubai, have posted business analyst jobs since 2025.",
                 "src": [
                   "gcc-gib",
                   "gcc-stc",
@@ -3748,7 +3762,7 @@
             "q": "Globally?",
             "bubbles": [
               {
-                "text": "Amazon, JPMorgan, Citi, Visa and Delivery Hero all posted business analyst jobs in November 2026.",
+                "text": "Amazon, JPMorgan, Citi, Visa and Delivery Hero all posted business analyst jobs in October or November 2026.",
                 "src": [
                   "gl-amazon",
                   "gl-jpmorgan",
@@ -3806,7 +3820,7 @@
             "q": "Which certificates?",
             "bubbles": [
               {
-                "text": "IIBA's ECBA is the entry exam, and it's 20% off until 31 December.",
+                "text": "IIBA's ECBA is the entry exam. IIBA took 20% off its exams to 31 December 2026, so check its page for today's price.",
                 "src": [
                   "cert-ecba"
                 ]
@@ -3866,7 +3880,7 @@
       "guide": {
         "id": "bi-developer",
         "label": "BI developer",
-        "checkedOn": "2026-11-30",
+        "checkedOn": "2026-12-08",
         "summary": "BI work in Bahrain shows up at stc pay, Gulf Air, Zain and the IT firms serving banks. In the GCC, KBR, Capco, Zain Kuwait and Majid Al Futtaim posted BI roles. Copilot and Genie now write measures and answer plain-language questions, so building a clean, well-named data model is becoming the core of the job.",
         "employers": [
           {
@@ -4029,12 +4043,12 @@
             "careersUrl": "https://www.majidalfuttaim.com/en/careers",
             "note": "Tableau and Power BI dashboards.",
             "source": "https://www.talentmate.com/jobs/uae/dubai/data-scientist-analyst-data-modelling-and-bi-emirati-talent/2610-2077-785",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Data Scientist Analyst - Data Modelling and BI (Emirati Talent)",
                 "url": "https://www.talentmate.com/jobs/uae/dubai/data-scientist-analyst-data-modelling-and-bi-emirati-talent/2610-2077-785",
-                "date": "2026-10-21",
+                "date": "2026-10-21; closed by 2026-12-08 (no longer accepting applications)",
                 "kind": "posting (UAE nationals)",
                 "how": "index only"
               }
@@ -4384,7 +4398,7 @@
             "q": "Who hires in Bahrain?",
             "bubbles": [
               {
-                "text": "stc pay, Gulf Air and Zain Bahrain have posted BI and dashboard jobs in the past year.",
+                "text": "stc pay, Gulf Air and Zain Bahrain posted BI and dashboard jobs in 2025 and 2026.",
                 "src": [
                   "bh-stc-pay",
                   "bh-gulf-air",
@@ -4418,7 +4432,7 @@
             "q": "Globally?",
             "bubbles": [
               {
-                "text": "Amazon, Stripe, Anthropic and Delivery Hero posted BI and analytics engineer jobs this autumn, and Citi wants a Tableau developer.",
+                "text": "Amazon, Stripe, Anthropic and Delivery Hero posted BI and analytics engineer jobs in autumn 2026, and Citi has advertised for a Tableau developer.",
                 "src": [
                   "gl-amazon",
                   "gl-stripe",
@@ -4539,7 +4553,7 @@
       "guide": {
         "id": "risk-analyst",
         "label": "Risk analyst",
-        "checkedOn": "2026-11-30",
+        "checkedOn": "2026-12-08",
         "summary": "Risk jobs in Bahrain sit inside banks and finance firms (Bank ABC, HSBC, KFH, stc pay, Alzayani Investments, the CBB's graduate programme), but most postings ask for experience. In the GCC, Citi Dubai, Saudi banks and funds hire for credit risk, often for nationals; the Riyadh fintech HALA took a fresh graduate as a credit risk intern. FRM, CFA and PRMIA are on Tamkeen's list. Financial services expects more AI change than almost any other sector.",
         "employers": [
           {
@@ -4576,12 +4590,12 @@
             "careersUrl": "https://www.hsbc.com/careers",
             "note": "Manama. Credit analysis for business clients.",
             "source": "https://apply.careers.hsbc.com/job/Manama-Associate-Business-Credit-Office-Bahraini-National-Capi/1361411457/",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Associate - Business Credit Office - Bahraini National",
                 "url": "https://apply.careers.hsbc.com/job/Manama-Associate-Business-Credit-Office-Bahraini-National-Capi/1361411457/",
-                "date": "2026-05-20 (search index)",
+                "date": "2026-05-20 (search index); now filled (page read 2026-12-08)",
                 "kind": "posting (Bahraini nationals)",
                 "how": "loaded (title); date index only"
               }
@@ -4690,19 +4704,19 @@
             "careersUrl": "https://jobs.citi.com/",
             "note": "Dubai.",
             "source": "https://citi.wd5.myworkdayjobs.com/2/job/Dubai-United-Arab-Emirates/Credit-Risk-Analyst--UAE-Nationals-Only-",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Credit Risk Analyst (UAE Nationals Only)",
                 "url": "https://citi.wd5.myworkdayjobs.com/2/job/Dubai-United-Arab-Emirates/Credit-Risk-Analyst--UAE-Nationals-Only-",
-                "date": "posted 30+ days before 2026-11-29",
+                "date": "posted 30+ days before 2026-11-29; removed by 2026-12-08 (gone from the employer's Workday feed)",
                 "kind": "posting (UAE nationals)",
                 "how": "API"
               },
               {
                 "title": "Regulatory Credit Risk Analyst (UAE Nationals Only)",
                 "url": "https://jobs.citi.com/job/dubai/regulatory-credit-risk-analyst-uae-nationals-only/287/102161056624",
-                "date": "posted 2026-10-19 (search index)",
+                "date": "posted 2026-10-19 (search index); removed by 2026-12-08 (page returns 404)",
                 "kind": "posting",
                 "how": "index only"
               }
@@ -4716,12 +4730,12 @@
             "careersUrl": "https://apply.workable.com/bank-of-jordan/",
             "note": "Riyadh. Operational risk under SAMA rules.",
             "source": "https://apply.workable.com/bank-of-jordan/jobs/view/B7CD87D039.md",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Risk Officer - KSA",
                 "url": "https://apply.workable.com/bank-of-jordan/jobs/view/B7CD87D039.md",
-                "date": "posted 2026-08-06",
+                "date": "posted 2026-08-06; removed by 2026-12-08 (page returns 404)",
                 "kind": "posting",
                 "how": "index only"
               }
@@ -4754,12 +4768,12 @@
             "careersUrl": "https://hala.com/careers",
             "note": "Riyadh fintech for small businesses, licensed by the Saudi Central Bank. The only entry-level risk posting found in the GCC.",
             "source": "https://newjob.tech/j/hala--credit-risk-analyst---intern",
-            "checkedOn": "2026-12-01",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Credit Risk Analyst - Intern (fresh graduate)",
                 "url": "https://newjob.tech/j/hala--credit-risk-analyst---intern",
-                "date": "posted 2026-09-30",
+                "date": "posted 2026-09-30; removed by 2026-12-08 (page returns 404)",
                 "kind": "internship (fresh graduates, 0–1 year)",
                 "how": "loaded (NewJob)"
               }
@@ -4792,12 +4806,12 @@
             "careersUrl": "https://www.qnb.com/sites/qnb/qnbglobal/page/en/encareers.html",
             "note": "Qatar's largest bank, for its Riyadh branch. qnb.com refuses automated visits.",
             "source": "https://newgulfcareers.com/job/qnb3844-assistant-vice-president-credit-risk-saudization",
-            "checkedOn": "2026-12-01",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "QNB3844 - Assistant Vice President - Credit Risk (Saudization)",
                 "url": "https://newgulfcareers.com/job/qnb3844-assistant-vice-president-credit-risk-saudization",
-                "date": "about 2026-08-27",
+                "date": "about 2026-08-27; removed by 2026-12-08 (page returns 404)",
                 "kind": "posting (senior; Saudi nationals)",
                 "how": "index only"
               }
@@ -5147,7 +5161,7 @@
             "q": "Who hires in Bahrain?",
             "bubbles": [
               {
-                "text": "Bank ABC and HSBC Bahrain have posted credit and risk jobs this year.",
+                "text": "Bank ABC and HSBC Bahrain posted credit and risk jobs in 2026.",
                 "src": [
                   "bh-bank-abc",
                   "bh-hsbc"
@@ -5160,7 +5174,7 @@
                 ]
               },
               {
-                "text": "Alzayani Investments wants a credit analyst with two years' experience, and stc pay runs its own credit risk team.",
+                "text": "Alzayani Investments posted a credit analyst job (two years' experience) in November 2026, and stc pay runs its own credit risk team.",
                 "src": [
                   "bh-alzayani",
                   "bh-stc-pay"
@@ -5187,7 +5201,7 @@
                 ]
               },
               {
-                "text": "In Riyadh, the fintech HALA advertised a credit risk internship for fresh graduates this autumn.",
+                "text": "In Riyadh, the fintech HALA advertised a credit risk internship for fresh graduates in autumn 2026.",
                 "src": [
                   "gcc-hala"
                 ]
@@ -5318,7 +5332,7 @@
       "guide": {
         "id": "financial-analyst",
         "label": "Financial / investment analyst",
-        "checkedOn": "2026-11-30",
+        "checkedOn": "2026-12-08",
         "summary": "In Bahrain, investment and valuation work sits at EY-Parthenon, SICO, Mumtalakat, Bapco Energies and Bank ABC. Across the Gulf, Amazon, BlackRock, Goldman Sachs, PIF and Citi post analyst roles, some open to students. Anthropic's research names financial analysts among the most AI-exposed jobs. CFA is on Tamkeen's list.",
         "employers": [
           {
@@ -5329,12 +5343,12 @@
             "careersUrl": "https://careers.ey.com/",
             "note": "Financial modelling and valuation.",
             "source": "https://careers.ey.com/ey/job/Manama-Senior-Valuations-and-Business-Modeling-EY-Parthenon-Manama-%28Bahraini-Talent%29-140/1372548933/",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Valuations and Modeling Analyst 2 - EY Parthenon - Manama (Bahraini talent)",
                 "url": "https://careers.ey.com/ey/job/Manama-Senior-Valuations-and-Business-Modeling-EY-Parthenon-Manama-%28Bahraini-Talent%29-140/1372548933/",
-                "date": "posted 2026-07-20 (search index)",
+                "date": "posted 2026-07-20 (search index); closed by 2026-12-08 (no longer accepting applications)",
                 "kind": "posting (Bahraini nationals)",
                 "how": "loaded (title); date index only"
               }
@@ -5405,12 +5419,12 @@
             "careersUrl": "https://www.bank-abc.com/en/AboutABC/Pages/Culture-Careers.aspx",
             "note": "Weakest entry.",
             "source": "https://bh.whatjobs.com/jobs/investment-analysis?id=1065570",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Financial Analyst (Arab Banking Corporation), Manama",
                 "url": "https://bh.whatjobs.com/jobs/investment-analysis?id=1065570",
-                "date": "date not shown",
+                "date": "date not shown; removed by 2026-12-08 (listing redirects to a search page)",
                 "kind": "posting",
                 "how": "index only"
               }
@@ -5422,7 +5436,7 @@
             "region": "gcc",
             "country": "UAE, Saudi Arabia",
             "careersUrl": "https://www.amazon.jobs/",
-            "note": "Open to students for 2027.",
+            "note": "For students: a 2027 internship, posted 26 Nov 2026.",
             "source": "https://www.amazon.jobs/en/jobs/10615306/2027-financial-analyst-intern",
             "checkedOn": "2026-11-30",
             "evidence": [
@@ -5507,12 +5521,12 @@
             "careersUrl": "https://jobs.citi.com/",
             "note": "Dubai.",
             "source": "https://citi.wd5.myworkdayjobs.com/2/job/Dubai-United-Arab-Emirates/Corporate-Banking--Placement-Analyst--Dubai--UAE_261008539",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Corporate Banking, Placement Analyst, Dubai, UAE",
                 "url": "https://citi.wd5.myworkdayjobs.com/2/job/Dubai-United-Arab-Emirates/Corporate-Banking--Placement-Analyst--Dubai--UAE_261008539",
-                "date": "posted about 2026-11-16",
+                "date": "posted about 2026-11-16; removed by 2026-12-08 (gone from the employer's Workday feed)",
                 "kind": "posting",
                 "how": "API"
               }
@@ -5545,12 +5559,12 @@
             "careersUrl": "https://jobs.citi.com/",
             "note": "",
             "source": "https://citi.wd5.myworkdayjobs.com/2/job/Budapest--Hungary/Financial-Analyst-Future-Opportunities-Campaign",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Financial Analyst Future Opportunities Campaign (Budapest)",
                 "url": "https://citi.wd5.myworkdayjobs.com/2/job/Budapest--Hungary/Financial-Analyst-Future-Opportunities-Campaign",
-                "date": "posted 30+ days before 2026-11-29",
+                "date": "posted 30+ days before 2026-11-29; removed by 2026-12-08 (gone from the employer's Workday feed)",
                 "kind": "posting",
                 "how": "API"
               }
@@ -5835,7 +5849,7 @@
             "q": "And in the GCC?",
             "bubbles": [
               {
-                "text": "Amazon is taking 2027 finance interns in Dubai. BlackRock's summer internship closes on 31 January 2027.",
+                "text": "Amazon posted 2027 finance internships in Dubai in November 2026. BlackRock's deadline for its 2027 EMEA summer internship is 31 January 2027.",
                 "src": [
                   "gcc-amazon",
                   "gcc-blackrock"
@@ -5975,7 +5989,7 @@
       "guide": {
         "id": "ml-engineer",
         "label": "ML engineer",
-        "checkedOn": "2026-11-30",
+        "checkedOn": "2026-12-08",
         "summary": "In Bahrain, ML engineering roles are rare and come from tech and retail firms (Apparel Group, Braxtone, Datamatics) and from government training (iGA, Tamkeen with AWS). The GCC has more at Aramco, stc, talabat and Zain Group. Postings now ask for LLM, retrieval (RAG) and MLOps skills. Young software developers are the clearest early-career loss in US data.",
         "employers": [
           {
@@ -5986,12 +6000,12 @@
             "careersUrl": "https://www.apparelgroup.com/careers",
             "note": "Bahrain. Model training, evaluation beyond accuracy, MLOps.",
             "source": "https://www.founditgulf.com/job/ai-ml-engineer-apparel-group-bahrain-43051469",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "AI ML Engineer (0–1 years)",
                 "url": "https://www.founditgulf.com/job/ai-ml-engineer-apparel-group-bahrain-43051469",
-                "date": "posted 2026-08-21",
+                "date": "posted 2026-08-21; closed by 2026-12-08 (no longer accepting applications)",
                 "kind": "posting (entry level)",
                 "how": "loaded (foundit)"
               }
@@ -6024,12 +6038,12 @@
             "careersUrl": "https://datamaticstechnologies.applytojob.com/",
             "note": "The text says the work is in Abu Dhabi and Dubai, so it may not be Bahrain-based.",
             "source": "https://datamaticstechnologies.applytojob.com/apply/cGWJDd9cKk/AI-Engineer-Junior",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "AI Engineer - Junior (listed for Manama and Muharraq)",
                 "url": "https://datamaticstechnologies.applytojob.com/apply/cGWJDd9cKk/AI-Engineer-Junior",
-                "date": "posted 2026-11-17",
+                "date": "posted 2026-11-17; removed by 2026-12-08 (page returns 410)",
                 "kind": "posting (5+ years despite the title)",
                 "how": "loaded"
               }
@@ -6157,12 +6171,12 @@
             "careersUrl": "https://datamaticstechnologies.applytojob.com/",
             "note": "Abu Dhabi and Dubai.",
             "source": "https://datamaticstechnologies.applytojob.com/apply/cGWJDd9cKk/AI-Engineer-Junior",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "AI Engineer - Senior / Junior",
                 "url": "https://datamaticstechnologies.applytojob.com/apply/cGWJDd9cKk/AI-Engineer-Junior",
-                "date": "posted 2026-11-17",
+                "date": "posted 2026-11-17; removed by 2026-12-08 (page returns 410)",
                 "kind": "posting",
                 "how": "loaded"
               }
@@ -6176,12 +6190,12 @@
             "careersUrl": "https://www.amazon.jobs/",
             "note": "",
             "source": "https://www.amazon.jobs/en/jobs/10605453/machine-learning-engineer-creativeflux-ai-studios",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Machine Learning Engineer, CreativeFlux, AI Studios (New York)",
                 "url": "https://www.amazon.jobs/en/jobs/10605453/machine-learning-engineer-creativeflux-ai-studios",
-                "date": "posted 2026-11-15",
+                "date": "posted 2026-11-15; removed by 2026-12-08 (page returns 404)",
                 "kind": "posting",
                 "how": "API"
               }
@@ -6322,8 +6336,8 @@
                 "id": "bh-apparel",
                 "name": "Apparel Group",
                 "url": "https://www.founditgulf.com/job/ai-ml-engineer-apparel-group-bahrain-43051469",
-                "date": "posted 2026-08-21",
-                "checkedOn": "2026-11-30"
+                "date": "posted 2026-08-21; closed by 2026-12-08 (no longer accepting applications)",
+                "checkedOn": "2026-12-08"
               },
               {
                 "id": "gcc-aramco",
@@ -6333,7 +6347,7 @@
                 "checkedOn": "2026-11-30"
               }
             ],
-            "checkedOn": "2026-11-30"
+            "checkedOn": "2026-12-08"
           },
           {
             "key": "ai-3",
@@ -6548,7 +6562,7 @@
             "q": "Who hires in Bahrain?",
             "bubbles": [
               {
-                "text": "Apparel Group posted an entry-level AI ML Engineer role in Bahrain in August 2026. Braxtone hired an AI engineer in Manama in March.",
+                "text": "Apparel Group posted an entry-level AI ML Engineer role in Bahrain in August 2026. Braxtone advertised for an AI engineer in Manama in March 2026.",
                 "src": [
                   "bh-apparel",
                   "bh-braxtone"
@@ -6711,7 +6725,7 @@
       "guide": {
         "id": "product-analyst",
         "label": "Product analyst",
-        "checkedOn": "2026-11-30",
+        "checkedOn": "2026-12-08",
         "summary": "Product analyst is the thinnest career here for Bahrain: no posting with that title was found. The closest are app-analytics roles at Zain's Bede, Mazad and talabat. In the Gulf, Careem, Property Finder, Geotab and Riyadh tech firms hire product analysts, and globally Wise, Meta, Delivery Hero and Anthropic do. AI tools now answer routine metric questions, so designing and reading experiments is the part that stays human.",
         "employers": [
           {
@@ -6767,12 +6781,12 @@
             "careersUrl": "https://careers.talabat.com/",
             "note": "Service and delivery metrics, Manama.",
             "source": "https://careers.deliveryhero.com/job/sr-analyst-logistics-performance-in-manama-bahrain-jid-10193",
-            "checkedOn": "2026-11-29",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Sr. Analyst Logistics Performance",
                 "url": "https://careers.deliveryhero.com/job/sr-analyst-logistics-performance-in-manama-bahrain-jid-10193",
-                "date": "released 2026-11-02",
+                "date": "released 2026-11-02; expired by 2026-12-08",
                 "kind": "posting",
                 "how": "API"
               }
@@ -6869,12 +6883,12 @@
             "careersUrl": "https://careers.geotab.com/",
             "note": "Dubai. Defines and tracks product metrics, writes queries and builds dashboards.",
             "source": "https://careers.geotab.com/jobs/description/5371570008/",
-            "checkedOn": "2026-12-01",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Product Analyst - Dubai",
                 "url": "https://careers.geotab.com/jobs/description/5371570008/",
-                "date": "open on 2026-12-01 (date not shown)",
+                "date": "open on 2026-12-01 and 2026-12-08 (date not shown)",
                 "kind": "posting",
                 "how": "loaded"
               }
@@ -6888,7 +6902,7 @@
             "careersUrl": "https://wise.jobs/",
             "note": "",
             "source": "https://careerservices.fas.harvard.edu/jobs/wise-graduate-product-analyst/",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Graduate Product Analyst (London, September 2027 start)",
@@ -6900,7 +6914,7 @@
               {
                 "title": "Senior Product Analyst - Competitive Intelligence (London)",
                 "url": "https://www.indexventures.com/startup-jobs/wise/senior-product-analyst-competitive-intelligence/",
-                "date": "published 2026-06-16",
+                "date": "published 2026-06-16; removed by 2026-12-08 (page returns 404)",
                 "kind": "posting",
                 "how": "index only"
               }
@@ -6914,12 +6928,12 @@
             "careersUrl": "https://www.metacareers.com/",
             "note": "",
             "source": "https://jobs.accel.com/companies/facebook-2-07d2eb1b-d3ad-4084-93df-74a124ac9233/jobs/87621200-product-analyst-global-product-quality",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Product Analyst, Global Product Quality (Menlo Park)",
                 "url": "https://jobs.accel.com/companies/facebook-2-07d2eb1b-d3ad-4084-93df-74a124ac9233/jobs/87621200-product-analyst-global-product-quality",
-                "date": "posted 2026-07-26",
+                "date": "posted 2026-07-26; closed by 2026-12-08 (no longer accepting applications)",
                 "kind": "posting",
                 "how": "index only"
               }
@@ -6971,12 +6985,12 @@
             "careersUrl": "https://careers.indrive.com/",
             "note": "",
             "source": "https://jobs.generalcatalyst.com/companies/indrive/jobs/92362736-senior-product-analyst-matching",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Senior Product Analyst - Matching",
                 "url": "https://jobs.generalcatalyst.com/companies/indrive/jobs/92362736-senior-product-analyst-matching",
-                "date": "2026 (date not shown)",
+                "date": "2026 (date not shown); closed by 2026-12-08 (no longer accepting applications)",
                 "kind": "posting",
                 "how": "index only"
               }
@@ -7206,7 +7220,7 @@
             "q": "Who hires in Bahrain?",
             "bubbles": [
               {
-                "text": "Honestly, no Bahrain job called product analyst turned up this year.",
+                "text": "Honestly, no Bahrain job called product analyst turned up in our 2026 searches.",
                 "src": [
                   "bahrainNote"
                 ]
@@ -7233,7 +7247,7 @@
                 ]
               },
               {
-                "text": "In Dubai, Property Finder has a product analytics team and Geotab is hiring a product analyst.",
+                "text": "In Dubai, Property Finder has a product analytics team, and Geotab posted a product analyst job in late 2026.",
                 "src": [
                   "gcc-property-finder",
                   "gcc-geotab"
@@ -7364,7 +7378,7 @@
       "guide": {
         "id": "consultant",
         "label": "Consultant",
-        "checkedOn": "2026-11-30",
+        "checkedOn": "2026-12-08",
         "summary": "Consulting is well covered in Bahrain: the Big Four (EY, PwC, KPMG, Deloitte), McKinsey's Manama office and Marsh all hire graduates. In the GCC, Strategy&, PwC, Bain, McKinsey and FTI run graduate routes, many for nationals. PwC's 2026 data says AI is raising what firms expect of juniors: more judgement, earlier.",
         "employers": [
           {
@@ -7375,7 +7389,7 @@
             "careersUrl": "https://www.ey.com/en_bh/careers",
             "note": "",
             "source": "https://eyglobal.yello.co/",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "EY Bahrain Consulting Graduate Program",
@@ -7387,7 +7401,7 @@
               {
                 "title": "Valuations and Modeling Analyst 2 - EY Parthenon - Manama",
                 "url": "https://careers.ey.com/ey/job/Manama-Senior-Valuations-and-Business-Modeling-EY-Parthenon-Manama-%28Bahraini-Talent%29-140/1372548933/",
-                "date": "2026-07-20 (search index)",
+                "date": "2026-07-20 (search index); closed by 2026-12-08 (no longer accepting applications)",
                 "kind": "posting",
                 "how": "loaded (title)"
               }
@@ -7541,12 +7555,12 @@
             "careersUrl": "https://www.bain.com/careers/",
             "note": "",
             "source": "https://www.bain.com/careers/work-with-us/internships-programs/mustaqbalak-mba-path-to-consulting/",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Mustaqbalak 'Your Future': MBA Path to Consulting (Riyadh)",
                 "url": "https://www.bain.com/careers/work-with-us/internships-programs/mustaqbalak-mba-path-to-consulting/",
-                "date": "page in search index",
+                "date": "page in search index; 2026 round closed (page read 2026-12-08)",
                 "kind": "programme (GCC nationals)",
                 "how": "index only"
               }
@@ -7560,12 +7574,12 @@
             "careersUrl": "https://corporate.visa.com/en/jobs/",
             "note": "",
             "source": "https://visa.wd5.myworkdayjobs.com/Visa/job/AE---Dubai-United-Arab-Emirates/Client-Consulting-Analyst_REF090151W-1",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Client Consulting Analyst (Dubai)",
                 "url": "https://visa.wd5.myworkdayjobs.com/Visa/job/AE---Dubai-United-Arab-Emirates/Client-Consulting-Analyst_REF090151W-1",
-                "date": "posted about 2026-11-20",
+                "date": "posted about 2026-11-20; removed by 2026-12-08 (gone from the employer's Workday feed)",
                 "kind": "posting",
                 "how": "API"
               }
@@ -7598,12 +7612,12 @@
             "careersUrl": "https://www.fticonsulting.com/careers",
             "note": "",
             "source": "https://sabbar.com/en/jobs/c-riyadh-r-business-analyst-graduate-program-strategy-and-transformation-saudi-nationals-only/id-8b6761a3-ad9c-40b8-8e74-125c69eebbec",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Business Analyst Graduate Program, Strategy & Transformation (Saudi Nationals Only)",
                 "url": "https://sabbar.com/en/jobs/c-riyadh-r-business-analyst-graduate-program-strategy-and-transformation-saudi-nationals-only/id-8b6761a3-ad9c-40b8-8e74-125c69eebbec",
-                "date": "2026 (starts Feb or Sep 2027)",
+                "date": "2026 (starts Feb or Sep 2027); removed by 2026-12-08 (page returns 410)",
                 "kind": "graduate programme (Saudi nationals)",
                 "how": "index only"
               }
@@ -7617,12 +7631,12 @@
             "careersUrl": "https://careers.mastercard.com/",
             "note": "",
             "source": "https://mastercard.wd1.myworkdayjobs.com/CorporateCareers/job/Sao-Paulo-Brazil/",
-            "checkedOn": "2026-11-30",
+            "checkedOn": "2026-12-08",
             "evidence": [
               {
                 "title": "Consultant, Advisors & Consulting Services, Business Experimentation (São Paulo)",
                 "url": "https://mastercard.wd1.myworkdayjobs.com/CorporateCareers/job/Sao-Paulo-Brazil/",
-                "date": "posted about 2026-11-27",
+                "date": "posted about 2026-11-27; removed by 2026-12-08 (gone from the employer's Workday feed)",
                 "kind": "posting",
                 "how": "API"
               }

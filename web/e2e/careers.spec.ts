@@ -1,6 +1,6 @@
 // Career Navigator's Careers tab (COM-456): the shelf of nine careers and the scripted conversation with each one's
 // character. Every bubble on the page is checked word for word against the Researcher's careers.json (the copy that
-// migration 0079 loads), for all nine careers.
+// migration 0082 loads), for all nine careers.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,10 @@ interface Guide {
 }
 const CAREERS = JSON.parse(
   readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), '../../api/migrations/versions/20261201_0079_career_guides.json'),
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../api/migrations/versions/20261208_0082_career_guides_refresh.json',
+    ),
     'utf8',
   ),
 ) as Record<string, Guide>;
@@ -76,7 +79,7 @@ test('pick a career, ask all seven in any order, then start over', async ({ gues
   await expect(shelf.getByRole('radio', { name: 'Product analyst' })).toHaveAttribute('aria-checked', 'true');
   await expect(guest.getByRole('heading', { level: 2, name: 'Product analyst' })).toBeVisible();
   await expect(guest.getByRole('log', { name: 'Conversation with Ace, the product analyst' })).toBeVisible();
-  await expect(guest.getByText('Facts checked 30 Nov 2026')).toBeVisible();
+  await expect(guest.getByText('Facts checked 8 Dec 2026')).toBeVisible();
 
   const order = ['Which skills?', 'Who hires in Bahrain?', "What's a normal day?"];
   for (const q of order) await guest.getByRole('button', { name: q, exact: true }).click();

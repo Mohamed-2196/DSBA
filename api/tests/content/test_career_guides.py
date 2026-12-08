@@ -1,6 +1,7 @@
 """Career Navigator's guides (the Careers tab): each career's character script, loaded unchanged from the Researcher's
-careers.json, and the 1 December re-check (COM-456). The reference copy of careers.json is the file migration 0079
-loads (migrations/versions/20261201_0079_career_guides.json), so the seed, the migration and the page agree."""
+careers.json, and the 1 December re-check (COM-456). The reference copy of careers.json is the file migration 0082
+loads (migrations/versions/20261208_0082_career_guides_refresh.json, the Researcher's 8 December re-check, COM-502),
+so the seed, the migration and the page agree."""
 
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from tests.content.conftest import API
 Clients = Callable[..., TestClient]
 CAREER = f"{API}/career"
 EDIT = f"{API}/career/edit"
-CAREERS_JSON = Path(__file__).resolve().parents[2] / "migrations/versions/20261201_0079_career_guides.json"
+CAREERS_JSON = Path(__file__).resolve().parents[2] / "migrations/versions/20261208_0082_career_guides_refresh.json"
 ROLES = [
     "data-analyst",
     "data-scientist",
@@ -68,6 +69,23 @@ def test_the_page_has_no_sample_text_and_no_research_challenge(client_for: Clien
     text = client_for().get(CAREER).text
     assert text.count("sample") == 0
     assert text.count("Research Challenge") == 0
+
+
+def test_no_guide_says_citis_closed_graduate_posting_is_open(client_for: Clients, db: Session) -> None:
+    """COM-502 (8 Dec 2026): Citi's 2027 Full Time Analyst posting closed on 5 Dec and was gone by 7 Dec. No bubble or
+    summary says a programme "is open now", and the business analyst's Citi row leads with Citi's early careers page,
+    the link the page shows. The closed posting stays only as a later evidence row that says it closed."""
+    load_career(db)
+    db.commit()
+    body = client_for().get(CAREER)
+    assert body.text.count("is open now") == 0
+    ba = by_id(body.json()["data"]["roles"])["business-analyst"]["guide"]
+    citi = next(e for e in ba["employers"] if e["key"] == "bh-citi")
+    assert citi["source"] == citi["evidence"][0]["url"] == "https://jobs.citi.com/early-career-programs"
+    dead = [ev for ev in citi["evidence"] if "Full-Time-Analyst--Bahrain---Seef-2027" in ev["url"]]
+    assert [ev["date"].startswith("posted 2026-11-09; closed 2026-12-05") for ev in dead] == [True]
+    text = " ".join(b["text"] for a in ba["script"] for b in a["bubbles"]) + ba["summary"]
+    assert "open until 5 December" not in text
 
 
 def test_the_page_shows_the_ten_audit_updates(client_for: Clients, db: Session) -> None:
