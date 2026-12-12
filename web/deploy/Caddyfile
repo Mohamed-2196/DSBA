@@ -41,16 +41,25 @@
 	# DSBA_EDGE_PROXIES it keeps that proxy's header and adds the proxy's address), and
 	# no request body is over 1 MB: files go straight to the bucket, never through here.
 	# AI apps find the sign-in for the Hub's MCP server (/api/mcp) at these two addresses (RFC 9728, RFC 8414).
+	# While the API starts (a sleeping dev waking, a restart or deploy), Caddy holds a request and tries the API again
+	# every 500 ms for up to 30 s instead of answering 502 (COM-520). Only a connection that failed is retried for every
+	# method; a request the API received is retried only if it is a GET. With the API really down, an answer takes 30 s.
 	@oauth_discovery path /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server/*
 	handle @oauth_discovery {
-		reverse_proxy {$DSBA_API_UPSTREAM:api:8000}
+		reverse_proxy {$DSBA_API_UPSTREAM:api:8000} {
+			lb_try_duration 30s
+			lb_try_interval 500ms
+		}
 	}
 
 	handle /api/* {
 		request_body {
 			max_size 1MB
 		}
-		reverse_proxy {$DSBA_API_UPSTREAM:api:8000}
+		reverse_proxy {$DSBA_API_UPSTREAM:api:8000} {
+			lb_try_duration 30s
+			lb_try_interval 500ms
+		}
 	}
 
 	# The web app. Scripts only from the app itself (no inline script but the theme one, no javascript: URLs), plus
