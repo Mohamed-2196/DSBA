@@ -13,8 +13,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, event
 from sqlalchemy.orm import Session
 
-from app.models import LibraryText, Module, User
-from app.models.library import TextStatus
+from app.models import LibraryItem, LibraryText, Module, User
+from app.models.library import ItemStatus, TextStatus
 from tests.content.conftest import API
 
 Clients = Callable[..., TestClient]
@@ -84,6 +84,7 @@ def test_a_hidden_modules_cover_is_not_found_by_students_but_staff_see_it(
     client_for: Clients,
     student: User,
     moderator: User,
+    admin: User,
     modules: dict[str, Module],
     share_file: Share,
     db: Session,
@@ -97,4 +98,20 @@ def test_a_hidden_modules_cover_is_not_found_by_students_but_staff_see_it(
 
     assert _cover(client_for(), item["id"]).status_code == 404
     assert _cover(client_for(student), item["id"]).status_code == 404
-    assert _cover(client_for(moderator), item["id"]).status_code == 302
+    assert _cover(client_for(admin), item["id"]).status_code == 302  # staff who didn't upload it: the staff rule
+    assert _cover(client_for(moderator), item["id"]).status_code == 302  # its uploader
+
+
+def test_a_removed_files_cover_is_not_found_even_by_the_librarys_managers(
+    client_for: Clients, moderator: User, admin: User, modules: dict[str, Module], share_file: Share, db: Session
+) -> None:
+    item = share_file(client_for(moderator), title="EC1002 ZA May 2024", kind="past-paper", module_id=MODULE)
+    _with_cover(db, item["id"])
+    row = db.get(LibraryItem, item["id"])
+    assert row is not None
+    row.status = ItemStatus.removed
+    db.commit()
+
+    assert client_for(admin).get(f"{API}/library/items/{item['id']}").status_code == 200  # managers still see the file
+    assert _cover(client_for(admin), item["id"]).status_code == 404
+    assert _cover(client_for(moderator), item["id"]).status_code == 404
