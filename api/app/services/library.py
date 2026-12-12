@@ -177,8 +177,9 @@ def hidden_from(db: Session, item: LibraryItem, user: User | None, *, student_vi
     staff = sees_hidden_modules(user) and not student_view
     if item.module_id is None or staff or (user is not None and item.uploaded_by == user.id):
         return False
-    module = db.get(Module, item.module_id)
-    return module is not None and module.hidden
+    # The flag only: loading the Module would load its chapters, lessons and topics too (selectin), and a library
+    # page checks every cover it shows at once (COM-520).
+    return bool(db.scalar(select(Module.hidden).where(Module.id == item.module_id)))
 
 
 def can_edit(item: LibraryItem, user: User | None) -> bool:
@@ -954,12 +955,14 @@ def cover_path(item_id: uuid.UUID) -> str:
 
 
 def cover_link(db: Session, item: LibraryItem, storage: Storage | None = None) -> str:
-    """A short-lived link to the file's cover (its first page, WebP). 404 when it has none or was removed."""
-    row = db.get(LibraryText, item.id)
-    if item.status == ItemStatus.removed or row is None or row.cover_key is None:
+    """A short-lived link to the file's cover (its first page, WebP). 404 when it has none or was removed. Reads the
+    key only, not the row: a row holds the file's whole text and its search index (COM-520)."""
+    removed = item.status == ItemStatus.removed
+    key = None if removed else db.scalar(select(LibraryText.cover_key).where(LibraryText.item_id == item.id))
+    if key is None:
         raise not_found("This file has no cover.")
     st = storage or get_storage()
-    return st.presigned_get(row.cover_key, file_name="cover.webp", inline=True, content_type=COVER_TYPE)
+    return st.presigned_get(key, file_name="cover.webp", inline=True, content_type=COVER_TYPE)
 
 
 def set_star(db: Session, user: User, item: LibraryItem, on: bool) -> bool:
