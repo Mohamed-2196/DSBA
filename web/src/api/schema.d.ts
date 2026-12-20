@@ -8542,7 +8542,8 @@ export interface components {
         };
         /**
          * FurtherStudyOption
-         * @description A course or scholarship worth applying to after DSBA, with its date. Dates change every year: re-check them.
+         * @description A course, certificate or scholarship worth applying to after DSBA, with its date. Dates change every year:
+         *     re-check them.
          */
         FurtherStudyOption: {
             /** Name */
@@ -8552,7 +8553,7 @@ export interface components {
              * @default course
              * @enum {string}
              */
-            kind: "course" | "scholarship";
+            kind: "course" | "certificate" | "scholarship";
             /** Region */
             region?: string | null;
             /** Note */

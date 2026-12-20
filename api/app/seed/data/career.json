@@ -8533,7 +8533,7 @@
   ],
   "furtherStudy": {
     "title": "Thinking about an MSc instead?",
-    "body": "Most courses publish a minimum degree class and may ask about your maths and statistics modules. Check the entry rules early, and keep an eye on your projected class. These courses and scholarships take applications for 2027. Chevening scholarships aren’t open to Bahraini citizens.",
+    "body": "Most courses publish a minimum degree class and may ask about your maths and statistics modules. Check the entry rules early, and keep an eye on your projected class. Dates and fees were last checked on 20 December 2026, so confirm them on the official page. Before you pick an online degree, check that it’s recognised where you want to work. Chevening scholarships aren’t open to Bahraini citizens.",
     "action": {
       "to": "/grades",
       "label": "Open the grade calculator"
@@ -8592,6 +8592,474 @@
         "when": null,
         "closes": null,
         "url": "https://mkfbh.org/"
+      },
+      {
+        "name": "MSc Financial Technology, University of Bahrain",
+        "kind": "course",
+        "region": "Bahrain",
+        "note": "33 credit hours, BD 4,620 in fees. Open to graduates in business, IT, engineering, maths or science, with IELTS 5.5 or the same level.",
+        "when": null,
+        "closes": null,
+        "url": "https://cob.uob.edu.bh/graduate/master-in-financial-technology/"
+      },
+      {
+        "name": "MSc Big Data Science and Analytics, University of Bahrain",
+        "kind": "course",
+        "region": "Bahrain",
+        "note": "36 credit hours, BD 5,040 in fees. Built with Liverpool John Moores University, for graduates in science, IT, engineering or business.",
+        "when": null,
+        "closes": null,
+        "url": "https://science.uob.edu.bh/graduate/master-in-big-data-science-and-analytics/"
+      },
+      {
+        "name": "MSc Financial Technology, Ahlia University",
+        "kind": "course",
+        "region": "Bahrain",
+        "note": "36 credit hours with a dissertation. Fees are BD 5,280 for the courses and BD 2,640 for the dissertation, plus registration.",
+        "when": null,
+        "closes": null,
+        "url": "https://www.ahlia.edu.bh/programs/masters-of-science-in-financial-technology/"
+      },
+      {
+        "name": "MBA, Ahlia University",
+        "kind": "course",
+        "region": "Bahrain",
+        "note": "About two years: eight courses and a dissertation in finance, economics, management or another business field.",
+        "when": null,
+        "closes": null,
+        "url": "https://www.ahlia.edu.bh/programs/masters-degree-in-business-administration-mba/"
+      },
+      {
+        "name": "MSc Engineering Management, George Washington University at Ahlia",
+        "kind": "course",
+        "region": "Bahrain",
+        "note": "A US degree taught in Bahrain over about 18 months: 36 credit hours at BD 285 each. Asks for two college calculus courses.",
+        "when": null,
+        "closes": null,
+        "url": "https://www.ahlia.edu.bh/programs/the-george-washington-university-master-of-science-degree-in-engineering-management/"
+      },
+      {
+        "name": "MSc Strategic FinTech, University of Strathclyde at BIBF",
+        "kind": "course",
+        "region": "Bahrain",
+        "note": "A UK degree taught at BIBF over four semesters, BD 10,000 in all. Asks for a second-class degree in a business or quantitative subject and IELTS 6.0.",
+        "when": "Closes 31 Mar 2027 for April",
+        "closes": "2027-03-31",
+        "url": "https://www.bibf.com/academics/strathclyde/msc-in-financial-technology/"
+      },
+      {
+        "name": "MSc Finance, University of Strathclyde, Bahrain",
+        "kind": "course",
+        "region": "Bahrain",
+        "note": "A UK degree taught in Bahrain, 12 months full time, BD 11,000. Asks for a second-class degree with strong quantitative content.",
+        "when": "Starts Oct 2027",
+        "closes": null,
+        "url": "https://www.strath.ac.uk/courses/postgraduatetaught/finance-bahrain/"
+      },
+      {
+        "name": "Master in Business Analytics, UAE University",
+        "kind": "course",
+        "region": "Gulf",
+        "note": "The UAE University master’s closest to data science. The College of Graduate Studies lists each programme with its coordinator.",
+        "when": null,
+        "closes": null,
+        "url": "https://www.uaeu.ac.ae/en/cgs/programs.shtml"
+      },
+      {
+        "name": "KFUPM MSc in AI, Data Science or Quantitative Finance, Saudi Arabia",
+        "kind": "course",
+        "region": "Gulf",
+        "note": "Project-based master’s degrees of one or two years, open to international students. Not every programme opens each round, so check which ones are taking applications.",
+        "when": "3 Jan to 7 Feb 2027",
+        "closes": "2027-02-07",
+        "url": "https://ms.kfupm.edu.sa/"
+      },
+      {
+        "name": "MSc Finance, American University of Sharjah",
+        "kind": "course",
+        "region": "Gulf",
+        "note": "Analytical and quantitative training for finance careers. Apply by 27 May 2027 to be considered for a graduate assistantship.",
+        "when": "Closes 22 Jul 2027 for autumn",
+        "closes": "2027-07-22",
+        "url": "https://www.aus.edu/sba/programs/graduate-programs"
+      },
+      {
+        "name": "Master of Business Data Analytics, American University of Sharjah",
+        "kind": "course",
+        "region": "Gulf",
+        "note": "Online evening classes, 30 credit hours, including data mining and machine learning. Asks for a GMAT score or the university’s own test.",
+        "when": "Closes 22 Jul 2027 for autumn",
+        "closes": "2027-07-22",
+        "url": "https://www.aus.edu/sba/department-of-accounting-and-information-systems/master-of-business-data-analytics-mbda"
+      },
+      {
+        "name": "MSc Data Science, University of London",
+        "kind": "course",
+        "region": "UK",
+        "note": "Online, with teaching designed by Goldsmiths. Take it as general data science, or specialise in artificial intelligence or financial technology. Asks for a second-class degree.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/postgraduate/msc-data-science"
+      },
+      {
+        "name": "PGCert and PGDip Data Science, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "The shorter awards of the online MSc by Goldsmiths: Python, statistics and machine learning, with the same AI and fintech routes. You can carry on to the full MSc.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/postgraduate/msc-data-science"
+      },
+      {
+        "name": "PGCert and PGDip AI and Data Analytics, Goldsmiths",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "Online and part time. The PGCert takes 8 months (£4,800), the PGDip 15 months (£9,600). The PGDip usually asks for a 2:1; the PGCert also asks for two years’ experience.",
+        "when": "Closes 5 Feb 2027",
+        "closes": "2027-02-05",
+        "url": "https://online.gold.ac.uk/degrees/ai-data-analytics/pgdip/"
+      },
+      {
+        "name": "PGCert and PGDip Cyber Security, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "Online, with teaching designed by Royal Holloway. Four modules for the PGCert, eight for the PGDip.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/postgraduate/msc-cyber-security"
+      },
+      {
+        "name": "PGCert and PGDip Computer Science, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "Online, with teaching designed by Birkbeck. Passing the PGCert lets you move up to the PGDip or the MSc.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/postgraduate/msc-computer-science"
+      },
+      {
+        "name": "PGCert Project Management, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "Online, with teaching designed by Royal Holloway. A PGDip and an MSc follow it.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/postgraduate/msc-project-management"
+      },
+      {
+        "name": "PGCert Supply Chain Management and Global Logistics, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "Online: four modules, from six months. Asks for a second-class degree, preferably in a quantitative subject, or two years’ relevant work.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/postgraduate/msc-supply-chain-management-global-logistics"
+      },
+      {
+        "name": "PGCert Professional Accountancy, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "Online, with teaching designed by UCL. Only for people who have finished a professional accountancy qualification such as ACCA, so it comes after those exams. An MSc follows it.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/postgraduate/msc-professional-accountancy"
+      },
+      {
+        "name": "PGCert Marketing, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "Online, with teaching designed by Birkbeck, and accredited by the Chartered Institute of Marketing. Four modules, open to a degree in any subject.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/postgraduate/msc-marketing"
+      },
+      {
+        "name": "Graduate Certificate in Data Science, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "Online, with teaching designed by Goldsmiths: four undergraduate-level modules, so it repeats parts of DSBA. Better for a graduate of another subject.",
+        "when": "Closes 17 Mar 2027 for April",
+        "closes": "2027-03-17",
+        "url": "https://www.london.ac.uk/study/courses/undergraduate/gradcerts-computer-science"
+      },
+      {
+        "name": "Graduate Diploma in Data Science, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "One to five years, with academic direction from LSE. Undergraduate level, so it repeats much of DSBA. Better for a graduate of another subject.",
+        "when": "Closes 5 Apr 2027 for May",
+        "closes": "2027-04-05",
+        "url": "https://www.london.ac.uk/study/courses/undergraduate/graddip-data-science"
+      },
+      {
+        "name": "Graduate Diploma in Finance, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "One to five years, with academic direction from LSE and exams in May or June. Undergraduate level: a way into a finance master’s if your degree had little finance.",
+        "when": "Closes 5 Apr 2027 for May",
+        "closes": "2027-04-05",
+        "url": "https://www.london.ac.uk/study/courses/undergraduate/graddip-finance"
+      },
+      {
+        "name": "Graduate Diploma in Business Analytics, University of London",
+        "kind": "certificate",
+        "region": "UK",
+        "note": "One to five years, with academic direction from LSE. Undergraduate level, so it repeats much of DSBA. Better for a graduate of another subject.",
+        "when": "Closes 5 Apr 2027 for May",
+        "closes": "2027-04-05",
+        "url": "https://www.london.ac.uk/study/courses/undergraduate/graddip-business-analytics"
+      },
+      {
+        "name": "MSc Computer Science with Data Analytics, University of York",
+        "kind": "course",
+        "region": "UK",
+        "note": "Online, two years part time, £11,040 in all. Made for graduates of other subjects moving into computing.",
+        "when": "Six start dates a year",
+        "closes": null,
+        "url": "https://online.york.ac.uk/msc-computer-science-with-data-analytics/"
+      },
+      {
+        "name": "MSc Health Data Science, University of Exeter",
+        "kind": "course",
+        "region": "UK",
+        "note": "Online, 24 months, £15,000 in all. Python, SQL, statistics and machine learning on health data. Asks for a 2:2 in a numerate or health subject.",
+        "when": "Starts Jan and May 2027",
+        "closes": null,
+        "url": "https://www.exeter.ac.uk/online-courses/msc-health-data-science/"
+      },
+      {
+        "name": "MSc Big Data Analytics, University of Liverpool",
+        "kind": "course",
+        "region": "UK",
+        "note": "Online, £17,947 in all. Asks for a 2:2 in computer science or a closely related subject, or similar IT experience.",
+        "when": "Several start dates a year",
+        "closes": null,
+        "url": "https://online.liverpool.ac.uk/programmes/msc-big-data-analytics/"
+      },
+      {
+        "name": "MSc Genomic Medicine with Data Science, University of Leeds",
+        "kind": "course",
+        "region": "UK",
+        "note": "Online, 24 months, £13,000 in all. Asks for a 2:1, usually in a biological or natural science, so DSBA students should ask first.",
+        "when": "Starts Mar and Sept 2027",
+        "closes": null,
+        "url": "https://courses.leeds.ac.uk/d065/genomic-medicine-with-data-science-online-msc"
+      },
+      {
+        "name": "MSc Mathematics, The Open University",
+        "kind": "course",
+        "region": "UK",
+        "note": "Distance learning in pure and applied maths. Asks for a 2:2 in maths, or a 2:1 in a subject with a lot of maths.",
+        "when": "Starts Oct 2027",
+        "closes": null,
+        "url": "https://www.open.ac.uk/postgraduate/qualifications/f04/"
+      },
+      {
+        "name": "MSc Computer Science with Data Science, IU International University, Germany",
+        "kind": "course",
+        "region": "Europe",
+        "note": "Taught in English on campus in Germany, 120 ECTS. A private university: about €16,600 in all, plus registration.",
+        "when": null,
+        "closes": null,
+        "url": "https://www.iu.org/master/data-science/"
+      },
+      {
+        "name": "English-taught master’s degrees at German universities (DAAD search)",
+        "kind": "course",
+        "region": "Europe",
+        "note": "Germany’s official course finder. Most public universities charge no tuition, only a semester fee of about €180 to €440, but some programmes do charge. Filter by subject and language.",
+        "when": "Each university sets its own",
+        "closes": null,
+        "url": "https://www2.daad.de/deutschland/studienangebote/international-programmes/en/"
+      },
+      {
+        "name": "MSc Data Science and Business Analytics, University of Amsterdam",
+        "kind": "course",
+        "region": "Europe",
+        "note": "On campus. Scholarship applicants from outside the EU apply by 15 January. One track becomes Business Analytics and Artificial Intelligence in September 2027.",
+        "when": "Closes 1 Apr 2027 if you need a visa",
+        "closes": "2027-04-01",
+        "url": "https://www.uva.nl/en/masters/masters-programmes/data-science-and-business-analytics"
+      },
+      {
+        "name": "MSc Data Science for Decision Making, Maastricht University",
+        "kind": "course",
+        "region": "Europe",
+        "note": "On campus in the Netherlands. Its page has the entry rules, fees and dates for students from outside the EU.",
+        "when": null,
+        "closes": null,
+        "url": "https://www.maastrichtuniversity.nl/education/master/programmes/data-science-decision-making"
+      },
+      {
+        "name": "MSc Data Science (online), University College Dublin",
+        "kind": "course",
+        "region": "Europe",
+        "note": "Online and part time over two years, 90 credits at about €162 each. Open to students from outside the EU.",
+        "when": "Starts each September",
+        "closes": null,
+        "url": "https://www.ucd.ie/courses/msc-data-science"
+      },
+      {
+        "name": "MSc Data and Computational Science, University College Dublin",
+        "kind": "course",
+        "region": "Europe",
+        "note": "On campus, full time: statistics, simulation and computing. About €28,000 for students from outside the EU.",
+        "when": "Closes 31 July 2027",
+        "closes": "2027-07-31",
+        "url": "https://www.ucd.ie/courses/msc-data-computational"
+      },
+      {
+        "name": "MSc Data Science, ETH Zurich",
+        "kind": "course",
+        "region": "Switzerland",
+        "note": "On campus, and very competitive. CHF 2,190 a semester for most foreign students. Applicants with a degree from outside Switzerland apply each November.",
+        "when": "2027 entry closed on 30 Nov 2026",
+        "closes": "2026-11-30",
+        "url": "https://ethz.ch/en/studies/master/degree-programmes/engineering-sciences/data-science.html"
+      },
+      {
+        "name": "MSc Quantitative Finance, University of Zurich and ETH Zurich",
+        "kind": "course",
+        "region": "Switzerland",
+        "note": "A joint degree of three semesters, on campus. CHF 780 a semester, plus CHF 100 for international students. Selection has two stages.",
+        "when": "15 Nov to 15 Jan each year",
+        "closes": "2027-01-15",
+        "url": "https://www.msfinance.uzh.ch/en/admission/applicationinformation.html"
+      },
+      {
+        "name": "MSc Data Science, EPFL, Lausanne",
+        "kind": "course",
+        "region": "Switzerland",
+        "note": "On campus. Foreign students usually pay three times the Swiss fee. Applying costs CHF 150.",
+        "when": "Closes 31 Mar 2027",
+        "closes": "2027-03-31",
+        "url": "https://www.epfl.ch/education/master/programs/data-science/"
+      },
+      {
+        "name": "MSc Financial Engineering, EPFL, Lausanne",
+        "kind": "course",
+        "region": "Switzerland",
+        "note": "On campus: finance, maths and computing together. It has the same fees and dates as EPFL’s data science master’s.",
+        "when": "Closes 31 Mar 2027",
+        "closes": "2027-03-31",
+        "url": "https://www.epfl.ch/education/master/programs/financial-engineering/"
+      },
+      {
+        "name": "MSc Business Analytics and AI, Robert Kennedy College",
+        "kind": "course",
+        "region": "Switzerland",
+        "note": "Online, from one year. Robert Kennedy College is a private college in Switzerland; the degree itself comes from the University of Lancashire in the UK.",
+        "when": null,
+        "closes": null,
+        "url": "https://www.rkc.swiss/online-msc-business-analytics-and-artificial-intelligence-from-manama-bahrain"
+      },
+      {
+        "name": "MBA in Data Science or Global MBA, SSBM Geneva",
+        "kind": "course",
+        "region": "Switzerland",
+        "note": "Online, 12 months, €7,000. SSBM is a private business school, not a Swiss state university, so check the degree is recognised where you want to work.",
+        "when": null,
+        "closes": null,
+        "url": "https://www.ssbm.ch/online-mba-programs-ssbm/"
+      },
+      {
+        "name": "Online MS in Analytics, Georgia Tech",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online, two to three years, about $12,960 in all for international students. Tracks in analytical tools, business analytics and computational data analytics.",
+        "when": "Closes 15 Mar 2027 for autumn",
+        "closes": "2027-03-15",
+        "url": "https://pe.gatech.edu/degrees/analytics"
+      },
+      {
+        "name": "Online MS in Data Science, University of Texas at Austin",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online, ten courses at $1,000 each plus fees: statistics, machine learning and deep learning.",
+        "when": "Closes 15 Apr 2027 for autumn",
+        "closes": "2027-04-15",
+        "url": "https://cdso.utexas.edu/msds"
+      },
+      {
+        "name": "Online MS in Data Science, University of Colorado Boulder",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online on Coursera, $15,750 in all, paid course by course. No application: do well in the first courses and you’re in.",
+        "when": "Spring enrolment opens 4 Jan 2027",
+        "closes": null,
+        "url": "https://www.coursera.org/degrees/master-of-science-data-science-boulder"
+      },
+      {
+        "name": "Online Master of Computer Science, University of Illinois",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online, 32 credit hours, with a data science track. Asks for a GPA of 3.0 or more. The summer intake closes on 15 February 2027.",
+        "when": "Closes 15 June for autumn",
+        "closes": "2027-06-15",
+        "url": "https://siebelschool.illinois.edu/academics/graduate/professional-mcs/online-master-computer-science"
+      },
+      {
+        "name": "Online Master of Applied Data Science, University of Michigan",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online, one to three years, project-based. $1,548 a credit for students from outside Michigan in 2025–26, so about $59,000 for 38 credits. Needs basic Python.",
+        "when": "Closes 15 Mar 2027 for May",
+        "closes": "2027-03-15",
+        "url": "https://www.si.umich.edu/programs/degree-programs/master-applied-data-science"
+      },
+      {
+        "name": "Master’s in Data Science and AI, Harvard Extension School",
+        "kind": "course",
+        "region": "USA",
+        "note": "Twelve courses at $3,580 each: eleven online and one three-week course on campus. About $43,000 in all.",
+        "when": "Courses start each term",
+        "closes": null,
+        "url": "https://extension.harvard.edu/academics/programs/data-science-artificial-intelligence-graduate-program/"
+      },
+      {
+        "name": "Online MS in Data Science, Johns Hopkins University",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online, ten courses at $5,620 each, so about $56,200 in all. No application fee and no GRE.",
+        "when": "Open all year",
+        "closes": null,
+        "url": "https://ep.jhu.edu/programs/data-science/"
+      },
+      {
+        "name": "Online MS in Applied and Computational Mathematics, Johns Hopkins University",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online, ten courses in probability, statistics, optimisation and computing. About $56,000 in all. No application fee and no GRE.",
+        "when": "Open all year",
+        "closes": null,
+        "url": "https://ep.jhu.edu/programs/applied-and-computational-mathematics/"
+      },
+      {
+        "name": "Online MS in Mathematical Sciences, University of West Florida",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online, 30 credit hours in about two years. About $14,800 in all with the university’s out-of-state waiver. For graduates in maths, statistics or a related field.",
+        "when": "Closes 1 July for autumn",
+        "closes": "2027-07-01",
+        "url": "https://uwf.edu/programs/online/mathematical-sciences-ms/"
+      },
+      {
+        "name": "Online MS in Mathematics, Texas A&M University",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online, 36 credit hours, with a computational mathematics track. Asks for a solid background in maths.",
+        "when": "Closes 1 July for autumn",
+        "closes": "2027-07-01",
+        "url": "https://artsci.tamu.edu/mathematics/academics/graduate/distance/index.html"
+      },
+      {
+        "name": "Online MS in Applied and Computational Mathematics, University of Washington",
+        "kind": "course",
+        "region": "USA",
+        "note": "Online: scientific computing, modelling and data methods. $1,168 a credit, so about $42,000 to $49,000 in all. Asks for a GPA of 3.2 or more.",
+        "when": "Closes 1 July 2027 for autumn",
+        "closes": "2027-07-01",
+        "url": "https://amath.washington.edu/master-science-applied-and-computational-mathematics-online"
       }
     ]
   },

@@ -588,11 +588,18 @@ CFA_OFF = "20261130_0072_career_cfa_off.py"
 GUIDES = "20261201_0079_career_guides.py"
 VACANCIES = "20261207_0080_bahrain_vacancies.py"
 REFRESH = "20261208_0082_career_guides_refresh.py"
+POSTGRAD = "20261220_0083_more_postgrad.py"
+
+
+def _seed_before_0083() -> dict[str, Any]:
+    """The seed as it was before the 20 December postgraduate options (0083 run backwards on it)."""
+    doc: dict[str, Any] = _migration(POSTGRAD).extended(read("career"), back=True)
+    return doc
 
 
 def _seed_before_0082() -> dict[str, Any]:
     """The seed as it was before the 8 December guides (0082 run backwards on it)."""
-    doc: dict[str, Any] = _migration(REFRESH).refreshed(read("career"), back=True)
+    doc: dict[str, Any] = _migration(REFRESH).refreshed(_seed_before_0083(), back=True)
     return doc
 
 
@@ -940,6 +947,7 @@ def test_the_december_recheck_keeps_an_editors_changes_and_runs_once(caplog: pyt
     path = _postgrad_filled()(path) or path
     path = m.rechecked(_notes_shortened(_more_certificates()(path) or path))
     path = _migration(REFRESH).refreshed(_migration(VACANCIES).updated(path))
+    path = _migration(POSTGRAD).extended(path)
     assert CareerDoc.model_validate(path) == CareerDoc.model_validate(read("career"))
 
 
@@ -1031,7 +1039,7 @@ def test_a_saved_career_document_gets_the_december_8_guides(scratch: tuple[Confi
             assert roles[rid]["guide"] == guide, rid
     assert roles["risk-analyst"]["guide"] == own["guide"]  # the editor's guide stays
     assert roles["own-role"]["guide"] is None
-    expected = read("career")
+    expected = _seed_before_0083()
     next(r for r in expected["roles"] if r["id"] == "risk-analyst")["guide"] = own["guide"]
     expected["roles"].append(old["roles"][-1])
     assert CareerDoc.model_validate(data) == CareerDoc.model_validate(expected)
@@ -1127,6 +1135,62 @@ def test_the_december_8_guides_keep_an_editors_guide_and_run_once(caplog: pytest
     assert m.refreshed(copy.deepcopy(out)) == out
     assert m.refreshed(m.refreshed(copy.deepcopy(out), back=True), back=True) == old
 
-    seed = read("career")
+    seed = _seed_before_0083()
     assert m.refreshed(copy.deepcopy(seed)) == seed
     assert m.refreshed(_seed_before_0082()) == seed
+
+
+def test_a_saved_career_document_gets_the_december_20_postgraduate_options(scratch: tuple[Config, Engine]) -> None:
+    """0083 on a document saved before it (as dev stores it): the new options come after the others, the version goes
+    up and the result is the seed. Going back takes them off again."""
+    cfg, engine = scratch
+    command.upgrade(cfg, _before(cfg, "0083"))
+    old = CareerDoc.model_validate(_seed_before_0083()).model_dump(mode="json", by_alias=True)
+    assert len(old["furtherStudy"]["options"]) == 6
+    with engine.begin() as c:
+        c.execute(
+            text("INSERT INTO content_docs (key, data, version) VALUES ('career', CAST(:data AS jsonb), 9)"),
+            {"data": json.dumps(old)},
+        )
+    command.upgrade(cfg, "0083")
+    with engine.connect() as c:
+        data, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
+    assert version == 10
+    assert CareerDoc.model_validate(data) == CareerDoc.model_validate(read("career"))
+    assert data["furtherStudy"]["options"][:6] == old["furtherStudy"]["options"]
+    command.downgrade(cfg, _before(cfg, "0083"))
+    with engine.connect() as c:
+        back, version = c.execute(text("SELECT data, version FROM content_docs WHERE key = 'career'")).one()
+    assert back == old
+    assert version == 11
+
+
+def test_the_december_20_postgraduate_options_come_in_once_and_keep_an_editors_own(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """0083 changes nothing the second time, skips an option whose page an editor already listed, keeps an edited text
+    (and logs it), and leaves further study that is switched off alone."""
+    m = _migration(POSTGRAD)
+    seed = read("career")
+    assert m.extended(copy.deepcopy(seed)) == seed
+
+    old = _seed_before_0083()
+    own = {"name": "Added in Manage", "note": "Own words.", "url": "https://pe.gatech.edu/degrees/analytics"}
+    old["furtherStudy"]["options"].append(own)
+    old["furtherStudy"]["body"] = "An editor's own text."
+    with caplog.at_level(logging.INFO):
+        out = m.extended(copy.deepcopy(old))
+    CareerDoc.model_validate(out)
+    options = out["furtherStudy"]["options"]
+    assert options[6] == own
+    assert [o["url"] for o in options].count(own["url"]) == 1
+    assert len(options) == len(seed["furtherStudy"]["options"])
+    assert out["furtherStudy"]["body"] == "An editor's own text."
+    assert [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING] == [
+        "Career Navigator: the further-study text was edited, so it stays"
+    ]
+    assert m.extended(copy.deepcopy(out)) == out
+    assert m.extended(out, back=True) == old
+
+    off = {**seed, "furtherStudy": None}
+    assert m.extended(off) == off

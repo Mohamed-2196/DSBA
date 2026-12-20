@@ -42,6 +42,9 @@ describe('postgraduate options as a search', () => {
     expect(filterStudy(all, { ...none, kind: ['scholarship'], region: ['UK', 'Gulf'] })).toEqual([gates]);
     expect(studyCounts(all, { ...none, region: ['Gulf'] }, 'kind')).toEqual({ course: 2 });
     expect(studyCounts(all, none, 'region')).toEqual({ UK: 1, Gulf: 2, Bahrain: 1 });
+    const pgcert = option('PGCert Marketing', { kind: 'certificate', region: 'UK' });
+    expect(filterStudy([...all, pgcert], { ...none, kind: ['certificate'] })).toEqual([pgcert]);
+    expect(studyCounts([...all, pgcert], none, 'kind')).toEqual({ scholarship: 2, course: 2, certificate: 1 });
     expect(regionsOf(all)).toEqual(['Gulf', 'Bahrain', 'UK']);
     expect(studyFiltered(none)).toBe(false);
   });

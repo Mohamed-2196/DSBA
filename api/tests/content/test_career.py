@@ -397,5 +397,5 @@ def test_further_study_lists_courses_with_their_dates(
     d["furtherStudy"]["options"][0]["when"] = "x" * 61
     assert set(fields(c.put(CAREER, json=save(d, 1)))) == {"data.furtherStudy.options.0.when"}
     d = doc()
-    d["furtherStudy"]["options"] = [copy.deepcopy(seeded[0]) for _ in range(13)]
+    d["furtherStudy"]["options"] = [copy.deepcopy(seeded[0]) for _ in range(101)]
     assert set(fields(c.put(CAREER, json=save(d, 1)))) == {"data.furtherStudy.options"}
