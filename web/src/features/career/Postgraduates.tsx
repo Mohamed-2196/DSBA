@@ -1,4 +1,4 @@
-// Postgraduates: master's courses and scholarships for students heading to further study, laid out like the
+// Postgraduates: master's courses, shorter awards and scholarships for students heading to further study, laid out like the
 // vacancies: a search and filters (kind and region) down the side, the results beside them with how many match and a
 // sort (the soonest to close first, if asked), one per row with the days left to apply.
 import { useEffect, useMemo, useState } from 'react';
@@ -30,8 +30,16 @@ import './Opportunities.css';
 import './Postgraduates.css';
 
 const NOUN = { one: 'course or scholarship', many: 'courses and scholarships' };
-const KIND_LABEL = { course: 'Master’s course', scholarship: 'Scholarship' } as const;
-const KIND_PLURAL = { course: 'Master’s courses', scholarship: 'Scholarships' } as const;
+const KIND_LABEL = {
+  course: 'Master’s course',
+  certificate: 'Certificate or diploma',
+  scholarship: 'Scholarship',
+} as const;
+const KIND_PLURAL = {
+  course: 'Master’s courses',
+  certificate: 'Certificates and diplomas',
+  scholarship: 'Scholarships',
+} as const;
 
 function StudyRow({ option: o, today }: { option: FurtherStudyOption; today: DayKey }) {
   const url = webUrl(o.url);

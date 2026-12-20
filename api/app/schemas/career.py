@@ -358,11 +358,13 @@ class FurtherStudyAction(ApiModel):
 
 
 class FurtherStudyOption(ApiModel):
-    """A course or scholarship worth applying to after DSBA, with its date. Dates change every year: re-check them."""
+    """A course, certificate or scholarship worth applying to after DSBA, with its date. Dates change every year:
+    re-check them."""
 
     name: Name
-    kind: Literal["course", "scholarship"] = "course"
-    region: Short | None = None  # where it is, for the page's filter ('UK', 'Gulf', 'Europe', 'Bahrain')
+    # a master's, a shorter award (PGCert, PGDip, graduate diploma) or money for either
+    kind: Literal["course", "certificate", "scholarship"] = "course"
+    region: Short | None = None  # where it is, for the page's filter ('UK', 'Gulf', 'Bahrain')
     note: Text  # who it's for and what it pays
     when: Short | None = None  # its deadline or window ('Closes 3 Jan 2027'); None when none is published
     closes: date | None = None  # the last day to apply, for sorting and "N days to apply"; None when none is published
@@ -373,7 +375,7 @@ class FurtherStudy(ApiModel):
     title: Name
     body: Text
     action: FurtherStudyAction
-    options: list[FurtherStudyOption] = Field(default=[], max_length=12)
+    options: list[FurtherStudyOption] = Field(default=[], max_length=100)
 
 
 def _unique(items: Iterable[str], what: str) -> None:

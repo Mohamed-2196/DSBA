@@ -45,7 +45,9 @@ can't be edited in Manage (an editor's save keeps them), and their postings date
 `?part=skills` (Build the skills, now gone with its score ring) opens Careers and keeps `?role=`. Vacancies, Certificates and Postgraduates share one search layout (`BoardFilters`: a
 search, active filters and folding filter groups beside the results, with a count and a sort). Certificates have a field
 (45 since migration 0077: 37 of the 41 added on 12 November, in SOURCES.md; four retired or not for students were left
-out, COM-379) and postgraduate options a kind, a region and a closing day (0076). Rate my CV (`career.cv`; migration
+out, COM-379) and postgraduate options a kind, a region and a closing day (0076). There are 58 of them since migration 0083 (20 Dec 2026: 52 added from a
+student's list, each checked on its university's page, SOURCES.md), with `certificate` as a third kind for PGCerts,
+PGDips and graduate diplomas; their dates and fees need re-checking every autumn. Rate my CV (`career.cv`; migration
 0075 stores it off, for admins too: founder, 29 Nov, COM-359) scores a student's PDF or Word CV out of 100 by rules on
 the server (`services/cv_rules.py`, no AI and no cost) and against a role's skills; the CV is kept for its owner only
 (upload purpose `cv`, deleted with the account), and the tab offers a message to copy into any AI chat to write or

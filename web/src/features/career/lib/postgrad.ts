@@ -1,4 +1,4 @@
-// Postgraduate courses and scholarships as a search, like the vacancies (board.ts): narrowed by a text search and two
+// Postgraduate courses, certificates and scholarships as a search, like the vacancies (board.ts): narrowed by a text search and two
 // filter groups (kind and region), counted per option and sorted, the soonest to close first if asked. Pure, so the
 // rules are unit-tested (postgrad.test.ts); the URL holds the state.
 import type { FurtherStudyOption } from '../../../api/types';
@@ -10,12 +10,12 @@ export type StudySort = 'suggested' | 'name' | 'closing';
 
 export interface StudyFilters {
   q: string;
-  kind: string[]; // 'course', 'scholarship'
+  kind: string[]; // 'course', 'certificate', 'scholarship'
   region: string[];
 }
 
 export const STUDY_FACETS: readonly StudyFacet[] = ['kind', 'region'];
-export const STUDY_KINDS = ['course', 'scholarship'] as const;
+export const STUDY_KINDS = ['course', 'certificate', 'scholarship'] as const;
 
 export const isStudyFacet = (v: string): v is StudyFacet => (STUDY_FACETS as readonly string[]).includes(v);
 

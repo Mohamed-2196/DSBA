@@ -265,6 +265,92 @@ except SGB's as noted.
 | `employers/sgb.png` | SGB's own site, the header logo of https://www.sgb.com/ (an inline SVG drawn in the text colour) | The site shows it in white on dark and lilac on its own pages. On the white tile it is drawn in black, which is one of SGB's brand colours on the site (`--color--brand-color--true-black`). |
 | `employers/bcfc.png` | BCFC's own site, the header logo of https://www.bcfc.bh/en/ (`bcfc-logo-3.png`, 6000 × 1590 px) | The light-background version (Arabic and English name with the mark). |
 
+## Postgraduate options added on 20 December 2026
+
+From a list of master's degrees and University of London awards compiled by a student (migration 0083). Each page was
+opened that day with an automated fetch. "Index only" means the site refuses automated visits (london.ac.uk, open.ac.uk
+and ep.jhu.edu answer 403, the DAAD was down for maintenance, and UCD's pages load their text by script), so its facts
+come from what a search index showed of the same official page: open these by hand. The fees and dates on a card are
+the ones its page gave; the list's own rough tuition figures weren't used. Re-check them every autumn.
+
+| Entry | URL | How checked | Date on the card |
+| --- | --- | --- | --- |
+| MSc Financial Technology, University of Bahrain | https://cob.uob.edu.bh/graduate/master-in-financial-technology/ | Loaded | No date published |
+| MSc Big Data Science and Analytics, University of Bahrain | https://science.uob.edu.bh/graduate/master-in-big-data-science-and-analytics/ | Loaded | No date published |
+| MSc Financial Technology, Ahlia University | https://www.ahlia.edu.bh/programs/masters-of-science-in-financial-technology/ | Loaded | No date published |
+| MBA, Ahlia University | https://www.ahlia.edu.bh/programs/masters-degree-in-business-administration-mba/ | Loaded | No date published |
+| MSc Engineering Management, George Washington University at Ahlia | https://www.ahlia.edu.bh/programs/the-george-washington-university-master-of-science-degree-in-engineering-management/ | Loaded | No date published |
+| MSc Strategic FinTech, University of Strathclyde at BIBF | https://www.bibf.com/academics/strathclyde/msc-in-financial-technology/ | Loaded | Closes 31 Mar 2027 for April |
+| MSc Finance, University of Strathclyde, Bahrain | https://www.strath.ac.uk/courses/postgraduatetaught/finance-bahrain/ | Loaded | Starts Oct 2027 |
+| Master in Business Analytics, UAE University | https://www.uaeu.ac.ae/en/cgs/programs.shtml | Loaded | No date published |
+| KFUPM MSc in AI, Data Science or Quantitative Finance, Saudi Arabia | https://ms.kfupm.edu.sa/ | Loaded | 3 Jan to 7 Feb 2027 |
+| MSc Finance, American University of Sharjah | https://www.aus.edu/sba/programs/graduate-programs | Loaded | Closes 22 Jul 2027 for autumn |
+| Master of Business Data Analytics, American University of Sharjah | https://www.aus.edu/sba/department-of-accounting-and-information-systems/master-of-business-data-analytics-mbda | Loaded | Closes 22 Jul 2027 for autumn |
+| MSc Data Science, University of London | https://www.london.ac.uk/study/courses/postgraduate/msc-data-science | Index only | Closes 17 Mar 2027 for April |
+| PGCert and PGDip Data Science, University of London | https://www.london.ac.uk/study/courses/postgraduate/msc-data-science | Index only | Closes 17 Mar 2027 for April |
+| PGCert and PGDip AI and Data Analytics, Goldsmiths | https://online.gold.ac.uk/degrees/ai-data-analytics/pgdip/ | Loaded | Closes 5 Feb 2027 |
+| PGCert and PGDip Cyber Security, University of London | https://www.london.ac.uk/study/courses/postgraduate/msc-cyber-security | Index only | Closes 17 Mar 2027 for April |
+| PGCert and PGDip Computer Science, University of London | https://www.london.ac.uk/study/courses/postgraduate/msc-computer-science | Index only | Closes 17 Mar 2027 for April |
+| PGCert Project Management, University of London | https://www.london.ac.uk/study/courses/postgraduate/msc-project-management | Index only | Closes 17 Mar 2027 for April |
+| PGCert Supply Chain Management and Global Logistics, University of London | https://www.london.ac.uk/study/courses/postgraduate/msc-supply-chain-management-global-logistics | Index only | Closes 17 Mar 2027 for April |
+| PGCert Professional Accountancy, University of London | https://www.london.ac.uk/study/courses/postgraduate/msc-professional-accountancy | Index only | Closes 17 Mar 2027 for April |
+| PGCert Marketing, University of London | https://www.london.ac.uk/study/courses/postgraduate/msc-marketing | Index only | Closes 17 Mar 2027 for April |
+| Graduate Certificate in Data Science, University of London | https://www.london.ac.uk/study/courses/undergraduate/gradcerts-computer-science | Index only | Closes 17 Mar 2027 for April |
+| Graduate Diploma in Data Science, University of London | https://www.london.ac.uk/study/courses/undergraduate/graddip-data-science | Index only | Closes 5 Apr 2027 for May |
+| Graduate Diploma in Finance, University of London | https://www.london.ac.uk/study/courses/undergraduate/graddip-finance | Index only | Closes 5 Apr 2027 for May |
+| Graduate Diploma in Business Analytics, University of London | https://www.london.ac.uk/study/courses/undergraduate/graddip-business-analytics | Index only | Closes 5 Apr 2027 for May |
+| MSc Computer Science with Data Analytics, University of York | https://online.york.ac.uk/msc-computer-science-with-data-analytics/ | Loaded | Six start dates a year |
+| MSc Health Data Science, University of Exeter | https://www.exeter.ac.uk/online-courses/msc-health-data-science/ | Loaded | Starts Jan and May 2027 |
+| MSc Big Data Analytics, University of Liverpool | https://online.liverpool.ac.uk/programmes/msc-big-data-analytics/ | Loaded | Several start dates a year |
+| MSc Genomic Medicine with Data Science, University of Leeds | https://courses.leeds.ac.uk/d065/genomic-medicine-with-data-science-online-msc | Loaded | Starts Mar and Sept 2027 |
+| MSc Mathematics, The Open University | https://www.open.ac.uk/postgraduate/qualifications/f04/ | Index only | Starts Oct 2027 |
+| MSc Computer Science with Data Science, IU International University, Germany | https://www.iu.org/master/data-science/ | Loaded | No date published |
+| English-taught master’s degrees at German universities (DAAD search) | https://www2.daad.de/deutschland/studienangebote/international-programmes/en/ | Index only | Each university sets its own |
+| MSc Data Science and Business Analytics, University of Amsterdam | https://www.uva.nl/en/masters/masters-programmes/data-science-and-business-analytics | Loaded | Closes 1 Apr 2027 if you need a visa |
+| MSc Data Science for Decision Making, Maastricht University | https://www.maastrichtuniversity.nl/education/master/programmes/data-science-decision-making | Loaded | No date published |
+| MSc Data Science (online), University College Dublin | https://www.ucd.ie/courses/msc-data-science | Index only | Starts each September |
+| MSc Data and Computational Science, University College Dublin | https://www.ucd.ie/courses/msc-data-computational | Index only | Closes 31 July 2027 |
+| MSc Data Science, ETH Zurich | https://ethz.ch/en/studies/master/degree-programmes/engineering-sciences/data-science.html | Loaded | 2027 entry closed on 30 Nov 2026 |
+| MSc Quantitative Finance, University of Zurich and ETH Zurich | https://www.msfinance.uzh.ch/en/admission/applicationinformation.html | Loaded | 15 Nov to 15 Jan each year |
+| MSc Data Science, EPFL, Lausanne | https://www.epfl.ch/education/master/programs/data-science/ | Loaded | Closes 31 Mar 2027 |
+| MSc Financial Engineering, EPFL, Lausanne | https://www.epfl.ch/education/master/programs/financial-engineering/ | Loaded | Closes 31 Mar 2027 |
+| MSc Business Analytics and AI, Robert Kennedy College | https://www.rkc.swiss/online-msc-business-analytics-and-artificial-intelligence-from-manama-bahrain | Loaded | No date published |
+| MBA in Data Science or Global MBA, SSBM Geneva | https://www.ssbm.ch/online-mba-programs-ssbm/ | Loaded | No date published |
+| Online MS in Analytics, Georgia Tech | https://pe.gatech.edu/degrees/analytics | Loaded | Closes 15 Mar 2027 for autumn |
+| Online MS in Data Science, University of Texas at Austin | https://cdso.utexas.edu/msds | Loaded | Closes 15 Apr 2027 for autumn |
+| Online MS in Data Science, University of Colorado Boulder | https://www.coursera.org/degrees/master-of-science-data-science-boulder | Loaded | Spring enrolment opens 4 Jan 2027 |
+| Online Master of Computer Science, University of Illinois | https://siebelschool.illinois.edu/academics/graduate/professional-mcs/online-master-computer-science | Loaded | Closes 15 June for autumn |
+| Online Master of Applied Data Science, University of Michigan | https://www.si.umich.edu/programs/degree-programs/master-applied-data-science | Loaded | Closes 15 Mar 2027 for May |
+| Master’s in Data Science and AI, Harvard Extension School | https://extension.harvard.edu/academics/programs/data-science-artificial-intelligence-graduate-program/ | Loaded | Courses start each term |
+| Online MS in Data Science, Johns Hopkins University | https://ep.jhu.edu/programs/data-science/ | Index only | Open all year |
+| Online MS in Applied and Computational Mathematics, Johns Hopkins University | https://ep.jhu.edu/programs/applied-and-computational-mathematics/ | Index only | Open all year |
+| Online MS in Mathematical Sciences, University of West Florida | https://uwf.edu/programs/online/mathematical-sciences-ms/ | Loaded | Closes 1 July for autumn |
+| Online MS in Mathematics, Texas A&M University | https://artsci.tamu.edu/mathematics/academics/graduate/distance/index.html | Loaded | Closes 1 July for autumn |
+| Online MS in Applied and Computational Mathematics, University of Washington | https://amath.washington.edu/master-science-applied-and-computational-mathematics-online | Loaded | Closes 1 July 2027 for autumn |
+
+Where an entry differs from the list:
+
+| The list said | What its page showed |
+| --- | --- |
+| Separate PGCert, PGDip and fintech or AI awards for one programme | One page covers them, so one card names the PGCert and PGDip. AI and fintech are routes inside Data Science. |
+| PGCert and PGDip Computer Science and PGCert Marketing with Goldsmiths and Royal Holloway | Academic direction is from Birkbeck for both. |
+| PGDip Professional Accountancy | An exit award only (2025–26 regulations), so the card has the PGCert. |
+| Graduate Certificate in Data Science with LSE | LSE directs only the Graduate Diploma. The certificate with a Data Science title is Goldsmiths'. |
+| Graduate Diploma dates | The course pages say 7 April 2027 and the admissions page 5 April 2027: the cards use the earlier one. |
+| BIBF MSc in Data Science with Bangor | No such degree was found. BIBF teaches Strathclyde's MSc Strategic FinTech, and Strathclyde lists an MSc Finance in Bahrain: both are on the page. |
+| UAE University MSc Data Science, MSc Finance | Neither is on its list of graduate programmes. Its Master in Business Analytics is. |
+| American University of Sharjah MS Data Science | Not found. Its MS Finance and Master of Business Data Analytics are on the page. |
+| IU online MSc Data Science | The link opens an on-campus degree in Germany. |
+| UCD online MSc Data and Computational Science | On campus. UCD's online degree is the MSc Data Science: both are on the page. |
+| Maastricht and Amsterdam as one entry; EPFL as one entry | Two entries each, as they are different degrees. |
+| SSBM online MSc Data Science | Its online list has an MBA in Data Science and a Global MBA. SSBM's accreditation page names private bodies, so the card says it isn't a state university. |
+| Michigan, $32,000 to $43,000 | $1,548 a credit for 38 credits (out of state, 2025–26). |
+| ETH Zurich, about $1,600 a year | Tripled for foreign students since autumn 2025: CHF 2,190 a semester. |
+| West Florida dates | Its programme page says 31 July and the admissions table 1 July: the card uses the earlier one. |
+
+Left off: the British University of Bahrain (its course list has only bachelor's degrees and a foundation year). HBKU
+and MBZUAI were on the list but are already on the page.
+
 ## Looked at and left off the page
 
 | Organisation or programme                                 | Why it was left off                                                                                                                                                                                                                                                                                                                                                        |

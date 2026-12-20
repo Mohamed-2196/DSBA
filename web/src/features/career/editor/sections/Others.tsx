@@ -522,7 +522,7 @@ export function FurtherStudySection() {
 }
 
 type StudyOption = NonNullable<CareerDoc['furtherStudy']>['options'][number];
-const MAX_STUDY_OPTIONS = 12;
+const MAX_STUDY_OPTIONS = 100;
 
 /** The courses and scholarships under the further-study line, as the editor's other lists: a row each, opening into
  *  its form. They have no ids, so each is named by its place in the list. */
@@ -613,13 +613,14 @@ function StudyOptionForm({
           value={o.kind}
           options={[
             { value: 'course', label: 'Master’s course' },
+            { value: 'certificate', label: 'Certificate or diploma' },
             { value: 'scholarship', label: 'Scholarship' },
           ]}
-          onChange={(v) => onChange({ kind: v.target.value === 'scholarship' ? 'scholarship' : 'course' })}
+          onChange={(v) => onChange({ kind: v.target.value as StudyOption['kind'] })}
         />
         <TextField
           label="Where"
-          hint="For the page’s filter, e.g. UK, Europe, Gulf or Bahrain. Use the same word for places that go together."
+          hint="For the page’s filter, e.g. UK, USA, Europe, Gulf or Bahrain. Use the same word for places that go together."
           value={o.region ?? ''}
           onChange={(v) => onChange({ region: v.target.value || null })}
           error={err(`${at}.region`)}
